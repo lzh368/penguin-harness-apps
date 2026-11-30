@@ -4,24 +4,35 @@ import type {
   WorkbenchRequest,
   WorkbenchResponse,
 } from "@prismshadow/penguin-server/plugin";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { createReadStream, existsSync } from "node:fs";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   breakdownScriptDeterministic,
   generateScriptFromIdea,
+  parseSceneBlocksFromScript,
   reviseScriptWithInstruction,
   syncAllShotsWithConsistencyAnchors,
 } from "./breakdown.js";
 import {
   type AuditLogEntry,
-  CARDBOARD_HOUSE_SCRIPT,
+  DEFAULT_PROVIDER_CONFIG,
   type CharacterCard,
   type DramaProjectState,
+  type EpisodeExportInfo,
   type LocationCard,
   MOUNTAIN_TEMPLE_SCRIPT,
-   type ProviderConfig,
+  type ProviderConfig,
   RAINY_ROOFTOP_SCRIPT,
   type ShotItem,
   type ShotMotionEffect,
@@ -81,14 +92,20 @@ export interface AiRuntimeState {
 
 const aiRuntimeByDir = new Map<string, AiRuntimeState>();
 
-function activeModelLabel(runtime: AiRuntimeState, usedLiveSession = true): string {
+function activeModelLabel(
+  runtime: AiRuntimeState,
+  usedLiveSession = true,
+): string {
   if (!usedLiveSession) {
     return runtime.activeModel
       ? `${runtime.activeModel.modelId} (未连通 · 已使用本地规则引擎)`
       : "本地规则引擎 (未配置大模型)";
   }
   if (runtime.activeModel?.modelId) {
-    return runtime.activeModel.label || `${runtime.activeModel.provider}/${runtime.activeModel.modelId}`;
+    return (
+      runtime.activeModel.label ||
+      `${runtime.activeModel.provider}/${runtime.activeModel.modelId}`
+    );
   }
   return "宿主默认会话模型";
 }
@@ -102,7 +119,8 @@ function getOrCreateAiRuntime(dataDir: string): AiRuntimeState {
       availableModels: [],
       status: "idle",
       taskType: "idle",
-      taskLabel: "等待指令 · 请在上方选择项目已配置的对话模型（未配置时由本地规则与 FFmpeg 引擎驱动）",
+      taskLabel:
+        "等待指令 · 请在上方选择项目已配置的对话模型（未配置时由本地规则与 FFmpeg 引擎驱动）",
       thinkingText:
         "尚未发起大模型会话。若已在 PenguinHarness「模型设置」中配置对话模型，点击拆镜或发送改镜指令将创建真实 Session 并流式回传思考链；未配置模型时自动使用本地结构化拆镜与 FFmpeg 渲染管线。",
       streamingText: "",
@@ -118,11 +136,7 @@ export type StudioHost = Pick<WorkbenchHost, "dataPaths" | "log"> &
   Partial<
     Pick<
       WorkbenchHost,
-      | "createSession"
-      | "run"
-      | "subscribe"
-      | "sessionResult"
-      | "sessionStatus"
+      "createSession" | "run" | "subscribe" | "sessionResult" | "sessionStatus"
     >
   >;
 
@@ -255,22 +269,29 @@ async function runHostAiTask(options: {
       taskFinished = true;
     }
 
+    const deadline = Date.now() + timeoutMs;
     if (!taskFinished) {
-      await Promise.race([
-        donePromise,
-        new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
-      ]);
-    }
-
-    if (!collectedText && typeof host.sessionResult === "function") {
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const res = await host.sessionResult(sessionId);
-        if (res && typeof res.text === "string" && res.text.trim()) {
-          collectedText = res.text.trim();
-        }
-      } catch {
-        // Ignore sessionResult errors
+        await Promise.race([
+          donePromise,
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, timeoutMs);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
       }
+    }
+    if (typeof host.sessionResult === "function") {
+      let result = await host.sessionResult(sessionId);
+      while (result.status === "running" && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        result = await host.sessionResult(sessionId);
+      }
+      collectedText = result.status === "completed" ? result.text.trim() : "";
+    } else if (!taskFinished) {
+      collectedText = "";
     }
 
     const finalThinking = collectedThinking.trim() || fallbackThinking;
@@ -284,7 +305,9 @@ async function runHostAiTask(options: {
       sessionId,
       thinking: finalThinking,
       text: finalText,
-      usedLiveSession: Boolean(collectedText.trim() || collectedThinking.trim()),
+      usedLiveSession: Boolean(
+        collectedText.trim() || collectedThinking.trim(),
+      ),
     };
   } catch (err) {
     host.log?.(
@@ -307,6 +330,37 @@ async function runHostAiTask(options: {
       // ignore
     }
   }
+}
+
+const scriptFormat = [
+  "直接输出中文剧本，从 # 《剧名》 EP001 《集名》 开始。",
+  "提供【人物设定】和【场景设定】两节，条目格式为 - 名称：外貌、服装或者环境布光描述。",
+  "每镜标题采用 ### SC001 镜头标题 (时长: 6s | 场景: 场景名称)。",
+  "每镜逐行填写 角色：角色名（多位用顿号，无人填无）、景别：、机位：、运镜：、动作：、台词：、视频提示词：。",
+  "角色造型和场景光影在整集内一致；每镜写清首帧构图与动作变化。",
+].join("\n");
+
+function readScriptDraft(
+  text: string,
+  expectedShotCount?: number,
+): string | null {
+  const draft = text.trim().replace(/^```(?:markdown|md)?\s*|\s*```$/gi, "");
+  const headings = draft.match(/^### SC\d{3} /gm) ?? [];
+  if (
+    !/^# 《[^》]+》/.test(draft) ||
+    !draft.includes("【人物设定】") ||
+    !draft.includes("【场景设定】") ||
+    headings.length < 2 ||
+    headings.length > 10 ||
+    (expectedShotCount !== undefined && headings.length !== expectedShotCount)
+  )
+    return null;
+  const shots = parseSceneBlocksFromScript(draft);
+  return shots.length === headings.length &&
+    new Set(shots.map((shot) => shot.sceneId)).size === shots.length &&
+    shots.every((shot) => shot.narrative && shot.locationHint)
+    ? draft
+    : null;
 }
 
 function json(body: unknown, status = 200): WorkbenchResponse {
@@ -334,71 +388,116 @@ function exportsDirPath(dataDir: string): string {
   return path.join(dataDir, "exports");
 }
 
+function withFreshVideoFile(shot: ShotItem): ShotItem {
+  return { ...shot, videoFileName: `${shot.shotId}-${randomUUID()}.mp4` };
+}
+
+function confirmedVideoRender(
+  config: ProviderConfig,
+  request: Record<string, unknown>,
+) {
+  return (
+    config.mode === "studio-ffmpeg" || request.confirmedProvider === config.mode
+  );
+}
+
+function currentEpisodeExport(state: DramaProjectState, dataDir: string) {
+  const info = state.lastExport;
+  if (
+    !info ||
+    info.formatVersion !== 1 ||
+    info.shotCount !== state.shots.length
+  )
+    return;
+  const orderedShots = [...state.shots].sort((a, b) => a.order - b.order);
+  if (
+    orderedShots.every(
+      (shot, index) =>
+        shot.shotId === info.shotOrder[index] &&
+        shot.videoSha256 === info.shotHashes[shot.shotId],
+    ) &&
+    existsSync(path.join(exportsDirPath(dataDir), info.fileName))
+  )
+    return info;
+}
+
+async function pruneOldMedia(dataDir: string, state: DramaProjectState) {
+  const retained = new Set(
+    state.shots.flatMap((shot) => [shot.videoFileName, shot.keyframeFileName]),
+  );
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  for (const [directory, pattern] of [
+    [videosDirPath(dataDir), /^SHOT-\d{3}-[0-9a-f-]{36}\.mp4$/],
+    [path.join(dataDir, "keyframes"), /^[0-9a-f]{64}\.(?:png|jpg|webp)$/],
+  ] as const) {
+    const files = await readdir(directory, { withFileTypes: true }).catch(
+      () => [],
+    );
+    for (const { name } of files) {
+      if (!pattern.test(name) || retained.has(name)) continue;
+      const file = path.join(directory, name);
+      const info = await stat(file).catch(() => null);
+      if (info && info.mtimeMs < cutoff)
+        await rm(file, { recursive: true, force: true });
+    }
+  }
+}
+
 async function saveState(
   dataDir: string,
   state: DramaProjectState,
 ): Promise<void> {
   await mkdir(dataDir, { recursive: true });
-  await writeFile(
-    stateFilePath(dataDir),
-    `${JSON.stringify(state, null, 2)}\n`,
-  );
+  const file = stateFilePath(dataDir);
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, `${JSON.stringify(state, null, 2)}\n`);
+    await rename(temporary, file);
+    await pruneOldMedia(dataDir, state).catch(() => {});
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
 }
 
 async function loadOrInitializeState(
   dataDir: string,
 ): Promise<DramaProjectState> {
-  await mkdir(dataDir, { recursive: true });
-  await mkdir(videosDirPath(dataDir), { recursive: true });
-  await mkdir(exportsDirPath(dataDir), { recursive: true });
-
   const file = stateFilePath(dataDir);
-  let state: DramaProjectState;
-  if (existsSync(file)) {
-    try {
-      const raw = new TextDecoder().decode(await readFile(file));
-      state = JSON.parse(raw) as DramaProjectState;
-    } catch {
-      state = createCardboardHousePreset();
-    }
-  } else {
-    state = createCardboardHousePreset();
+  try {
+    const state = JSON.parse(
+      new TextDecoder().decode(await readFile(file)),
+    ) as DramaProjectState;
+    const savedMode = state.providerConfig?.mode;
+    state.providerConfig = {
+      ...DEFAULT_PROVIDER_CONFIG,
+      mode:
+        savedMode === "seedance" || savedMode === "minimax"
+          ? savedMode
+          : "studio-ffmpeg",
+    };
+    return state;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
 
-  const hydratedShots = await ensurePresetShotVideosCopied({
+  const state = createCardboardHousePreset();
+  state.shots = await ensurePresetShotVideosCopied({
     shots: state.shots,
     presetAssetsDir,
     targetVideosDir: videosDirPath(dataDir),
     projectTitle: state.title,
   });
-
-  state = {
-    ...state,
-    directorNotes:
-      state.directorNotes ||
-      `【导演阐述 · ${state.title}】全片共 ${hydratedShots.length} 镜（${state.targetDurationSec}s），已锁定 ${state.characters.length} 位核心角色造型锚点与 ${state.locations.length} 处场景光影锚点。采用首尾关键帧衔接与单镜 SHA-256 隔离渲染架构。`,
-    shots: hydratedShots,
-  };
   await saveState(dataDir, state);
   return state;
 }
 
-function getRuntimeCapabilities(
-  config: ProviderConfig,
-  runtime?: AiRuntimeState,
-) {
+function getRuntimeCapabilities(runtime?: AiRuntimeState) {
+  const ffmpegAvailable = Boolean(resolveFfmpegBinary());
   return {
-    ffmpegAvailable: Boolean(resolveFfmpegBinary()),
-    ffmpegPath: resolveFfmpegBinary() ? "detected" : "builtin-mp4-fallback",
-    seedanceKeyConfigured: Boolean(
-      process.env[config.seedanceApiKeyEnv || "ARK_API_KEY"],
-    ),
-    minimaxKeyConfigured: Boolean(
-      process.env[config.minimaxApiKeyEnv || "MINIMAX_API_KEY"],
-    ),
-    openaiKeyConfigured: Boolean(
-      process.env[config.openaiApiKeyEnv || "OPENAI_API_KEY"],
-    ),
+    ffmpegAvailable,
+    ffmpegPath: ffmpegAvailable ? "detected" : "unavailable",
+    seedanceKeyConfigured: Boolean(process.env.ARK_API_KEY),
+    minimaxKeyConfigured: Boolean(process.env.MINIMAX_API_KEY),
     activeAiModel: runtime?.activeModel?.modelId || null,
   };
 }
@@ -419,49 +518,48 @@ async function serveMp4File(
   req: WorkbenchRequest,
   downloadFileName?: string,
 ): Promise<WorkbenchResponse> {
-  if (!existsSync(filePath)) {
-    return json({ error: `视频文件不存在: ${path.basename(filePath)}` }, 404);
-  }
-  const fullBuffer = await readFile(filePath);
-  const totalLength = fullBuffer.byteLength;
-  const baseHeaders: Record<string, string> = {
+  const file = await stat(filePath).catch(() => null);
+  if (!file) return json({ error: "视频文件不存在。" }, 404);
+  const totalLength = file.size;
+  const headers: Record<string, string> = {
     "content-type": "video/mp4",
     "accept-ranges": "bytes",
     "cache-control": "no-store",
   };
-  if (downloadFileName) {
-    baseHeaders["content-disposition"] =
+  if (downloadFileName)
+    headers["content-disposition"] =
       `attachment; filename="${downloadFileName}"`;
-  }
 
-  const rangeHeader = req.headers?.["range"] || req.headers?.["Range"];
-  if (rangeHeader && rangeHeader.startsWith("bytes=")) {
-    const [startStr, endStr] = rangeHeader.replace("bytes=", "").split("-");
-    const start = Math.max(0, Number.parseInt(startStr, 10) || 0);
-    const end = endStr
-      ? Math.min(totalLength - 1, Number.parseInt(endStr, 10))
-      : totalLength - 1;
+  const range = (req.headers?.range || req.headers?.Range)?.match(
+    /^bytes=(\d*)-(\d*)$/,
+  );
+  if (range) {
+    const [, first, last] = range;
+    const start = first
+      ? Number(first)
+      : Math.max(0, totalLength - Number(last));
+    const end =
+      first && last ? Math.min(totalLength - 1, Number(last)) : totalLength - 1;
     if (start <= end && start < totalLength) {
-      const slice = fullBuffer.subarray(start, end + 1);
       return {
         status: 206,
         headers: {
-          ...baseHeaders,
+          ...headers,
           "content-range": `bytes ${start}-${end}/${totalLength}`,
-          "content-length": String(slice.byteLength),
+          "content-length": String(end - start + 1),
         },
-        bytes: new Uint8Array(slice),
+        stream: createReadStream(filePath, { start, end }),
       };
     }
+    return {
+      status: 416,
+      headers: { ...headers, "content-range": `bytes */${totalLength}` },
+    };
   }
-
   return {
     status: 200,
-    headers: {
-      ...baseHeaders,
-      "content-length": String(totalLength),
-    },
-    bytes: new Uint8Array(fullBuffer),
+    headers: { ...headers, "content-length": String(totalLength) },
+    stream: createReadStream(filePath),
   };
 }
 
@@ -491,13 +589,21 @@ function applyDirectorInstructionToShot(
   const changes: string[] = [];
 
   // 1. Camera shot size
-  if (combined.includes("极特写") || lower.includes("extreme close-up") || lower.includes("ecu")) {
+  if (
+    combined.includes("极特写") ||
+    lower.includes("extreme close-up") ||
+    lower.includes("ecu")
+  ) {
     next.cameraShot = "极特写 (ECU)";
     changes.push("景别 → 极特写 (ECU)");
   } else if (combined.includes("特写") || lower.includes("close-up")) {
     next.cameraShot = "特写 (Close-Up)";
     changes.push("景别 → 特写 (Close-Up)");
-  } else if (combined.includes("全景") || combined.includes("远景") || lower.includes("wide shot")) {
+  } else if (
+    combined.includes("全景") ||
+    combined.includes("远景") ||
+    lower.includes("wide shot")
+  ) {
     next.cameraShot = "全景 (Wide Shot)";
     changes.push("景别 → 全景 (Wide Shot)");
   } else if (combined.includes("中近景") || lower.includes("medium close-up")) {
@@ -509,10 +615,18 @@ function applyDirectorInstructionToShot(
   }
 
   // 2. Camera angle
-  if (combined.includes("低机位") || combined.includes("仰拍") || lower.includes("low angle")) {
+  if (
+    combined.includes("低机位") ||
+    combined.includes("仰拍") ||
+    lower.includes("low angle")
+  ) {
     next.cameraAngle = "低机位仰拍 (Low-Angle)";
     changes.push("机位 → 低机位仰拍");
-  } else if (combined.includes("高机位") || combined.includes("俯拍") || lower.includes("high angle")) {
+  } else if (
+    combined.includes("高机位") ||
+    combined.includes("俯拍") ||
+    lower.includes("high angle")
+  ) {
     next.cameraAngle = "高机位俯拍 (High-Angle)";
     changes.push("机位 → 高机位俯拍");
   } else if (combined.includes("越肩") || lower.includes("over-the-shoulder")) {
@@ -623,7 +737,33 @@ function applyDirectorInstructionToShot(
   return { updatedShot: next, changesSummary: changes };
 }
 
+const pendingWrites = new Map<string, Promise<WorkbenchResponse>>();
+
 export async function handleStudioRequest(
+  req: WorkbenchRequest,
+  host: StudioHost,
+): Promise<WorkbenchResponse> {
+  const dataDir = host.dataPaths().dataDir;
+  if (
+    req.method.toUpperCase() === "GET" &&
+    existsSync(stateFilePath(dataDir))
+  ) {
+    return dispatchStudioRequest(req, host);
+  }
+
+  const previous = pendingWrites.get(dataDir);
+  const next = (previous ?? Promise.resolve())
+    .catch(() => {})
+    .then(() => dispatchStudioRequest(req, host));
+  pendingWrites.set(dataDir, next);
+  try {
+    return await next;
+  } finally {
+    if (pendingWrites.get(dataDir) === next) pendingWrites.delete(dataDir);
+  }
+}
+
+async function dispatchStudioRequest(
   req: WorkbenchRequest,
   host: StudioHost,
 ): Promise<WorkbenchResponse> {
@@ -636,15 +776,17 @@ export async function handleStudioRequest(
       ? "/"
       : rawPath;
 
-  const aiRuntime = getOrCreateAiRuntime(dataDir);
   const state = await loadOrInitializeState(dataDir);
+  const aiRuntime = getOrCreateAiRuntime(dataDir);
+  aiRuntime.activeModel = state.chatModel ?? null;
 
   // 1. GET /state
   if (method === "GET" && routePath === "/state") {
     return json({
       state,
       aiRuntime,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      exportInfo: currentEpisodeExport(state, dataDir) ?? null,
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
 
@@ -652,7 +794,7 @@ export async function handleStudioRequest(
   if (method === "GET" && routePath === "/ai/status") {
     return json({
       aiRuntime,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
 
@@ -681,10 +823,12 @@ export async function handleStudioRequest(
       aiRuntime.taskLabel = `已同步项目模型：${label}`;
     }
     aiRuntime.lastUpdatedAt = new Date().toISOString();
+    state.chatModel = aiRuntime.activeModel;
+    await saveState(dataDir, state);
 
     return json({
       aiRuntime,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
 
@@ -705,7 +849,7 @@ export async function handleStudioRequest(
     if (presetId === "cardboard-house") {
       const fresh = createCardboardHousePreset();
       fresh.shots = await ensurePresetShotVideosCopied({
-        shots: fresh.shots,
+        shots: fresh.shots.map(withFreshVideoFile),
         presetAssetsDir,
         targetVideosDir: videosDir,
         projectTitle: fresh.title,
@@ -716,13 +860,14 @@ export async function handleStudioRequest(
       fresh.updatedAt = new Date().toISOString();
       await saveState(dataDir, fresh);
 
-      aiRuntime.taskLabel = "已加载精选剧集《纸箱小屋》EP001（8 镜毛毡治愈萌宠）";
+      aiRuntime.taskLabel =
+        "已加载精选剧集《纸箱小屋》EP001（8 镜毛毡治愈萌宠）";
       aiRuntime.lastUpdatedAt = new Date().toISOString();
 
       return json({
         state: fresh,
         aiRuntime,
-        capabilities: getRuntimeCapabilities(fresh.providerConfig, aiRuntime),
+        capabilities: getRuntimeCapabilities(aiRuntime),
       });
     }
 
@@ -733,7 +878,7 @@ export async function handleStudioRequest(
 
     const parsed = breakdownScriptDeterministic(targetScript, state);
     const hydratedShots = await ensurePresetShotVideosCopied({
-      shots: parsed.shots,
+      shots: parsed.shots.map(withFreshVideoFile),
       presetAssetsDir,
       targetVideosDir: videosDir,
       projectTitle: parsed.title,
@@ -766,7 +911,7 @@ export async function handleStudioRequest(
     return json({
       state,
       aiRuntime,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
 
@@ -778,7 +923,7 @@ export async function handleStudioRequest(
         ? body.scriptText
         : state.scriptText;
 
-    const parsed = breakdownScriptDeterministic(scriptText, state);
+    let parsed = breakdownScriptDeterministic(scriptText, state);
     const initialModelTag = aiRuntime.activeModel?.modelId || "本地拆镜引擎";
 
     const userMsg: AiChatMessage = {
@@ -792,8 +937,9 @@ export async function handleStudioRequest(
     aiRuntime.history = [userMsg, ...aiRuntime.history].slice(0, 30);
 
     const aiPrompt = [
-      `你是专业 AI 短剧导演。请用简练的中文（3句话以内，不要使用工具）阐述剧本《${parsed.title}》（类型：${parsed.genre}，共 ${parsed.shots.length} 个分镜）的视觉影调、角色造型锚点与核心运镜节奏：`,
-      scriptText.slice(0, 900),
+      "你是短剧导演。把下方单集剧本拆成 2 到 10 镜，保留原剧情、人物设定与台词。仅输出剧本结构。",
+      scriptFormat,
+      scriptText.slice(0, 16000),
     ].join("\n\n");
 
     const fallbackThinking = [
@@ -813,19 +959,19 @@ export async function handleStudioRequest(
       fallbackThinking,
       fallbackText: fallbackDirectorNotes,
     });
-    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
-
-    const isCardboardScript =
-      scriptText.trim() === CARDBOARD_HOUSE_SCRIPT.trim() ||
-      parsed.title.includes("纸箱小屋");
+    const modelDraft = aiRes.usedLiveSession
+      ? readScriptDraft(aiRes.text)
+      : null;
+    if (modelDraft) parsed = breakdownScriptDeterministic(modelDraft, state);
+    const usedModelTag = activeModelLabel(aiRuntime, Boolean(modelDraft));
 
     const videosDir = videosDirPath(dataDir);
     const hydratedShots = await ensurePresetShotVideosCopied({
-      shots: parsed.shots,
+      shots: parsed.shots.map(withFreshVideoFile),
       presetAssetsDir,
       targetVideosDir: videosDir,
       projectTitle: parsed.title,
-      overwrite: !isCardboardScript,
+      overwrite: true,
     });
 
     state.scriptText = scriptText;
@@ -835,7 +981,9 @@ export async function handleStudioRequest(
     state.characters = parsed.characters;
     state.locations = parsed.locations;
     state.shots = hydratedShots;
-    state.directorNotes = aiRes.text;
+    state.directorNotes = modelDraft
+      ? `已从剧本拆解 ${parsed.shots.length} 镜。`
+      : fallbackDirectorNotes;
     state.targetDurationSec = hydratedShots.reduce(
       (acc, s) => acc + s.durationSec,
       0,
@@ -846,7 +994,7 @@ export async function handleStudioRequest(
       id: `msg-ai-${Date.now()}`,
       role: "assistant",
       title: `已完成《${state.title}》${state.shots.length} 镜拆解与视频生成`,
-      content: `${aiRes.text}\n\n✅ 已生成 ${state.characters.length} 张角色设定锁、${state.locations.length} 张场景光影锁，并为 ${state.shots.map((s) => s.shotId).join(" ~ ")} 渲染了专属场景关键帧与 1280×720 MP4 预览视频。`,
+      content: `${state.directorNotes}\n\n 已生成 ${state.characters.length} 张角色设定锁、${state.locations.length} 张场景光影锁，并为 ${state.shots.map((s) => s.shotId).join(" ~ ")} 渲染了专属场景关键帧与 1280×720 MP4 预览视频。`,
       thinking: aiRes.thinking,
       modelId: usedModelTag,
       sessionId: aiRes.sessionId || undefined,
@@ -867,7 +1015,7 @@ export async function handleStudioRequest(
       state,
       aiRuntime,
       sessionId: aiRes.sessionId,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
 
@@ -884,14 +1032,15 @@ export async function handleStudioRequest(
     ).trim();
     const shotCount = Math.max(3, Math.min(8, Number(body.shotCount) || 6));
 
-    const generatedScript = generateScriptFromIdea({
+    const localScript = generateScriptFromIdea({
       idea,
       genre,
       visualStyle,
       shotCount,
     });
-    const parsed = breakdownScriptDeterministic(generatedScript, state);
-    const initialModelTag = aiRuntime.activeModel?.modelId || "本地创意编剧引擎";
+    const localDraft = breakdownScriptDeterministic(localScript, state);
+    const initialModelTag =
+      aiRuntime.activeModel?.modelId || "本地创意编剧引擎";
 
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
@@ -905,26 +1054,37 @@ export async function handleStudioRequest(
 
     const fallbackThinking = [
       `1. 提炼核心创意冲突：「${idea.slice(0, 48)}」，确立题材「${genre}」与视觉画风「${visualStyle}」；`,
-      `2. 构建角色与场景圣经：设计 ${parsed.characters.map((c) => c.name).join("、")} 的造型一致性锚点与「${parsed.locations.map((l) => l.name).join("、")}」的主光源色温；`,
-      `3. 编写 ${parsed.shots.length} 镜结构化分镜脚本（起承转合），并为每一镜生成首帧分镜图与预览视频。`,
+      `2. 构建角色与场景圣经：设计 ${localDraft.characters.map((c) => c.name).join("、")} 的造型一致性锚点与「${localDraft.locations.map((l) => l.name).join("、")}」的主光源色温；`,
+      `3. 编写 ${localDraft.shots.length} 镜结构化分镜脚本（起承转合），并为每一镜生成首帧分镜图与预览视频。`,
     ].join("\n");
 
-    const fallbackNotes = `【AI 编剧与导演阐述 · ${parsed.title}】基于你的创意「${idea.slice(0, 42)}」，全片采用「${visualStyle}」风格，规划为 ${parsed.shots.length} 个递进式镜头（共 ${parsed.shots.reduce((a, b) => a + b.durationSec, 0)}s）。你可在当前页直接微调剧本或分镜表，随后进入「③ 分镜生图」互动精修每镜画面，最终在「④ 视频渲染」生成动态成片。`;
+    const fallbackNotes = `【AI 编剧与导演阐述 · ${localDraft.title}】基于你的创意「${idea.slice(0, 42)}」，全片采用「${visualStyle}」风格，规划为 ${localDraft.shots.length} 个递进式镜头（共 ${localDraft.shots.reduce((a, b) => a + b.durationSec, 0)}s）。你可在当前页直接微调剧本或分镜表，随后进入「③ 分镜生图」互动精修每镜画面，最终在「④ 视频渲染」生成动态成片。`;
 
     const aiRes = await runHostAiTask({
       host,
       runtime: aiRuntime,
       taskType: "breakdown",
-      taskLabel: `正在根据创意生成《${parsed.title}》剧本与 ${parsed.shots.length} 镜分镜表...`,
-      prompt: `你是专业 AI 短剧编剧兼导演。用户创意：「${idea}」（题材：${genre}，画风：${visualStyle}，共 ${shotCount} 镜）。请用3句简练中文阐述本剧的戏剧冲突、视觉基调与分镜节奏（不要调用任何工具）。`,
+      taskLabel: `正在根据创意生成《${localDraft.title}》剧本与 ${localDraft.shots.length} 镜分镜表...`,
+      prompt: [
+        `根据这条创意写一集短剧，共 ${shotCount} 镜。题材：${genre}，画风：${visualStyle}。`,
+        scriptFormat,
+        idea,
+      ].join("\n\n"),
       fallbackThinking,
       fallbackText: fallbackNotes,
     });
-    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
+    const modelDraft = aiRes.usedLiveSession
+      ? readScriptDraft(aiRes.text, shotCount)
+      : null;
+    const generatedScript = modelDraft ?? localScript;
+    const parsed = modelDraft
+      ? breakdownScriptDeterministic(modelDraft, state)
+      : localDraft;
+    const usedModelTag = activeModelLabel(aiRuntime, Boolean(modelDraft));
 
     const videosDir = videosDirPath(dataDir);
     const hydratedShots = await ensurePresetShotVideosCopied({
-      shots: parsed.shots,
+      shots: parsed.shots.map(withFreshVideoFile),
       presetAssetsDir,
       targetVideosDir: videosDir,
       projectTitle: parsed.title,
@@ -938,7 +1098,9 @@ export async function handleStudioRequest(
     state.characters = parsed.characters;
     state.locations = parsed.locations;
     state.shots = hydratedShots;
-    state.directorNotes = aiRes.text;
+    state.directorNotes = modelDraft
+      ? `已根据创意创作 ${parsed.shots.length} 镜。`
+      : fallbackNotes;
     state.targetDurationSec = hydratedShots.reduce(
       (acc, s) => acc + s.durationSec,
       0,
@@ -949,7 +1111,7 @@ export async function handleStudioRequest(
       id: `msg-ai-${Date.now()}`,
       role: "assistant",
       title: `✨ 已从创意生成《${state.title}》剧本与 ${state.shots.length} 镜分镜表`,
-      content: `${aiRes.text}\n\n📝 **下一步建议**：你可以继续发消息互动修改剧本/分镜脚本，或点击进入 **「③ 分镜生图」** 逐镜互动调整首帧构图，再进入 **「④ 视频渲染」** 生成最终视频。`,
+      content: `${state.directorNotes}\n\n📝 **下一步建议**：你可以继续发消息互动修改剧本/分镜脚本，或点击进入 **「③ 分镜生图」** 逐镜互动调整首帧构图，再进入 **「④ 视频渲染」** 生成最终视频。`,
       thinking: aiRes.thinking,
       modelId: usedModelTag,
       sessionId: aiRes.sessionId || undefined,
@@ -970,7 +1132,7 @@ export async function handleStudioRequest(
       state,
       aiRuntime,
       sessionId: aiRes.sessionId,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
 
@@ -986,14 +1148,30 @@ export async function handleStudioRequest(
         ? body.scriptText
         : state.scriptText;
 
-    const { updatedScript, summary } = reviseScriptWithInstruction(
-      baseScript,
-      instruction,
-    );
+    const local = reviseScriptWithInstruction(baseScript, instruction);
+    const model = await runHostAiTask({
+      host,
+      runtime: aiRuntime,
+      taskType: "breakdown",
+      taskLabel: "正在修订剧本",
+      prompt: [
+        "按修改要求修订单集剧本，保留未要求调整的剧情、角色和场景。",
+        scriptFormat,
+        `修改要求：${instruction}`,
+        baseScript.slice(0, 16000),
+      ].join("\n\n"),
+      fallbackThinking: "",
+      fallbackText: local.updatedScript,
+    });
+    const draft = model.usedLiveSession ? readScriptDraft(model.text) : null;
+    const updatedScript = draft ?? local.updatedScript;
+    const summary = draft
+      ? "已由宿主对话模型修订剧本并更新分镜。"
+      : local.summary;
     const parsed = breakdownScriptDeterministic(updatedScript, state);
     const videosDir = videosDirPath(dataDir);
     const hydratedShots = await ensurePresetShotVideosCopied({
-      shots: parsed.shots,
+      shots: parsed.shots.map(withFreshVideoFile),
       presetAssetsDir,
       targetVideosDir: videosDir,
       projectTitle: parsed.title,
@@ -1012,7 +1190,7 @@ export async function handleStudioRequest(
     );
     state.updatedAt = new Date().toISOString();
 
-    const usedModelTag = activeModelLabel(aiRuntime, false);
+    const usedModelTag = activeModelLabel(aiRuntime, Boolean(draft));
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
       role: "user",
@@ -1048,8 +1226,78 @@ export async function handleStudioRequest(
       state,
       aiRuntime,
       summary,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
+  }
+
+  const hostImage = routePath.match(/^\/shots\/(SHOT-\d{3})\/host-image$/);
+  if (hostImage) {
+    const shot = state.shots.find((entry) => entry.shotId === hostImage[1]);
+    if (!shot) return json({ error: "分镜已不存在。" }, 404);
+    const directory = path.join(dataDir, "keyframes");
+    if (method === "GET" && shot.keyframeFileName) {
+      const file = path.join(directory, shot.keyframeFileName);
+      if (!existsSync(file)) return json({ error: "首帧文件不存在。" }, 404);
+      const extension = shot.keyframeFileName.split(".").at(-1);
+      return {
+        headers: {
+          "content-type":
+            extension === "jpg" ? "image/jpeg" : `image/${extension}`,
+          "x-content-type-options": "nosniff",
+        },
+        bytes: await readFile(file),
+      };
+    }
+    if (method === "POST") {
+      if (!host.createSession)
+        return json({ error: "此宿主不支持图像会话。" }, 503);
+      const session = await host.createSession({ approvalMode: "deny-all" });
+      return json({
+        sessionId: session.sessionId,
+        updatedAt: shot.updatedAt,
+        projectUpdatedAt: state.updatedAt,
+      });
+    }
+    if (method === "PUT") {
+      const body = asRecord(req.body);
+      if (
+        shot.updatedAt !== body.updatedAt ||
+        state.updatedAt !== body.projectUpdatedAt
+      ) {
+        return json(
+          { error: "生成期间剧集或分镜已更新，请重新选择分镜。" },
+          409,
+        );
+      }
+      const encoded = body.imageBase64;
+      if (
+        typeof encoded !== "string" ||
+        encoded.length > 6 * 1024 * 1024 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
+      ) {
+        return json({ error: "首帧文件过大或格式无效。" }, 400);
+      }
+      const bytes = Buffer.from(encoded, "base64");
+      const extension = bytes
+        .subarray(0, 8)
+        .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        ? "png"
+        : bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
+          ? "jpg"
+          : bytes.subarray(0, 4).toString("ascii") === "RIFF" &&
+              bytes.subarray(8, 12).toString("ascii") === "WEBP"
+            ? "webp"
+            : null;
+      if (!extension)
+        return json({ error: "图像服务须返回 PNG、JPEG 或 WebP。" }, 415);
+      const fileName = `${createHash("sha256").update(bytes).digest("hex")}.${extension}`;
+      await mkdir(directory, { recursive: true });
+      await writeFile(path.join(directory, fileName), bytes);
+      shot.keyframeFileName = fileName;
+      shot.updatedAt = state.updatedAt = new Date().toISOString();
+      await saveState(dataDir, state);
+      return json({ state, shot, aiRuntime });
+    }
   }
 
   // 3a-3. POST /shots/:shotId/generate-image (Interactive Storyboard Keyframe Image Generation & Revision)
@@ -1124,6 +1372,7 @@ export async function handleStudioRequest(
       state.characters,
       state.locations,
     );
+    delete nextShot.keyframeFileName;
     nextShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
       nextShot,
       state.title,
@@ -1212,7 +1461,7 @@ export async function handleStudioRequest(
       const parsed = breakdownScriptDeterministic(updatedScript, state);
       const videosDir = videosDirPath(dataDir);
       const hydratedShots = await ensurePresetShotVideosCopied({
-        shots: parsed.shots,
+        shots: parsed.shots.map(withFreshVideoFile),
         presetAssetsDir,
         targetVideosDir: videosDir,
         projectTitle: parsed.title,
@@ -1332,6 +1581,9 @@ export async function handleStudioRequest(
       return json({ error: "当前项目暂无分镜" }, 404);
     }
 
+    if (!confirmedVideoRender(state.providerConfig, body)) {
+      return json({ error: "请先确认此镜头使用当前视频服务生成。" }, 409);
+    }
     const initialModelTag = aiRuntime.activeModel?.modelId || "本地改镜引擎";
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
@@ -1379,12 +1631,12 @@ export async function handleStudioRequest(
     const prevVersion = currentShot.version;
     const prevSha256 = currentShot.videoSha256;
 
-    const nextShot: ShotItem = {
+    const nextShot = withFreshVideoFile({
       ...updatedShot,
       version: prevVersion + 1,
       status: "ready",
       updatedAt: new Date().toISOString(),
-    };
+    });
     nextShot.compiledPrompt = compileShotPromptWithAnchors(
       nextShot,
       state.characters,
@@ -1406,9 +1658,8 @@ export async function handleStudioRequest(
       shot: nextShot,
       projectTitle: state.title,
       providerConfig: state.providerConfig,
-      sourcePresetPath: existsSync(sourcePresetPath)
-        ? sourcePresetPath
-        : targetVideoPath,
+      sourcePresetPath,
+      previousVideoPath: path.join(videosDir, currentShot.videoFileName),
       targetVideoPath,
     });
 
@@ -1581,24 +1832,68 @@ export async function handleStudioRequest(
     return json({
       state: synced,
       aiRuntime,
-      capabilities: getRuntimeCapabilities(synced.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
 
-  // 5. PUT /provider
   if (method === "PUT" && routePath === "/provider") {
-    const body = asRecord(req.body);
-    state.providerConfig = {
-      ...state.providerConfig,
-      ...(body as Partial<ProviderConfig>),
-    };
-    state.updatedAt = new Date().toISOString();
+    const mode = asRecord(req.body).mode;
+    if (mode !== "studio-ffmpeg" && mode !== "seedance" && mode !== "minimax") {
+      return json({ error: "不支持的视频渲染引擎" }, 400);
+    }
+    state.providerConfig = { ...state.providerConfig, mode };
     await saveState(dataDir, state);
     return json({
       state,
       aiRuntime,
-      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+      capabilities: getRuntimeCapabilities(aiRuntime),
     });
+  }
+
+  if (method === "POST" && routePath === "/shots") {
+    if (state.shots.length >= 10)
+      return json({ error: "单集最多支持 10 镜。" }, 400);
+    const previous = [...state.shots]
+      .sort((left, right) => left.order - right.order)
+      .at(-1);
+    if (!previous) return json({ error: "请先创建剧集。" }, 409);
+    const nextId =
+      Math.max(
+        ...state.shots.map((shot) => Number(shot.shotId.slice(5)) || 0),
+      ) + 1;
+    const shotId = `SHOT-${String(nextId).padStart(3, "0")}`;
+    const draft = withFreshVideoFile({
+      ...previous,
+      shotId,
+      sceneId: `SC${String(nextId).padStart(3, "0")}`,
+      order: previous.order + 1,
+      title: "新分镜",
+      startFrameDesc: "",
+      endFrameDesc: "",
+      actionBeats: [],
+      subtitleText: "",
+      videoPrompt: "",
+      status: "pending",
+      version: 0,
+      videoSha256: "",
+      videoSizeBytes: 0,
+      lastProvider: "",
+      lastError: undefined,
+      presetAssetFile: undefined,
+      keyframeFileName: undefined,
+      updatedAt: new Date().toISOString(),
+    });
+    draft.compiledPrompt = compileShotPromptWithAnchors(
+      draft,
+      state.characters,
+      state.locations,
+    );
+    draft.keyframeDataUrl = generateShotKeyframeSvgDataUrl(draft, state.title);
+    state.shots.push(draft);
+    state.targetDurationSec += draft.durationSec;
+    state.updatedAt = draft.updatedAt;
+    await saveState(dataDir, state);
+    return json({ state, shot: draft, aiRuntime }, 201);
   }
 
   // 6. PUT /shots/:shotId (edit shot fields without re-rendering video yet)
@@ -1666,22 +1961,44 @@ export async function handleStudioRequest(
           ? (body.motionEffect as ShotMotionEffect)
           : current.motionEffect,
       characterIds: Array.isArray(body.characterIds)
-        ? (body.characterIds as string[])
+        ? [...new Set(body.characterIds)].filter((id): id is string =>
+            state.characters.some((character) => character.characterId === id),
+          )
         : current.characterIds,
       characterLookId:
         typeof body.characterLookId === "string"
           ? body.characterLookId
           : current.characterLookId,
       locationId:
-        typeof body.locationId === "string"
-          ? body.locationId
-          : current.locationId,
+        state.locations.find(
+          (location) => location.locationId === body.locationId,
+        )?.locationId ?? current.locationId,
       locationViewId:
         typeof body.locationViewId === "string"
           ? body.locationViewId
           : current.locationViewId,
       updatedAt: new Date().toISOString(),
     };
+    if (updatedShot.locationId !== current.locationId) {
+      updatedShot.locationViewId =
+        state.locations.find(
+          (item) => item.locationId === updatedShot.locationId,
+        )?.views[0]?.viewId ?? "";
+    }
+    if (
+      !state.characters.some(
+        (character) =>
+          updatedShot.characterIds.includes(character.characterId) &&
+          character.looks.some(
+            (look) => look.lookId === updatedShot.characterLookId,
+          ),
+      )
+    ) {
+      updatedShot.characterLookId =
+        state.characters.find(
+          (character) => character.characterId === updatedShot.characterIds[0],
+        )?.looks[0]?.lookId ?? "";
+    }
     updatedShot.compiledPrompt = compileShotPromptWithAnchors(
       updatedShot,
       state.characters,
@@ -1720,6 +2037,9 @@ export async function handleStudioRequest(
     }
 
     const body = asRecord(req.body);
+    if (!confirmedVideoRender(state.providerConfig, body)) {
+      return json({ error: "请先确认此镜头使用当前视频服务生成。" }, 409);
+    }
     const current = state.shots[shotIndex];
 
     const untouchedBefore = new Map<
@@ -1739,7 +2059,7 @@ export async function handleStudioRequest(
     const prevVersion = current.version;
     const prevSha256 = current.videoSha256;
 
-    const nextShot: ShotItem = {
+    const nextShot = withFreshVideoFile({
       ...current,
       title: typeof body.title === "string" ? body.title : current.title,
       videoPrompt:
@@ -1783,17 +2103,12 @@ export async function handleStudioRequest(
       version: current.version + 1,
       status: "generating",
       lastError: undefined,
-    };
+    });
     nextShot.compiledPrompt = compileShotPromptWithAnchors(
       nextShot,
       state.characters,
       state.locations,
     );
-    nextShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
-      nextShot,
-      state.title,
-    );
-
     const videosDir = videosDirPath(dataDir);
     const targetVideoPath = path.join(videosDir, nextShot.videoFileName);
     const presetFileName =
@@ -1806,9 +2121,8 @@ export async function handleStudioRequest(
         shot: nextShot,
         projectTitle: state.title,
         providerConfig: state.providerConfig,
-        sourcePresetPath: existsSync(sourcePresetPath)
-          ? sourcePresetPath
-          : targetVideoPath,
+        sourcePresetPath,
+        previousVideoPath: path.join(videosDir, current.videoFileName),
         targetVideoPath,
         simulateFailure: Boolean(body.simulateFailure),
       });
@@ -1825,12 +2139,17 @@ export async function handleStudioRequest(
         if (s.shotId === targetShotId) continue;
         const before = untouchedBefore.get(s.shotId);
         const diskFile = path.join(videosDir, s.videoFileName);
-        const diskInfo = await computeFileSha256(diskFile);
+        const diskHash = s.videoSha256
+          ? await computeFileSha256(diskFile).then(
+              (info) => info.sha256,
+              () => null,
+            )
+          : "";
         if (
           !before ||
           before.version !== s.version ||
           before.order !== s.order ||
-          before.sha256 !== diskInfo.sha256
+          before.sha256 !== diskHash
         ) {
           untouchedHashesVerified = false;
         }
@@ -1846,7 +2165,7 @@ export async function handleStudioRequest(
         untouchedShotCount: state.shots.length - 1,
         untouchedHashesVerified,
         providerUsed: renderRes.providerUsed,
-        summary: `单镜头无损重做完成：${targetShotId} 从 v${prevVersion} 升级至 v${nextShot.version}（SHA-256: ${prevSha256.slice(0, 8)} → ${nextShot.videoSha256.slice(0, 8)}），其余 ${state.shots.length - 1} 个分镜文件、版本与时间轴顺序 100% 保持原样。`,
+        summary: `单镜头无损重做完成：${targetShotId} 从 v${prevVersion} 升级至 v${nextShot.version}（SHA-256: ${prevSha256.slice(0, 8)} → ${nextShot.videoSha256.slice(0, 8)}），${untouchedHashesVerified ? "其余镜头的文件与顺序已校验。" : "有其他镜头的文件无法通过校验。"}`,
       });
 
       state.updatedAt = new Date().toISOString();
@@ -1873,6 +2192,10 @@ export async function handleStudioRequest(
       const failedShot: ShotItem = {
         ...nextShot,
         version: prevVersion,
+        videoFileName: current.videoFileName,
+        videoSha256: current.videoSha256,
+        videoSizeBytes: current.videoSizeBytes,
+        lastProvider: current.lastProvider,
         status: "failed",
         lastError: message,
         updatedAt: new Date().toISOString(),
@@ -1898,7 +2221,10 @@ export async function handleStudioRequest(
     const shotOrder = Array.isArray(body.shotOrder)
       ? (body.shotOrder as string[])
       : [];
-    if (shotOrder.length === state.shots.length) {
+    if (
+      shotOrder.length === state.shots.length &&
+      new Set(shotOrder).size === shotOrder.length
+    ) {
       const byId = new Map(state.shots.map((s) => [s.shotId, s]));
       const reordered: ShotItem[] = [];
       shotOrder.forEach((id, idx) => {
@@ -1918,6 +2244,9 @@ export async function handleStudioRequest(
 
   // 9. POST /episode/export
   if (method === "POST" && routePath === "/episode/export") {
+    const existing = currentEpisodeExport(state, dataDir);
+    if (existing) return json({ state, exportInfo: existing, aiRuntime });
+
     const orderedShots = [...state.shots].sort((a, b) => a.order - b.order);
     const exportFileName = `episode-${state.episodeId || "EP001"}.mp4`;
     const outputFilePath = path.join(exportsDirPath(dataDir), exportFileName);
@@ -1929,7 +2258,8 @@ export async function handleStudioRequest(
         outputFilePath,
       });
 
-      const exportInfo = {
+      const exportInfo: EpisodeExportInfo = {
+        formatVersion: 1,
         episodeId: state.episodeId || "EP001",
         fileName: exportFileName,
         sizeBytes: merged.sizeBytes,
@@ -1945,7 +2275,7 @@ export async function handleStudioRequest(
       state.updatedAt = new Date().toISOString();
       appendAudit(state, {
         action: "export-episode",
-        summary: `已按时间轴顺序（${exportInfo.shotOrder.join(" → ")}）合成完整单集 MP4 成片 ${exportFileName}（时长 ${exportInfo.durationSec}s，大小 ${(exportInfo.sizeBytes / 1024 / 1024).toFixed(2)} MB，SHA-256: ${exportInfo.sha256.slice(0, 12)}）。`,
+        summary: `已按时间轴顺序（${exportInfo.shotOrder.join(" → ")}）合成完整单集 MP4 成片 ${exportFileName}（时长 ${exportInfo.durationSec.toFixed(1)}s，大小 ${(exportInfo.sizeBytes / 1024 / 1024).toFixed(2)} MB，SHA-256: ${exportInfo.sha256.slice(0, 12)}）。`,
       });
       await saveState(dataDir, state);
       host.log(
@@ -1968,8 +2298,8 @@ export async function handleStudioRequest(
   if (method === "GET" && videoMatch) {
     const shotId = videoMatch[1];
     const shot = state.shots.find((s) => s.shotId === shotId);
-    if (!shot) {
-      return json({ error: `未找到分镜 ${shotId}` }, 404);
+    if (!shot?.videoSha256) {
+      return json({ error: `分镜 ${shotId} 暂无可播放的视频` }, 404);
     }
     const filePath = path.join(videosDirPath(dataDir), shot.videoFileName);
     const download = getQueryParam(req.query, "download") === "1";
@@ -1982,44 +2312,13 @@ export async function handleStudioRequest(
 
   // 11. GET /episode/download
   if (method === "GET" && routePath === "/episode/download") {
-    const exportFileName =
-      state.lastExport?.fileName || `episode-${state.episodeId || "EP001"}.mp4`;
-    const outputFilePath = path.join(exportsDirPath(dataDir), exportFileName);
-    const currentShotHashes = [...state.shots]
-      .sort((a, b) => a.order - b.order)
-      .map((s) => `${s.shotId}:v${s.version}:${s.videoSha256.slice(0, 12)}`);
-    const isStaleExport =
-      !state.lastExport ||
-      !existsSync(outputFilePath) ||
-      state.lastExport.shotCount !== currentShotHashes.length ||
-      JSON.stringify(state.lastExport.shotHashes) !==
-        JSON.stringify(currentShotHashes);
-
-    if (isStaleExport) {
-      const orderedShots = [...state.shots].sort((a, b) => a.order - b.order);
-      const merged = await mergeEpisodeMp4({
-        orderedShots,
-        videosDir: videosDirPath(dataDir),
-        outputFilePath,
-      });
-      state.lastExport = {
-        episodeId: state.episodeId || "EP001",
-        fileName: exportFileName,
-        sizeBytes: merged.sizeBytes,
-        sha256: merged.sha256,
-        durationSec: merged.durationSec,
-        shotCount: orderedShots.length,
-        exportedAt: new Date().toISOString(),
-        shotOrder: orderedShots.map((s) => s.shotId),
-        shotHashes: merged.shotHashes,
-      };
-      await saveState(dataDir, state);
-    }
+    const info = currentEpisodeExport(state, dataDir);
+    if (!info) return json({ error: "请先合成当前时间轴的 MP4 成片。" }, 409);
     const forceDownload = getQueryParam(req.query, "download") !== "0";
     return serveMp4File(
-      outputFilePath,
+      path.join(exportsDirPath(dataDir), info.fileName),
       req,
-      forceDownload ? exportFileName : undefined,
+      forceDownload ? info.fileName : undefined,
     );
   }
 

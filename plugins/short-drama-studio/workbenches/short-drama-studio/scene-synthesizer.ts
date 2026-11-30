@@ -2,10 +2,7 @@ import { createHash } from "node:crypto";
 import type { ShotItem } from "./preset.js";
 
 export type SceneTheme =
-  | "rooftop-noir"
-  | "temple-wuxia"
-  | "cardboard-cat"
-  | "cinema-custom";
+  "rooftop-noir" | "temple-wuxia" | "cardboard-cat" | "cinema-custom";
 
 export function detectSceneTheme(
   shot: ShotItem,
@@ -58,12 +55,22 @@ function escapeXml(raw: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function detectShotFramingScale(cameraShot: string): "wide" | "medium" | "closeup" {
+function detectShotFramingScale(
+  cameraShot: string,
+): "wide" | "medium" | "closeup" {
   const s = String(cameraShot || "");
-  if (s.includes("特写") || s.includes("近景") || s.toLowerCase().includes("close")) {
+  if (
+    s.includes("特写") ||
+    s.includes("近景") ||
+    s.toLowerCase().includes("close")
+  ) {
     return "closeup";
   }
-  if (s.includes("远景") || s.includes("全景") || s.toLowerCase().includes("wide")) {
+  if (
+    s.includes("远景") ||
+    s.includes("全景") ||
+    s.toLowerCase().includes("wide")
+  ) {
     return "wide";
   }
   return "medium";
@@ -370,9 +377,14 @@ export function generateShotKeyframeSvgDataUrl(
     const shotNum = shotNumMatch ? parseInt(shotNumMatch[1], 10) : 1;
     const shotVariant = ((shotNum - 1) % 6) + 1;
     const descPreview = escapeXml(
-      (shot.startFrameDesc || shot.videoPrompt || shot.title || "").slice(0, 52),
+      (shot.startFrameDesc || shot.videoPrompt || shot.title || "").slice(
+        0,
+        52,
+      ),
     );
-    const angleLabel = escapeXml((shot.cameraAngle || "平视机位").split("(")[0].trim());
+    const angleLabel = escapeXml(
+      (shot.cameraAngle || "平视机位").split("(")[0].trim(),
+    );
 
     let customComp = "";
     if (shotVariant === 1) {
@@ -660,13 +672,21 @@ export function buildProceduralScenePpmBuffer(
     fillRect(370, 285, 160, 14, 236, 72, 153, 0.28);
 
     // Characters según framing scale
-    const charScale = scale === "closeup" ? 1.45 : scale === "wide" ? 0.78 : 1.05;
+    const charScale =
+      scale === "closeup" ? 1.45 : scale === "wide" ? 0.78 : 1.05;
     const leftX = scale === "closeup" ? 235 : 185;
     const rightX = scale === "closeup" ? 415 : 435;
     const baseY = 270;
 
     // Lin Shen silhouette + glowing blue key
-    fillCircle(leftX, baseY - Math.round(92 * charScale), Math.round(18 * charScale), 16, 28, 48);
+    fillCircle(
+      leftX,
+      baseY - Math.round(92 * charScale),
+      Math.round(18 * charScale),
+      16,
+      28,
+      48,
+    );
     fillRect(
       leftX - Math.round(24 * charScale),
       baseY - Math.round(70 * charScale),
@@ -689,7 +709,14 @@ export function buildProceduralScenePpmBuffer(
     );
 
     // Zhou Lan silhouette + umbrella
-    fillCircle(rightX, baseY - Math.round(88 * charScale), Math.round(17 * charScale), 26, 20, 42);
+    fillCircle(
+      rightX,
+      baseY - Math.round(88 * charScale),
+      Math.round(17 * charScale),
+      26,
+      20,
+      42,
+    );
     fillRect(
       rightX - Math.round(22 * charScale),
       baseY - Math.round(68 * charScale),

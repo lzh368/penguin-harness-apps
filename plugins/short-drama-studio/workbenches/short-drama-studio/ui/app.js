@@ -13,56 +13,59 @@ let activeMode = "keyframe"; // "keyframe" | "video" | "script"
 let isBusy = false;
 let hostSdk = null;
 
-// 当前选中的三大模型与候选列表
-const modelState = {
-  chat: { provider: "penguin-go", modelId: "gemini-4-hydrogen", label: "gemini-4-hydrogen (penguin-go)" },
-  t2i: { provider: "penguin-go", modelId: "gemini-3.1-flash-image", label: "gemini-3.1-flash-image (penguin-go)" },
-  t2v: { provider: "penguin-go", modelId: "gemini-omni-1.2-flash", label: "gemini-omni-1.2-flash (penguin-go)" },
-  chatCandidates: [
-    { provider: "penguin-go", modelId: "gemini-4-hydrogen" },
-    { provider: "penguin-go", modelId: "gemini-4-argon" },
-    { provider: "deepseek", modelId: "deepseek-v4-pro" },
-    { provider: "deepseek", modelId: "deepseek-flash" },
-  ],
-  t2iCandidates: [
-    { provider: "penguin-go", modelId: "gemini-3.1-flash-image" },
-    { provider: "google", modelId: "gemini-3.1-flash-image" },
-    { provider: "google", modelId: "gemini-nano-banana-2.1" },
-    { provider: "openrouter", modelId: "google/gemini-nano-banana-2.1" },
-  ],
-  t2vCandidates: [
-    { provider: "penguin-go", modelId: "gemini-omni-1.2-flash" },
-    { provider: "google", modelId: "gemini-omni-1.2-flash" },
-  ],
+let capabilities = {};
+let chatModel = null;
+let defaultChatModel = null;
+let hostImageModel = null;
+let imageEngine = "local";
+const talkHistory = [];
+const shotDrafts = new Map();
+const inspectorFields = {
+  subtitleText: "rail-dialogue-input",
+  videoPrompt: "rail-prompt-input",
+  cameraShot: "shot-framing",
+  cameraAngle: "shot-angle",
+  cameraMovement: "shot-movement",
+  actionText: "shot-actions",
+  locationId: "shot-location",
 };
 
-// AI 修改历史对话记录
-const talkHistory = [];
+function readInspector() {
+  return {
+    ...Object.fromEntries(
+      Object.entries(inspectorFields).map(([field, id]) => [
+        field,
+        $(id).value,
+      ]),
+    ),
+    characterIds: [...$("shot-cast").querySelectorAll("input:checked")].map(
+      (input) => input.value,
+    ),
+  };
+}
 
-// 预设剧集元数据（用于在「最近编辑」中展示，presetId 对齐后端 index.ts）
-const PRESET_CATALOG = [
+function applyReplacement(response) {
+  applyResponse(response);
+  shotDrafts.clear();
+  talkHistory.length = 0;
+  $("script-editor-textarea").value = projectState.scriptText;
+}
+
+const videoEngines = [
   {
-    key: "cardboard-house",
-    title: "《纸箱小屋》· EP001《雨夜来客》",
-    genre: "治愈萌宠 / 毛毡微缩暖调",
-    shotsCount: 8,
-    durationSec: 40,
+    mode: "studio-ffmpeg",
+    label: "本地 FFmpeg",
+    capability: "ffmpegAvailable",
   },
+  { mode: "seedance", label: "Seedance", capability: "seedanceKeyConfigured" },
   {
-    key: "rainy-rooftop",
-    title: "《暴雨天台》· EP001《密钥对峙》",
-    genre: "都市悬疑 / 冷蓝雨夜与霓虹反差",
-    shotsCount: 6,
-    durationSec: 36,
-  },
-  {
-    key: "mountain-temple",
-    title: "《山寺夜灯》· EP001《古刹听剑》",
-    genre: "古风武侠 / 水墨竹林与暖金灯火",
-    shotsCount: 6,
-    durationSec: 36,
+    mode: "minimax",
+    label: "MiniMax H3",
+    capability: "minimaxKeyConfigured",
   },
 ];
+
+const narrowLayout = window.matchMedia("(max-width: 900px)");
 
 let noticeTimer = null;
 function showNotice(text, ms = 6000) {
@@ -82,6 +85,7 @@ function setView(view) {
   const app = $("app");
   if (app) app.dataset.view = view;
   if (view === "start") {
+    $("vid-preview-player").pause();
     renderRecentEpisodes();
   }
 }
@@ -91,9 +95,13 @@ function setMode(mode) {
   for (const m of ["keyframe", "video", "script"]) {
     const tab = $(`tab-mode-${m}`);
     const pane = $(`pane-${m}`);
-    if (tab) tab.classList.toggle("active", m === mode);
+    if (tab) {
+      tab.classList.toggle("active", m === mode);
+      tab.setAttribute("aria-pressed", String(m === mode));
+    }
     if (pane) pane.hidden = m !== mode;
   }
+  if (mode !== "video") $("vid-preview-player").pause();
   const askTarget = $("ask-target-select");
   if (askTarget) askTarget.value = mode;
   updateBarModelSummary();
@@ -109,16 +117,13 @@ async function apiRequest(path, method = "GET", body = null) {
   const res = await fetch(`../api${path}`, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (data.state) {
+      applyResponse(data);
+      renderStudio();
+    }
     throw new Error(data.error || `请求失败 (${res.status})`);
   }
   return data;
-}
-
-function resolveHostProject() {
-  const q = new URLSearchParams(location.search).get("project");
-  if (q) return q;
-  const m = location.pathname.match(/\/projects\/([^/]+)\//);
-  return m ? decodeURIComponent(m[1]) : "default_project";
 }
 
 async function loadSdk() {
@@ -132,293 +137,263 @@ async function loadSdk() {
   }
 }
 
-function modelKey(ref) {
-  return ref ? `${ref.provider}::${ref.modelId}` : "";
+function applyResponse(response) {
+  projectState = response.state ?? projectState;
+  capabilities = response.capabilities ?? capabilities;
+  if (response.aiRuntime) chatModel = response.aiRuntime.activeModel;
 }
 
-function formatModelOptionText(ref) {
-  if (!ref) return "未配置";
-  return `${ref.modelId} (${ref.provider})`;
+function projectApi(path) {
+  return new URL(`../../../../../${path}`, import.meta.url);
 }
 
-function dedupeCandidates(list, current) {
-  const map = new Map();
-  if (current?.provider && current?.modelId) {
-    map.set(modelKey(current), {
-      provider: current.provider,
-      modelId: current.modelId,
-      label: formatModelOptionText(current),
-    });
-  }
-  for (const item of list || []) {
-    if (!item?.provider || !item?.modelId) continue;
-    const k = modelKey(item);
-    if (!map.has(k)) {
-      map.set(k, {
-        provider: item.provider,
-        modelId: item.modelId,
-        label: formatModelOptionText(item),
-      });
-    }
-  }
-  return Array.from(map.values());
-}
-
-/**
- * 同步宿主真实配置的对话模型、图像模型 (t2i)、视频模型 (t2v) 及其候选列表
- */
-async function syncHostModels() {
-  const sdk = await loadSdk();
-  const project = resolveHostProject();
-
-  if (sdk?.getChatModel) {
-    try {
-      const chat = await sdk.getChatModel();
-      if (chat?.provider && chat?.modelId) {
-        modelState.chat = {
-          provider: chat.provider,
-          modelId: chat.modelId,
-          label: formatModelOptionText(chat),
-        };
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  const fetchHostJson = async (subpath) => {
-    if (sdk?.transport?.get) {
-      const r = await sdk.transport.get(`/projects/${encodeURIComponent(project)}${subpath}`);
-      return r?.body ?? r;
-    }
-    const r = await fetch(`/api/projects/${encodeURIComponent(project)}${subpath}`, {
-      credentials: "same-origin",
-    });
-    return r.ok ? r.json() : null;
-  };
-
+async function syncHostImageModel() {
   try {
-    const [mData, bData] = await Promise.all([
-      fetchHostJson("/models").catch(() => null),
-      fetchHostJson("/models/tool-bindings").catch(() => null),
-    ]);
-
-    if (mData && typeof mData === "object") {
-      const models = Array.isArray(mData.models) ? mData.models : [];
-      const def =
-        mData.defaultModel ||
-        models.find((m) => m.isDefault || m.default) ||
-        models.find((m) => m.provider === "penguin-go") ||
-        models[0];
-      if (def?.provider && (def.modelId || def.id)) {
-        const id = def.modelId || def.id;
-        modelState.chat = {
-          provider: def.provider,
-          modelId: id,
-          label: formatModelOptionText({ provider: def.provider, modelId: id }),
-        };
-      }
-      if (mData.toolModels?.t2i?.provider && mData.toolModels?.t2i?.modelId) {
-        modelState.t2i = {
-          provider: mData.toolModels.t2i.provider,
-          modelId: mData.toolModels.t2i.modelId,
-          label: formatModelOptionText(mData.toolModels.t2i),
-        };
-      }
-      if (mData.toolModels?.t2v?.provider && mData.toolModels?.t2v?.modelId) {
-        modelState.t2v = {
-          provider: mData.toolModels.t2v.provider,
-          modelId: mData.toolModels.t2v.modelId,
-          label: formatModelOptionText(mData.toolModels.t2v),
-        };
-      }
-    }
-
-    if (bData && Array.isArray(bData.bindings)) {
-      const bChat = bData.bindings.find((b) => b.key === "t2t");
-      if (Array.isArray(bChat?.candidates) && bChat.candidates.length > 0) {
-        const prioritized = [
-          ...bChat.candidates.filter((c) => c.provider === "penguin-go" || c.provider === "deepseek"),
-          ...bChat.candidates.slice(0, 20),
-        ];
-        modelState.chatCandidates = dedupeCandidates(prioritized, modelState.chat);
-      }
-
-      const bImg = bData.bindings.find((b) => b.key === "t2i");
-      if (bImg?.model?.provider && bImg.model?.modelId) {
-        modelState.t2i = {
-          provider: bImg.model.provider,
-          modelId: bImg.model.modelId,
-          label: formatModelOptionText(bImg.model),
-        };
-      }
-      if (Array.isArray(bImg?.candidates) && bImg.candidates.length > 0) {
-        modelState.t2iCandidates = dedupeCandidates(bImg.candidates, modelState.t2i);
-      }
-
-      const bVid = bData.bindings.find((b) => b.key === "t2v");
-      if (bVid?.model?.provider && bVid.model?.modelId) {
-        modelState.t2v = {
-          provider: bVid.model.provider,
-          modelId: bVid.model.modelId,
-          label: formatModelOptionText(bVid.model),
-        };
-      }
-      if (Array.isArray(bVid?.candidates) && bVid.candidates.length > 0) {
-        modelState.t2vCandidates = dedupeCandidates(bVid.candidates, modelState.t2v);
-      }
-    }
+    const response = await fetch(projectApi("models/tool-bindings"));
+    const data = response.ok ? await response.json() : null;
+    const binding = data?.bindings?.find(
+      (entry) => entry.key === "t2i" || entry.key?.endsWith(":t2i"),
+    );
+    hostImageModel = binding?.model ?? null;
   } catch {
-    // 保持默认候选列表
+    hostImageModel = null;
   }
-
-  modelState.chatCandidates = dedupeCandidates(modelState.chatCandidates, modelState.chat);
-  modelState.t2iCandidates = dedupeCandidates(modelState.t2iCandidates, modelState.t2i);
-  modelState.t2vCandidates = dedupeCandidates(modelState.t2vCandidates, modelState.t2v);
-
+  if (!hostImageModel?.modelId) imageEngine = "local";
   renderModelSelectors();
-  renderRecentEpisodes();
 }
 
-function populateSelect(selectId, candidates, currentRef, includeHostPicker = false) {
-  const sel = $(selectId);
-  if (!sel) return;
-  sel.innerHTML = "";
-  const activeKey = modelKey(currentRef);
-  for (const c of candidates) {
-    const opt = document.createElement("option");
-    opt.value = modelKey(c);
-    opt.textContent = formatModelOptionText(c);
-    if (opt.value === activeKey) opt.selected = true;
-    sel.appendChild(opt);
+async function generateHostImage(shot, instruction) {
+  const shotPath = `/shots/${encodeURIComponent(shot.shotId)}/host-image`;
+  const job = await apiRequest(shotPath, "POST", {});
+  const response = await fetch(projectApi("multimodal-tools/t2i/run"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      sessionId: job.sessionId,
+      text: [
+        shot.compiledPrompt,
+        $("rail-prompt-input").value.trim(),
+        instruction,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      aspectRatio: "16:9",
+    }),
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw new Error(result.error?.message || "宿主图像模型暂不可用。");
+  const asset = result.files?.find((file) =>
+    file.mimeType?.startsWith("image/"),
+  );
+  if (!asset?.name || !/^[\w.-]+$/.test(asset.name) || asset.name === "..") {
+    throw new Error("宿主模型未返回图像。");
   }
-  if (includeHostPicker) {
-    const pickerOpt = document.createElement("option");
-    pickerOpt.value = "__host_picker__";
-    pickerOpt.textContent = "更多对话模型…";
-    sel.appendChild(pickerOpt);
-  }
+  const media = await fetch(
+    projectApi(
+      `multimodal-tools/sessions/${encodeURIComponent(job.sessionId)}/files/${encodeURIComponent(asset.name)}`,
+    ),
+  );
+  if (!media.ok) throw new Error("无法读取宿主生成的图像。");
+  const blob = await media.blob();
+  if (blob.size > 4.5 * 1024 * 1024) throw new Error("图像超过 4.5 MB。");
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("无法读取生成的图像。"));
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(blob);
+  });
+  return apiRequest(shotPath, "PUT", {
+    updatedAt: job.updatedAt,
+    projectUpdatedAt: job.projectUpdatedAt,
+    imageBase64: dataUrl.split(",", 2)[1],
+  });
+}
+
+function currentVideoEngine() {
+  const mode = projectState?.providerConfig?.mode || "studio-ffmpeg";
+  return videoEngines.find((engine) => engine.mode === mode) ?? videoEngines[0];
 }
 
 function updateBarModelSummary() {
-  const summaryEl = $("bar-model-summary");
-  if (!summaryEl) return;
-  if (activeMode === "video") {
-    summaryEl.textContent = `视频: ${modelState.t2v.modelId} · 模型配置`;
-  } else if (activeMode === "script") {
-    summaryEl.textContent = `剧本: ${modelState.chat.modelId} · 模型配置`;
-  } else {
-    summaryEl.textContent = `生图: ${modelState.t2i.modelId} · 模型配置`;
-  }
+  const label =
+    activeMode === "video"
+      ? currentVideoEngine().label
+      : activeMode === "script"
+        ? chatModel?.modelId || "宿主默认模型"
+        : imageEngine === "host"
+          ? hostImageModel.modelId
+          : "本地分镜画稿";
+  $("bar-model-summary").textContent = label;
 }
 
 function renderModelSelectors() {
-  populateSelect("start-chat-model-select", modelState.chatCandidates, modelState.chat, true);
-  populateSelect("script-chat-model-select", modelState.chatCandidates, modelState.chat, true);
-  populateSelect("dialog-chat-model-select", modelState.chatCandidates, modelState.chat, true);
+  for (const id of [
+    "start-chat-model-select",
+    "script-chat-model-select",
+    "dialog-chat-model-select",
+  ]) {
+    const select = $(id);
+    select.replaceChildren(
+      new Option(
+        defaultChatModel?.label
+          ? `宿主默认 · ${defaultChatModel.label}`
+          : "宿主默认模型",
+        "default",
+        false,
+        !chatModel,
+      ),
+    );
+    if (chatModel) {
+      select.add(
+        new Option(
+          chatModel.label || `${chatModel.modelId} (${chatModel.provider})`,
+          "selected",
+          false,
+          true,
+        ),
+      );
+    }
+    if (hostSdk?.chooseChatModel)
+      select.add(new Option("选择宿主模型…", "picker"));
+  }
 
-  populateSelect("start-t2i-model-select", modelState.t2iCandidates, modelState.t2i, false);
-  populateSelect("kf-t2i-model-select", modelState.t2iCandidates, modelState.t2i, false);
-  populateSelect("dialog-t2i-model-select", modelState.t2iCandidates, modelState.t2i, false);
-
-  populateSelect("start-t2v-model-select", modelState.t2vCandidates, modelState.t2v, false);
-  populateSelect("vid-t2v-model-select", modelState.t2vCandidates, modelState.t2v, false);
-  populateSelect("dialog-t2v-model-select", modelState.t2vCandidates, modelState.t2v, false);
-
+  for (const id of [
+    "start-t2v-model-select",
+    "vid-t2v-model-select",
+    "dialog-t2v-model-select",
+  ]) {
+    const select = $(id);
+    const current = currentVideoEngine();
+    select.replaceChildren();
+    for (const engine of videoEngines) {
+      const available = Boolean(capabilities[engine.capability]);
+      const suffix = available
+        ? ""
+        : engine.mode === "studio-ffmpeg"
+          ? "（未安装）"
+          : "（未配置）";
+      const option = new Option(
+        engine.label + suffix,
+        engine.mode,
+        false,
+        engine.mode === current.mode,
+      );
+      option.disabled = !available;
+      select.add(option);
+    }
+  }
+  for (const id of ["kf-t2i-model-select", "dialog-t2i-model-select"]) {
+    const select = $(id);
+    select.replaceChildren(
+      new Option("本地 SVG 画稿", "local", false, imageEngine === "local"),
+    );
+    if (hostImageModel?.modelId) {
+      select.add(
+        new Option(
+          hostImageModel.modelId,
+          "host",
+          false,
+          imageEngine === "host",
+        ),
+      );
+    }
+  }
+  $("dialog-pick-host-chat-btn").hidden = !hostSdk?.chooseChatModel;
+  $("dialog-open-host-settings-btn").hidden = !hostSdk?.openModelSettings;
   updateBarModelSummary();
 }
 
-async function handleModelSelectChange(kind, rawValue) {
-  const sdk = await loadSdk();
-  const project = resolveHostProject();
-
-  if (kind === "chat" && rawValue === "__host_picker__") {
-    if (sdk?.chooseChatModel) {
-      try {
-        const picked = await sdk.chooseChatModel(modelState.chat);
-        if (picked?.provider && picked?.modelId) {
-          modelState.chat = {
-            provider: picked.provider,
-            modelId: picked.modelId,
-            label: formatModelOptionText(picked),
-          };
-          modelState.chatCandidates = dedupeCandidates(modelState.chatCandidates, modelState.chat);
-        }
-      } catch {
-        // ignore
-      }
-    } else {
-      $("models-dialog")?.showModal();
-    }
+async function setChatModel(value) {
+  if (isBusy) {
     renderModelSelectors();
     return;
   }
-
-  const [provider, modelId] = String(rawValue || "").split("::");
-  if (!provider || !modelId) return;
-
-  const nextRef = { provider, modelId, label: formatModelOptionText({ provider, modelId }) };
-  if (kind === "chat") {
-    modelState.chat = nextRef;
-  } else if (kind === "t2i") {
-    modelState.t2i = nextRef;
-  } else if (kind === "t2v") {
-    modelState.t2v = nextRef;
+  isBusy = true;
+  try {
+    const next =
+      value === "picker"
+        ? await hostSdk?.chooseChatModel(chatModel ?? undefined)
+        : null;
+    if (value === "picker" && !next?.modelId) return;
+    const response = await apiRequest(
+      "/ai/model",
+      "POST",
+      next
+        ? { provider: next.provider, modelId: next.modelId, label: next.label }
+        : {},
+    );
+    chatModel = response.aiRuntime?.activeModel ?? null;
+  } catch (err) {
+    showNotice(`切换剧本模型失败：${err.message}`);
+  } finally {
+    isBusy = false;
+    renderModelSelectors();
   }
+}
 
-  renderModelSelectors();
-  renderRecentEpisodes();
-  updateRailContext();
-
-  // 若切换了 t2i 或 t2v，同步更新宿主的 tool-bindings
-  if (kind === "t2i" || kind === "t2v") {
-    try {
-      await fetch(`/api/projects/${encodeURIComponent(project)}/models/tool-bindings`, {
-        method: "PATCH",
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: kind, model: { provider, modelId } }),
-      });
-    } catch {
-      // ignore
-    }
+async function setVideoEngine(mode) {
+  if (isBusy) {
+    renderModelSelectors();
+    return;
   }
-
-  // 若切换了 chat，同步到工作台 /ai/model
-  if (kind === "chat") {
-    try {
-      await apiRequest("/ai/model", "POST", {
-        provider,
-        modelId,
-        label: `${provider} / ${modelId}`,
-      });
-    } catch {
-      // ignore
-    }
+  isBusy = true;
+  try {
+    applyResponse(await apiRequest("/provider", "PUT", { mode }));
+    updateRailContext();
+  } catch (err) {
+    showNotice(`切换视频引擎失败：${err.message}`);
+  } finally {
+    isBusy = false;
+    renderModelSelectors();
   }
-
-  const kindLabel = kind === "chat" ? "剧本模型" : kind === "t2i" ? "分镜生图模型" : "分镜视频模型";
-  showNotice(`已切换${kindLabel}为：${modelId} (${provider})`);
 }
 
 /**
  * 为每个分镜获取或生成高清 16:9 SVG 首帧图
  */
-function buildShotKeyframeSvgDataUrl(shot, idx) {
+function shotKeyframeSrc(shot, idx) {
+  if (shot?.keyframeFileName) {
+    return `../api/shots/${encodeURIComponent(shot.shotId)}/host-image?h=${encodeURIComponent(shot.keyframeFileName)}`;
+  }
   if (shot.keyframeDataUrl && shot.keyframeDataUrl.startsWith("data:image/")) {
     return shot.keyframeDataUrl;
   }
   const paletteMap = {
-    "cold-rain": { bg1: "#0f172a", bg2: "#1e293b", accent: "#38bdf8", glow: "#0ea5e9" },
-    "warm-amber": { bg1: "#1c1917", bg2: "#3f2e21", accent: "#f59e0b", glow: "#fbbf24" },
-    "cinema-contrast": { bg1: "#090d16", bg2: "#1e1b4b", accent: "#22d3ee", glow: "#a855f7" },
-    "dream-soft": { bg1: "#0c1a17", bg2: "#16302b", accent: "#34d399", glow: "#10b981" },
+    "cold-rain": {
+      bg1: "#0f172a",
+      bg2: "#1e293b",
+      accent: "#38bdf8",
+      glow: "#0ea5e9",
+    },
+    "warm-amber": {
+      bg1: "#1c1917",
+      bg2: "#3f2e21",
+      accent: "#f59e0b",
+      glow: "#fbbf24",
+    },
+    "cinema-contrast": {
+      bg1: "#090d16",
+      bg2: "#1e1b4b",
+      accent: "#22d3ee",
+      glow: "#a855f7",
+    },
+    "dream-soft": {
+      bg1: "#0c1a17",
+      bg2: "#16302b",
+      accent: "#34d399",
+      glow: "#10b981",
+    },
   };
   const pal = paletteMap[shot.visualGrade] || paletteMap["cold-rain"];
   const safeTitle = escapeXml(shot.title || shot.shotId);
-  const safeCam = escapeXml(`${shot.cameraShot || "中景"} · ${shot.cameraMovement || "推进"} · ${shot.durationSec || 6}s`);
+  const safeCam = escapeXml(
+    `${shot.cameraShot || "中景"} · ${shot.cameraMovement || "推进"} · ${shot.durationSec || 6}s`,
+  );
   const safeDialogue = escapeXml((shot.subtitleText || "").slice(0, 44));
-  const safePrompt = escapeXml((shot.startFrameDesc || shot.videoPrompt || "").slice(0, 62));
+  const safePrompt = escapeXml(
+    (shot.startFrameDesc || shot.videoPrompt || "").slice(0, 62),
+  );
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
     <defs>
@@ -475,85 +450,25 @@ function renderRecentEpisodes() {
   if (!list) return;
   list.innerHTML = "";
 
-  const items = [];
-  if (projectState) {
-    const totalDur = (projectState.shots || []).reduce((acc, s) => acc + (Number(s.durationSec) || 5), 0);
-    items.push({
-      id: "current",
-      presetKey: "current",
-      title: `《${String(projectState.title || "未命名短剧").replace(/^《|》$/g, "")}》· ${projectState.subtitle || projectState.episodeId || "EP001"}`,
-      subtitle: "当前正在编辑的短剧项目",
-      shotsMeta: `${projectState.shots?.length || 0} 镜 · ${totalDur}s`,
-      styleMeta: `${projectState.genre || "电影短剧"} · 已锁 ${projectState.characters?.length || 0} 角色`,
-      isCurrent: true,
-    });
-  }
+  if (!projectState) return;
 
-  for (const preset of PRESET_CATALOG) {
-    items.push({
-      id: preset.key,
-      presetKey: preset.key,
-      title: preset.title,
-      subtitle: "官方预设剧集模板",
-      shotsMeta: `${preset.shotsCount} 镜 · ${preset.durationSec}s`,
-      styleMeta: `${preset.genre} · 角色与场景已锁`,
-      isCurrent: false,
-    });
-  }
+  const li = document.createElement("li");
+  li.className = "file-row";
+  const openBtn = document.createElement("button");
+  openBtn.type = "button";
+  openBtn.className = "file-open-btn";
+  openBtn.textContent = projectState.title || "未命名短剧";
+  openBtn.onclick = () => setView("editor");
 
-  for (const item of items) {
-    const li = document.createElement("li");
-    li.className = "file-row";
+  const shotsCell = document.createElement("span");
+  shotsCell.className = "file-meta-cell";
+  shotsCell.textContent = `${projectState.shots.length} 镜 · 计划 ${projectState.targetDurationSec}s`;
 
-    const openBtn = document.createElement("button");
-    openBtn.type = "button";
-    openBtn.className = "file-open-btn";
-    openBtn.innerHTML = `
-      <span class="film-icon">16:9</span>
-      <span class="file-desc">
-        <strong>${escapeXml(item.title)}</strong>
-        <small>${escapeXml(item.subtitle)}</small>
-      </span>
-    `;
-    openBtn.onclick = () => {
-      if (item.isCurrent) {
-        setView("editor");
-      } else {
-        void loadPresetProject(item.presetKey, true);
-      }
-    };
-
-    const shotsCell = document.createElement("span");
-    shotsCell.className = "file-meta-cell";
-    shotsCell.textContent = item.shotsMeta;
-
-    const styleCell = document.createElement("span");
-    styleCell.className = "file-meta-cell";
-    styleCell.textContent = item.styleMeta;
-
-    const actions = document.createElement("div");
-    actions.className = "file-row-actions";
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.textContent = item.isCurrent ? "继续编辑" : "载入剧集";
-    editBtn.onclick = openBtn.onclick;
-    actions.appendChild(editBtn);
-
-    if (item.isCurrent) {
-      const playBtn = document.createElement("button");
-      playBtn.type = "button";
-      playBtn.className = "wb-primary";
-      playBtn.textContent = "放映成片";
-      playBtn.onclick = () => {
-        setView("editor");
-        openPlayerDialog();
-      };
-      actions.appendChild(playBtn);
-    }
-
-    li.append(openBtn, shotsCell, styleCell, actions);
-    list.appendChild(li);
-  }
+  const styleCell = document.createElement("span");
+  styleCell.className = "file-meta-cell";
+  styleCell.textContent = projectState.genre;
+  li.append(openBtn, shotsCell, styleCell);
+  list.appendChild(li);
 }
 
 /**
@@ -566,8 +481,14 @@ function renderStudio() {
     selectedShotId = shots[0].shotId;
   }
 
-  const totalDur = shots.reduce((acc, s) => acc + (Number(s.durationSec) || 5), 0);
-  const cleanTitle = String(projectState.title || "未命名短剧").replace(/^《|》$/g, "");
+  const totalDur = shots.reduce(
+    (acc, s) => acc + (Number(s.durationSec) || 5),
+    0,
+  );
+  const cleanTitle = String(projectState.title || "未命名短剧").replace(
+    /^《|》$/g,
+    "",
+  );
   $("project-title").textContent = `《${cleanTitle}》`;
   $("project-sync-meta").textContent = `${shots.length} 镜 · ${totalDur}s`;
   $("shot-rail-count").textContent = `共 ${shots.length} 镜 (${totalDur}s)`;
@@ -580,7 +501,8 @@ function renderStudio() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `shot-thumb-btn${shot.shotId === selectedShotId ? " active" : ""}`;
-    const thumbSrc = buildShotKeyframeSvgDataUrl(shot, idx);
+    btn.setAttribute("aria-pressed", String(shot.shotId === selectedShotId));
+    const thumbSrc = escapeXml(shotKeyframeSrc(shot, idx));
     btn.innerHTML = `
       <div class="shot-thumb-visual">
         <img src="${thumbSrc}" alt="${escapeXml(shot.title)}" loading="lazy" />
@@ -608,13 +530,14 @@ function renderStudio() {
 
   if (currentShot) {
     const badgeText = `第 ${currentIndex + 1} / ${shots.length} 镜`;
-    const kfSrc = buildShotKeyframeSvgDataUrl(currentShot, currentIndex);
+    const kfSrc = shotKeyframeSrc(currentShot, currentIndex);
     const subtitle = currentShot.subtitleText || "";
 
     // 工作面 A：16:9 分镜生图
     $("kf-shot-badge").textContent = badgeText;
     $("kf-shot-title").textContent = currentShot.title;
-    $("kf-shot-meta").textContent = `${currentShot.cameraShot || "中景"} · ${currentShot.cameraAngle || "平视"} · ${currentShot.durationSec || 5}s`;
+    $("kf-shot-meta").textContent =
+      `${currentShot.cameraShot || "中景"} · ${currentShot.cameraAngle || "平视"} · ${currentShot.durationSec || 5}s`;
     $("kf-preview-img").src = kfSrc;
     $("kf-dialogue-preview").textContent = subtitle
       ? `台词 / 旁白：「${subtitle}」`
@@ -622,19 +545,28 @@ function renderStudio() {
     $("kf-prev-btn").disabled = currentIndex <= 0;
     $("kf-next-btn").disabled = currentIndex >= shots.length - 1;
 
-    const camSel = $("kf-camera-type-select");
-    if (camSel && currentShot.cameraShot) {
-      const matchOpt = Array.from(camSel.options).find(
-        (o) => o.value === currentShot.cameraShot || currentShot.cameraShot.includes(o.value.split(" ")[0])
-      );
-      if (matchOpt) camSel.value = matchOpt.value;
+    const camera = $("kf-camera-type-select");
+    camera.querySelector("option[data-custom]")?.remove();
+    const savedFraming = currentShot.cameraShot || "中景";
+    let framing = [...camera.options].find(
+      (option) => option.value === savedFraming,
+    );
+    if (!framing) {
+      framing = new Option(savedFraming, savedFraming);
+      framing.dataset.custom = "";
+      camera.add(framing, 0);
     }
+    camera.value = framing.value;
 
     // 工作面 B：16:9 动态视频（使用后端真实路由 ../api/videos/:shotId）
     $("vid-shot-badge").textContent = badgeText;
     $("vid-shot-title").textContent = currentShot.title;
     const hashShort = (currentShot.videoSha256 || "").slice(0, 8) || "locked";
-    $("vid-shot-meta").textContent = `v${currentShot.version || 1} · ${currentShot.durationSec || 5}s · SHA-256 #${hashShort}`;
+    $("vid-shot-meta").textContent = currentShot.lastError
+      ? `渲染未完成 · ${currentShot.videoSha256 ? "可播放上一版" : currentShot.lastError}`
+      : `v${currentShot.version || 1} · 计划 ${currentShot.durationSec}s · #${hashShort}`;
+    $("vid-rerender-btn").textContent =
+      currentShot.status === "failed" ? "重试本镜视频" : "渲染本镜视频";
     $("vid-dialogue-preview").textContent = subtitle
       ? `内嵌字幕：「${subtitle}」`
       : `运镜与音效：${currentShot.cameraMovement || "自然推进"} · ${currentShot.audioCue || "环境音轨"}`;
@@ -645,13 +577,18 @@ function renderStudio() {
     const vidPlayer = $("vid-preview-player");
     if (vidPlayer) {
       vidPlayer.poster = kfSrc;
-      if (vidPlayer.dataset.loadedSrc !== videoUrl) {
+      if (!currentShot.videoSha256) {
+        vidPlayer.removeAttribute("src");
+        delete vidPlayer.dataset.loadedSrc;
+        vidPlayer.load();
+      } else if (vidPlayer.dataset.loadedSrc !== videoUrl) {
         vidPlayer.dataset.loadedSrc = videoUrl;
         vidPlayer.src = videoUrl;
       }
     }
     const dlLink = $("vid-download-link");
     if (dlLink) {
+      dlLink.hidden = !currentShot.videoSha256;
       dlLink.href = `../api/videos/${encodeURIComponent(currentShot.shotId)}?download=1&v=${currentShot.version || 1}`;
       dlLink.download = `${currentShot.shotId}-v${currentShot.version || 1}.mp4`;
     }
@@ -662,10 +599,40 @@ function renderStudio() {
       $("vid-palette-select").value = currentShot.visualGrade;
     }
 
-    // 右侧精修面板
-    $("rail-dialogue-input").value = subtitle;
-    $("rail-prompt-input").value = currentShot.videoPrompt || currentShot.startFrameDesc || "";
-    $("rail-isolation-note").textContent = `其余 ${Math.max(0, shots.length - 1)} 镜 SHA-256 锁定不变`;
+    const draft = shotDrafts.get(currentShot.shotId);
+    const values = {
+      ...currentShot,
+      videoPrompt: currentShot.videoPrompt || currentShot.startFrameDesc || "",
+      actionText: (currentShot.actionBeats || []).join("\n"),
+      ...draft,
+    };
+    for (const [field, id] of Object.entries(inspectorFields)) {
+      if (field !== "locationId") $(id).value = values[field] ?? "";
+    }
+    $("shot-location").replaceChildren(
+      ...projectState.locations.map(
+        (item) =>
+          new Option(
+            item.name,
+            item.locationId,
+            false,
+            item.locationId === values.locationId,
+          ),
+      ),
+    );
+    const cast = $("shot-cast");
+    cast.replaceChildren(cast.querySelector("legend"));
+    for (const character of projectState.characters) {
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = character.characterId;
+      input.checked =
+        values.characterIds?.includes(character.characterId) ?? false;
+      const label = document.createElement("label");
+      label.append(input, character.name);
+      cast.append(label);
+    }
+    $("rail-isolation-note").textContent = draft ? "有未保存的分镜改动" : "";
   }
 
   // 工作面 C：剧本正文与角色设定锁（对应 DramaProjectState.scriptText）
@@ -685,14 +652,23 @@ function renderLocksSection() {
   const chars = projectState.characters || [];
   const locs = projectState.locations || [];
 
-  $("char-lock-summary").textContent = `已锁定 ${chars.length} 位核心角色跨镜头外观`;
-  $("loc-lock-summary").textContent = `已锁定 ${locs.length} 处场景主光色温与环境`;
+  $("char-lock-summary").textContent =
+    `已锁定 ${chars.length} 位核心角色跨镜头外观`;
+  $("loc-lock-summary").textContent =
+    `已锁定 ${locs.length} 处场景主光色温与环境`;
 
   const charBox = $("character-locks-list");
   charBox.innerHTML = "";
   for (const ch of chars) {
-    const roleLabel = ch.roleType === "protagonist" ? "主角" : ch.roleType === "supporting" ? "对手戏" : "角色";
-    const metaLabel = ch.speciesOrAge ? `${roleLabel} · ${ch.speciesOrAge}` : roleLabel;
+    const roleLabel =
+      ch.roleType === "protagonist"
+        ? "主角"
+        : ch.roleType === "supporting"
+          ? "对手戏"
+          : "角色";
+    const metaLabel = ch.speciesOrAge
+      ? `${roleLabel} · ${ch.speciesOrAge}`
+      : roleLabel;
     const div = document.createElement("div");
     div.className = "lock-card";
     div.innerHTML = `
@@ -709,11 +685,15 @@ function renderLocksSection() {
         identityAnchors: anchorInput.value.trim() || ch.identityAnchors,
       };
       try {
-        const res = await apiRequest("/consistency", "PUT", { character: updated });
+        const res = await apiRequest("/consistency", "PUT", {
+          character: updated,
+        });
         if (res?.state) {
           projectState = res.state;
           renderStudio();
-          showNotice(`已更新角色「${ch.name}」造型锁并同步至全剧 ${projectState.shots.length} 个分镜`);
+          showNotice(
+            `已更新角色「${ch.name}」造型锁并同步至全剧 ${projectState.shots.length} 个分镜`,
+          );
         }
       } catch (err) {
         showNotice(`更新角色锁失败：${err.message}`);
@@ -725,7 +705,10 @@ function renderLocksSection() {
   const locBox = $("location-locks-list");
   locBox.innerHTML = "";
   for (const loc of locs) {
-    const metaLabel = [loc.timeOfDay, loc.weather].filter(Boolean).join(" · ") || loc.lightingMood || "主场景";
+    const metaLabel =
+      [loc.timeOfDay, loc.weather].filter(Boolean).join(" · ") ||
+      loc.lightingMood ||
+      "主场景";
     const div = document.createElement("div");
     div.className = "lock-card";
     div.innerHTML = `
@@ -742,7 +725,9 @@ function renderLocksSection() {
         visualAnchors: anchorInput.value.trim() || loc.visualAnchors,
       };
       try {
-        const res = await apiRequest("/consistency", "PUT", { location: updated });
+        const res = await apiRequest("/consistency", "PUT", {
+          location: updated,
+        });
         if (res?.state) {
           projectState = res.state;
           renderStudio();
@@ -761,13 +746,11 @@ function updateRailContext() {
   if (!ctxEl || !projectState) return;
   const shot = getSelectedShot();
   const target = $("ask-target-select")?.value || activeMode;
-  if (target === "script") {
-    ctxEl.textContent = `当前修改：全剧剧本（模型：${modelState.chat.modelId}）`;
-  } else if (target === "video") {
-    ctxEl.textContent = `当前修改：${shot?.shotId || "SHOT-001"} 视频（模型：${modelState.t2v.modelId}）`;
-  } else {
-    ctxEl.textContent = `当前修改：${shot?.shotId || "SHOT-001"} 画面（模型：${modelState.t2i.modelId}）`;
-  }
+  const description =
+    target === "script"
+      ? "全剧剧本"
+      : `${shot?.shotId || ""} ${target === "video" ? "视频" : "首帧画稿"}`;
+  ctxEl.textContent = `当前修改：${description}`;
 }
 
 function renderTalkHistory() {
@@ -777,7 +760,8 @@ function renderTalkHistory() {
   if (talkHistory.length === 0) {
     const hint = document.createElement("li");
     hint.className = "hint";
-    hint.textContent = "可直接用自然语言告诉 AI 如何修改当前分镜画面、单镜视频或全剧剧本；重绘单镜时其余镜头保持 100% 锁定。";
+    hint.textContent =
+      "可直接用自然语言告诉 AI 如何修改当前分镜画面、单镜视频或全剧剧本；重绘单镜时其余镜头保持 100% 锁定。";
     list.appendChild(hint);
     return;
   }
@@ -794,19 +778,22 @@ function renderTalkHistory() {
  * 载入预设剧集（调用后端 POST /preset/load）
  */
 async function loadPresetProject(presetId, enterEditor = true) {
-  if (isBusy) return;
+  if (isBusy || !(await confirmReplacement())) return;
   isBusy = true;
   try {
     const res = await apiRequest("/preset/load", "POST", { presetId });
     if (res?.state) {
-      projectState = res.state;
+      applyReplacement(res);
+      renderModelSelectors();
       selectedShotId = projectState.shots?.[0]?.shotId || "SHOT-001";
       renderStudio();
       if (enterEditor) {
         setView("editor");
         setMode("keyframe");
       }
-      showNotice(`已载入示例剧集《${projectState.title}》（共 ${projectState.shots?.length || 0} 镜）`);
+      showNotice(
+        `已载入示例剧集《${projectState.title}》（共 ${projectState.shots?.length || 0} 镜）`,
+      );
     }
   } catch (err) {
     showNotice(`载入失败：${err.message}`);
@@ -815,53 +802,87 @@ async function loadPresetProject(presetId, enterEditor = true) {
   }
 }
 
-/**
- * 首页「使用 AI 创建」生成全新短剧剧本、角色设定与分镜
- */
-async function handleCreateFromIdea(event) {
-  event?.preventDefault();
-  if (isBusy) return;
-  const promptEl = $("start-prompt");
-  const idea =
-    (promptEl?.value || "").trim() ||
-    "深夜末班地铁上，程序员收到一条来自10分钟后的自己的求救视频，警告他千万不要在下一站下车";
-  const genre = $("start-genre-select")?.value || "高能悬疑 / 反转短剧";
-  const shotCount = Number($("start-count-select")?.value || 6);
+function confirmAction(message, action) {
+  const dialog = $("confirm-dialog");
+  $("confirm-message").textContent = message;
+  $("confirm-submit-btn").textContent = action;
+  dialog.returnValue = "cancel";
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener(
+      "close",
+      () => resolve(dialog.returnValue === "confirm"),
+      { once: true },
+    );
+  });
+}
 
-  isBusy = true;
-  const btn = $("start-create-btn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "正在生成短剧…";
+async function confirmReplacement() {
+  return (
+    !projectState ||
+    (await confirmAction(
+      `工作台保存一集短剧。继续会替换${projectState.title}的剧本、分镜和视频。`,
+      "替换当前剧集",
+    ))
+  );
+}
+
+function setCreationSource() {
+  const importing = $("start-source-select").value === "script";
+  $("start-prompt-label").textContent = importing
+    ? "导入单集剧本"
+    : "从短剧创意开始";
+  $("start-prompt").placeholder = importing
+    ? "粘贴单集剧本，保留角色、场景、动作和台词。"
+    : "例如：末班地铁上，程序员收到十分钟后自己的求救视频。";
+  $("start-genre-select").hidden = importing;
+  $("start-count-select").hidden = importing;
+  $("start-create-btn").textContent = importing ? "拆解剧本" : "生成剧本与分镜";
+}
+
+async function handleCreateFromIdea(event) {
+  event.preventDefault();
+  if (isBusy) return;
+  const prompt = $("start-prompt");
+  const text = prompt.value.trim();
+  if (!text) {
+    showNotice("请输入短剧创意或单集剧本。");
+    prompt.focus();
+    return;
   }
+  if (!(await confirmReplacement())) return;
+
+  const importing = $("start-source-select").value === "script";
+  const endpoint = importing ? "/script/breakdown" : "/script/from-idea";
+  const body = importing
+    ? { scriptText: text }
+    : {
+        idea: text,
+        genre: $("start-genre-select").value,
+        shotCount: Number($("start-count-select").value),
+      };
+  isBusy = true;
+  const button = $("start-create-btn");
+  button.disabled = true;
+  button.textContent = "正在准备分镜…";
 
   try {
-    const res = await apiRequest("/script/from-idea", "POST", {
-      idea,
-      genre,
-      visualStyle: "电影级高对比光影 (Cinematic)",
-      shotCount,
-    });
-    if (res?.state) {
-      projectState = res.state;
-      selectedShotId = projectState.shots?.[0]?.shotId || "SHOT-001";
-      talkHistory.push({
-        role: "ai",
-        text: `已使用 ${modelState.chat.modelId} 为你创作《${projectState.title}》，拆解为 ${projectState.shots.length} 个分镜，并使用 ${modelState.t2i.modelId} 生成首帧画面。`,
-      });
-      renderStudio();
-      setView("editor");
-      setMode("keyframe");
-      showNotice(`AI 已完成《${projectState.title}》剧本与 ${projectState.shots.length} 个分镜创建！`);
-    }
+    const response = await apiRequest(endpoint, "POST", body);
+    applyReplacement(response);
+    selectedShotId = projectState.shots[0]?.shotId;
+    prompt.value = "";
+    setView("editor");
+    setMode("keyframe");
+    renderStudio();
+    showNotice(
+      response.aiRuntime?.taskLabel || `已生成 ${projectState.shots.length} 镜`,
+    );
   } catch (err) {
     showNotice(`生成失败：${err.message}`);
   } finally {
     isBusy = false;
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "让 AI 生成";
-    }
+    button.disabled = false;
+    setCreationSource();
   }
 }
 
@@ -879,16 +900,28 @@ async function handleRegenerateKeyframe(customInstruction = "") {
   }
   try {
     const cameraShot = $("kf-camera-type-select")?.value || shot.cameraShot;
-    const instruction = customInstruction || `调整为${cameraShot}，强化电影光影层次与主体细节`;
-    const res = await apiRequest(`/shots/${encodeURIComponent(shot.shotId)}/generate-image`, "POST", {
-      instruction,
-      cameraShot,
-      videoPrompt: $("rail-prompt-input")?.value || shot.videoPrompt,
-    });
+    const instruction =
+      customInstruction || `调整为${cameraShot}，强化电影光影层次与主体细节`;
+    if (imageEngine === "host") {
+      applyResponse(await generateHostImage(shot, instruction));
+      renderStudio();
+      showNotice(`已使用 ${hostImageModel.modelId} 生成 ${shot.shotId} 首帧`);
+      return true;
+    }
+    const res = await apiRequest(
+      `/shots/${encodeURIComponent(shot.shotId)}/generate-image`,
+      "POST",
+      {
+        instruction,
+        cameraShot,
+        videoPrompt: $("rail-prompt-input")?.value || shot.videoPrompt,
+      },
+    );
     if (res?.state) {
       projectState = res.state;
       renderStudio();
-      showNotice(`已使用 ${modelState.t2i.modelId} 重绘 ${shot.shotId} 首帧画面`);
+      showNotice(`已重绘 ${shot.shotId} 的本地分镜画稿`);
+      return true;
     }
   } catch (err) {
     showNotice(`生图失败：${err.message}`);
@@ -907,6 +940,19 @@ async function handleRegenerateKeyframe(customInstruction = "") {
 async function handleRerenderShotVideo(customInstruction = "") {
   const shot = getSelectedShot();
   if (!shot || isBusy) return;
+  const engine = currentVideoEngine();
+  if (!capabilities[engine.capability]) {
+    showNotice(`${engine.label} 当前不可用，请在模型配置中检查视频引擎。`);
+    return;
+  }
+  if (
+    engine.mode !== "studio-ffmpeg" &&
+    !(await confirmAction(
+      `使用 ${engine.label} 渲染 ${shot.shotId} 会调用视频服务。`,
+      "确认渲染",
+    ))
+  )
+    return;
   isBusy = true;
   const btn = $("vid-rerender-btn");
   if (btn) {
@@ -914,25 +960,37 @@ async function handleRerenderShotVideo(customInstruction = "") {
     btn.textContent = "渲染视频中…";
   }
   try {
-    const motionEffect = $("vid-motion-select")?.value || shot.motionEffect || "slow-push-in";
-    const visualGrade = $("vid-palette-select")?.value || shot.visualGrade || "cold-rain";
+    const motionEffect =
+      $("vid-motion-select")?.value || shot.motionEffect || "slow-push-in";
+    const visualGrade =
+      $("vid-palette-select")?.value || shot.visualGrade || "cold-rain";
     const subtitleText = $("rail-dialogue-input")?.value ?? shot.subtitleText;
     const basePrompt = $("rail-prompt-input")?.value || shot.videoPrompt;
-    const videoPrompt = customInstruction ? `${basePrompt} (${customInstruction})` : basePrompt;
+    const videoPrompt = customInstruction
+      ? `${basePrompt} (${customInstruction})`
+      : basePrompt;
 
-    const res = await apiRequest(`/shots/${encodeURIComponent(shot.shotId)}/rerender`, "POST", {
-      videoPrompt,
-      subtitleText,
-      motionEffect,
-      visualGrade,
-    });
+    const action = shot.status === "failed" ? "retry" : "rerender";
+    const res = await apiRequest(
+      `/shots/${encodeURIComponent(shot.shotId)}/${action}`,
+      "POST",
+      {
+        videoPrompt,
+        subtitleText,
+        motionEffect,
+        visualGrade,
+        confirmedProvider: engine.mode,
+      },
+    );
     if (res?.state) {
-      projectState = res.state;
+      applyResponse(res);
       renderStudio();
-      const updated = getSelectedShot();
+      const updated = res.shot;
+      const verified = res.isolationCheck?.untouchedHashesVerified;
       showNotice(
-        `已使用 ${modelState.t2v.modelId} 渲染 ${shot.shotId} (v${updated?.version || 2})，其余 ${projectState.shots.length - 1} 个镜头 100% 锁定未受影响`
+        `已渲染 ${shot.shotId} v${updated.version}（${engine.label}）${verified ? "，已校验其余镜头的文件和顺序" : ""}`,
       );
+      return true;
     }
   } catch (err) {
     showNotice(`渲染视频失败：${err.message}`);
@@ -940,31 +998,62 @@ async function handleRerenderShotVideo(customInstruction = "") {
     isBusy = false;
     if (btn) {
       btn.disabled = false;
-      btn.textContent = "重新渲染本镜视频";
+      btn.textContent =
+        getSelectedShot()?.status === "failed"
+          ? "重试本镜视频"
+          : "渲染本镜视频";
     }
   }
 }
 
-/**
- * 打开全集母带放映弹窗（对应后端 GET /episode/download 与 POST /episode/export）
- */
-function openPlayerDialog() {
-  const dialog = $("player-dialog");
-  if (!dialog || !projectState) return;
-  const shots = projectState.shots || [];
-  const totalDur = shots.reduce((acc, s) => acc + (Number(s.durationSec) || 5), 0);
-  const cleanTitle = String(projectState.title || "未命名短剧").replace(/^《|》$/g, "");
-  $("player-dialog-title").textContent = `《${cleanTitle}》· 全集母带预览`;
-  $("player-dialog-meta").textContent = `${shots.length} 镜已就绪 · 总时长 ${totalDur}s`;
-  const masterPlayer = $("master-video-player");
-  if (masterPlayer) {
-    if (shots[0]) {
-      masterPlayer.poster = buildShotKeyframeSvgDataUrl(shots[0], 0);
-    }
-    masterPlayer.onended = null;
-    masterPlayer.src = `../api/episode/download?t=${Date.now()}`;
+function episodeExport() {
+  const info = projectState?.lastExport;
+  const shots = [...(projectState?.shots || [])].sort(
+    (a, b) => a.order - b.order,
+  );
+  if (
+    info?.formatVersion === 1 &&
+    info.shotCount === shots.length &&
+    shots.every(
+      (shot, index) =>
+        shot.shotId === info.shotOrder[index] &&
+        shot.videoSha256 === info.shotHashes[shot.shotId],
+    )
+  )
+    return info;
+}
+
+function updatePlayerExport(info = episodeExport()) {
+  const download = $("player-download-mp4");
+  download.hidden = !info;
+  if (info) {
+    download.href = `../api/episode/download?download=1&h=${info.sha256}`;
+    download.download = info.fileName;
   }
-  dialog.showModal();
+}
+
+function openPlayerDialog() {
+  if (!projectState) return;
+  const shots = projectState.shots;
+  const available = shots.filter((shot) => shot.videoSha256);
+  const info = episodeExport();
+  $("player-dialog-title").textContent = `${projectState.title} · 放映与导出`;
+  $("player-dialog-meta").textContent = info
+    ? `${info.shotCount} 镜 · 成片 ${info.durationSec.toFixed(1)} 秒`
+    : `${available.length} / ${shots.length} 镜可播放`;
+  $("player-play-all-btn").disabled = !available.length;
+  $("player-compose-btn").disabled =
+    !available.length ||
+    available.length !== shots.length ||
+    !capabilities.ffmpegAvailable;
+  $("player-compose-btn").title = capabilities.ffmpegAvailable
+    ? ""
+    : "合成成片需要 FFmpeg";
+  $("master-video-player").poster = available.length
+    ? shotKeyframeSrc(available[0], 0)
+    : "";
+  updatePlayerExport(info);
+  $("player-dialog").showModal();
 }
 
 /**
@@ -972,78 +1061,69 @@ function openPlayerDialog() {
  */
 function bindEvents() {
   // 首页与编辑器视图切换
-  $("start-enter-editor-btn")?.addEventListener("click", () => setView("editor"));
+  $("start-enter-editor-btn")?.addEventListener("click", () =>
+    setView("editor"),
+  );
   $("back-home-btn")?.addEventListener("click", () => setView("start"));
-  $("start-sample-btn")?.addEventListener("click", () => void loadPresetProject("cardboard-house", true));
 
-  // 首页模板卡片点击
-  for (const btn of document.querySelectorAll("#start-templates button[data-preset]")) {
-    btn.addEventListener("click", () => {
-      const preset = btn.dataset.preset;
-      if (preset === "cyber_subway") {
-        $("start-prompt").value =
-          "深夜末班地铁上，程序员收到一条来自10分钟后的自己的求救视频，视频里警告他千万不要在下一站下车";
-        $("start-prompt").focus();
-      } else {
-        void loadPresetProject(preset, true);
-      }
+  for (const button of document.querySelectorAll(
+    "#start-templates button[data-preset]",
+  )) {
+    button.addEventListener(
+      "click",
+      () => void loadPresetProject(button.dataset.preset),
+    );
+  }
+  $("start-source-select").addEventListener("change", setCreationSource);
+  $("start-ask").addEventListener("submit", handleCreateFromIdea);
+  for (const id of [
+    "start-chat-model-select",
+    "script-chat-model-select",
+    "dialog-chat-model-select",
+  ]) {
+    $(id).addEventListener(
+      "change",
+      (event) => void setChatModel(event.target.value),
+    );
+  }
+  for (const id of [
+    "start-t2v-model-select",
+    "vid-t2v-model-select",
+    "dialog-t2v-model-select",
+  ]) {
+    $(id).addEventListener(
+      "change",
+      (event) => void setVideoEngine(event.target.value),
+    );
+  }
+  for (const id of ["kf-t2i-model-select", "dialog-t2i-model-select"]) {
+    $(id).addEventListener("change", (event) => {
+      imageEngine = event.target.value;
+      renderModelSelectors();
     });
   }
-
-  // 首页 AI 创建提交
-  $("start-ask")?.addEventListener("submit", (e) => void handleCreateFromIdea(e));
-
-  // 三大模型下拉选择器联动
-  for (const id of ["start-chat-model-select", "script-chat-model-select", "dialog-chat-model-select"]) {
-    $(id)?.addEventListener("change", (e) => void handleModelSelectChange("chat", e.target.value));
-  }
-  for (const id of ["start-t2i-model-select", "kf-t2i-model-select", "dialog-t2i-model-select"]) {
-    $(id)?.addEventListener("change", (e) => void handleModelSelectChange("t2i", e.target.value));
-  }
-  for (const id of ["start-t2v-model-select", "vid-t2v-model-select", "dialog-t2v-model-select"]) {
-    $(id)?.addEventListener("change", (e) => void handleModelSelectChange("t2v", e.target.value));
-  }
-
-  // 模型配置弹窗
-  const openModelsModal = () => $("models-dialog")?.showModal();
-  $("start-model-settings-btn")?.addEventListener("click", openModelsModal);
-  $("open-model-dialog-btn")?.addEventListener("click", openModelsModal);
-
-  $("dialog-pick-host-chat-btn")?.addEventListener("click", async () => {
-    const sdk = await loadSdk();
-    if (sdk?.chooseChatModel) {
-      try {
-        const picked = await sdk.chooseChatModel(modelState.chat);
-        if (picked?.provider && picked?.modelId) {
-          await handleModelSelectChange("chat", `${picked.provider}::${picked.modelId}`);
-        }
-      } catch {
-        // ignore
-      }
-    } else {
-      showNotice("已在下拉列表中展示当前项目全部可用模型");
+  const openModels = () => {
+    $("models-dialog").showModal();
+    void syncHostImageModel();
+  };
+  $("start-model-settings-btn").addEventListener("click", openModels);
+  $("open-model-dialog-btn").addEventListener("click", openModels);
+  $("dialog-pick-host-chat-btn").addEventListener(
+    "click",
+    () => void setChatModel("picker"),
+  );
+  $("dialog-open-host-settings-btn").addEventListener("click", async () => {
+    try {
+      await hostSdk?.openModelSettings?.();
+    } catch (err) {
+      showNotice(`打开宿主模型设置失败：${err.message}`);
     }
   });
 
-  $("dialog-open-host-settings-btn")?.addEventListener("click", async () => {
-    const sdk = await loadSdk();
-    if (sdk?.openModelSettings) {
-      try {
-        await sdk.openModelSettings();
-        await syncHostModels();
-        return;
-      } catch {
-        // ignore
-      }
-    }
-    showNotice("你可直接在本窗口的下拉菜单中切换剧本、生图与视频模型");
-  });
-
-  // 顶部三模式切换
-  for (const m of ["keyframe", "video", "script"]) {
-    $(`tab-mode-${m}`)?.addEventListener("click", () => setMode(m));
+  for (const mode of ["keyframe", "video", "script"]) {
+    $(`tab-mode-${mode}`).addEventListener("click", () => setMode(mode));
   }
-  $("rail-script-btn")?.addEventListener("click", () => setMode("script"));
+  $("rail-script-btn").addEventListener("click", () => setMode("script"));
 
   // 文件菜单
   const fileBtn = $("file-menu-btn");
@@ -1062,12 +1142,23 @@ function bindEvents() {
   }
 
   $("menu-new-idea")?.addEventListener("click", () => setView("start"));
-  $("menu-load-cardboard")?.addEventListener("click", () => void loadPresetProject("cardboard-house", true));
-  $("menu-load-rooftop")?.addEventListener("click", () => void loadPresetProject("rainy-rooftop", true));
-  $("menu-load-temple")?.addEventListener("click", () => void loadPresetProject("mountain-temple", true));
+  $("menu-load-cardboard")?.addEventListener(
+    "click",
+    () => void loadPresetProject("cardboard-house", true),
+  );
+  $("menu-load-rooftop")?.addEventListener(
+    "click",
+    () => void loadPresetProject("rainy-rooftop", true),
+  );
+  $("menu-load-temple")?.addEventListener(
+    "click",
+    () => void loadPresetProject("mountain-temple", true),
+  );
   $("menu-export-json")?.addEventListener("click", () => {
     if (!projectState) return;
-    const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(projectState, null, 2)], {
+      type: "application/json",
+    });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${projectState.projectId || "short-drama"}-project.json`;
@@ -1077,7 +1168,9 @@ function bindEvents() {
   // 切镜按钮
   const stepShot = (delta) => {
     if (!projectState?.shots?.length) return;
-    const idx = projectState.shots.findIndex((s) => s.shotId === selectedShotId);
+    const idx = projectState.shots.findIndex(
+      (s) => s.shotId === selectedShotId,
+    );
     const next = projectState.shots[idx + delta];
     if (next) {
       selectedShotId = next.shotId;
@@ -1090,50 +1183,67 @@ function bindEvents() {
   $("vid-next-btn")?.addEventListener("click", () => stepShot(1));
 
   // 中央生图与视频主操作按钮
-  $("kf-regen-btn")?.addEventListener("click", () => void handleRegenerateKeyframe());
+  $("kf-regen-btn")?.addEventListener(
+    "click",
+    () => void handleRegenerateKeyframe(),
+  );
   $("kf-to-video-btn")?.addEventListener("click", () => setMode("video"));
-  $("vid-rerender-btn")?.addEventListener("click", () => void handleRerenderShotVideo());
+  $("vid-rerender-btn")?.addEventListener(
+    "click",
+    () => void handleRerenderShotVideo(),
+  );
 
-  // 新增分镜
-  $("add-shot-btn")?.addEventListener("click", async () => {
+  $("add-shot-btn").addEventListener("click", async () => {
     if (!projectState || isBusy) return;
-    const nextNum = (projectState.shots?.length || 0) + 1;
-    const scriptText = `${projectState.scriptText || ""}\n${nextNum}. 【特写·高潮反转】主角眼神骤然坚定，环境光影剧烈交错。（字幕：真正的底牌，现在才刚刚揭晓。）`;
+    isBusy = true;
     try {
-      const res = await apiRequest("/script/breakdown", "POST", { scriptText });
-      if (res?.state) {
-        projectState = res.state;
-        selectedShotId = projectState.shots[projectState.shots.length - 1]?.shotId || selectedShotId;
-        renderStudio();
-        showNotice(`已新增第 ${projectState.shots.length} 镜 (${selectedShotId})`);
-      }
+      const response = await apiRequest("/shots", "POST", {});
+      applyResponse(response);
+      selectedShotId = response.shot.shotId;
+      setMode("keyframe");
+      renderStudio();
+      showNotice(`已添加 ${selectedShotId}，可编辑分镜后生成视频。`);
     } catch (err) {
       showNotice(`新增分镜失败：${err.message}`);
+    } finally {
+      isBusy = false;
     }
   });
 
   // 剧本同步分镜
   $("script-sync-shots-btn")?.addEventListener("click", async () => {
-    if (!projectState || isBusy) return;
-    const scriptText = $("script-editor-textarea")?.value || projectState.scriptText;
+    if (!projectState || isBusy || !(await confirmReplacement())) return;
+    const scriptText =
+      $("script-editor-textarea")?.value || projectState.scriptText;
+    isBusy = true;
     try {
       const res = await apiRequest("/script/breakdown", "POST", { scriptText });
       if (res?.state) {
-        projectState = res.state;
+        applyReplacement(res);
         renderStudio();
-        showNotice(`已按剧本正文同步拆解为 ${projectState.shots.length} 个分镜`);
+        showNotice(
+          `已按剧本正文同步拆解为 ${projectState.shots.length} 个分镜`,
+        );
       }
     } catch (err) {
       showNotice(`同步分镜失败：${err.message}`);
+    } finally {
+      isBusy = false;
     }
   });
 
   // 右侧栏显隐切换
-  $("rail-toggle-btn")?.addEventListener("click", () => {
-    const app = $("app");
-    const next = app.dataset.rail === "on" ? "off" : "on";
-    app.dataset.rail = next;
-    $("rail-toggle-btn").setAttribute("aria-pressed", String(next === "on"));
+  function setRail(open) {
+    $("app").dataset.rail = open ? "on" : "off";
+    $("rail-toggle-btn").setAttribute("aria-pressed", String(open));
+  }
+  setRail(!narrowLayout.matches);
+  narrowLayout.addEventListener("change", (event) => setRail(!event.matches));
+  $("rail-toggle-btn").addEventListener("click", () => {
+    const open = $("app").dataset.rail !== "on";
+    setRail(open);
+    if (open && narrowLayout.matches)
+      $("rail").scrollIntoView({ block: "nearest" });
   });
 
   $("rail-reset-btn")?.addEventListener("click", () => {
@@ -1143,114 +1253,155 @@ function bindEvents() {
 
   $("ask-target-select")?.addEventListener("change", updateRailContext);
 
+  document.querySelector(".rail-inspector").addEventListener("input", () => {
+    const shot = getSelectedShot();
+    if (!shot) return;
+    shotDrafts.set(shot.shotId, readInspector());
+    $("rail-isolation-note").textContent = "有未保存的分镜改动";
+  });
+
   // 保存本镜文本参数（调用后端 PUT /shots/:shotId）
   $("rail-save-shot-btn")?.addEventListener("click", async () => {
     const shot = getSelectedShot();
-    if (!shot) return;
+    if (!shot || isBusy) return;
+    isBusy = true;
     try {
-      const res = await apiRequest(`/shots/${encodeURIComponent(shot.shotId)}`, "PUT", {
-        subtitleText: $("rail-dialogue-input")?.value || "",
-        videoPrompt: $("rail-prompt-input")?.value || shot.videoPrompt,
-      });
+      const { actionText, ...fields } = readInspector();
+      const res = await apiRequest(
+        `/shots/${encodeURIComponent(shot.shotId)}`,
+        "PUT",
+        {
+          ...fields,
+          actionBeats: actionText
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean),
+        },
+      );
       if (res?.state) {
-        projectState = res.state;
+        shotDrafts.delete(shot.shotId);
+        applyResponse(res);
         renderStudio();
-        showNotice(`已保存 ${shot.shotId} 的台词与画面描述`);
+        showNotice(`已保存 ${shot.shotId} 的分镜参数`);
       }
     } catch (err) {
       showNotice(`保存失败：${err.message}`);
+    } finally {
+      isBusy = false;
     }
   });
 
-  // 右侧 AI 自然语言修改表单
-  $("ask-form")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  $("ask-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
     if (isBusy) return;
-    const inputEl = $("ask-prompt");
-    const instruction = (inputEl?.value || "").trim();
+    const input = $("ask-prompt");
+    const instruction = input.value.trim();
     if (!instruction) return;
-    inputEl.value = "";
 
-    const target = $("ask-target-select")?.value || activeMode;
+    const target = $("ask-target-select").value;
     const shot = getSelectedShot();
-    talkHistory.push({ role: "user", text: instruction });
-    renderTalkHistory();
-
+    let reply;
     try {
       if (target === "script") {
-        const res = await apiRequest("/script/revise", "POST", {
-          instruction,
-          scriptText: $("script-editor-textarea")?.value || projectState?.scriptText,
-        });
-        if (res?.state) {
-          projectState = res.state;
-          talkHistory.push({
-            role: "ai",
-            text: `已按「${instruction}」修改剧本并同步更新分镜（模型：${modelState.chat.modelId}）。`,
+        if (!(await confirmReplacement())) return;
+        isBusy = true;
+        try {
+          const response = await apiRequest("/script/revise", "POST", {
+            instruction,
+            scriptText: $("script-editor-textarea").value,
           });
-          setMode("script");
+          applyReplacement(response);
+          reply = response.summary || "已更新剧本与分镜。";
           renderStudio();
+        } finally {
+          isBusy = false;
         }
       } else if (target === "video") {
-        await handleRerenderShotVideo(instruction);
-        talkHistory.push({
-          role: "ai",
-          text: `已按「${instruction}」重绘 ${shot?.shotId} 视频（模型：${modelState.t2v.modelId}），其余镜头保持锁定。`,
-        });
-        setMode("video");
-        renderTalkHistory();
-      } else {
-        await handleRegenerateKeyframe(instruction);
-        talkHistory.push({
-          role: "ai",
-          text: `已按「${instruction}」重绘 ${shot?.shotId} 分镜画面（模型：${modelState.t2i.modelId}）。`,
-        });
-        setMode("keyframe");
+        if (await handleRerenderShotVideo(instruction))
+          reply = `已重绘 ${shot.shotId} 视频。`;
+      } else if (await handleRegenerateKeyframe(instruction)) {
+        reply = `已重绘 ${shot.shotId} 的分镜首帧。`;
+      }
+      if (reply) {
+        if (input.value.trim() === instruction) input.value = "";
+        talkHistory.push(
+          { role: "user", text: instruction },
+          { role: "ai", text: reply },
+        );
+        setMode(target);
         renderTalkHistory();
       }
     } catch (err) {
-      showNotice(`AI 修改失败：${err.message}`);
+      showNotice(`修改失败：${err.message}`);
     }
   });
 
-  // 放映与导出弹窗
-  $("present-episode-btn")?.addEventListener("click", openPlayerDialog);
-  $("player-close-btn")?.addEventListener("click", () => $("player-dialog")?.close());
+  $("present-episode-btn").addEventListener("click", openPlayerDialog);
+  $("menu-download-mp4").addEventListener("click", () => {
+    $("file-menu").hidden = true;
+    $("file-menu-btn").setAttribute("aria-expanded", "false");
+    openPlayerDialog();
+  });
+  const dialog = $("player-dialog");
+  const master = $("master-video-player");
+  const stopPlayer = () => {
+    master.onended = null;
+    master.pause();
+    master.removeAttribute("src");
+    master.load();
+  };
+  $("player-close-btn").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", stopPlayer);
 
-  $("player-compose-btn")?.addEventListener("click", async () => {
+  $("player-compose-btn").addEventListener("click", async () => {
+    if (isBusy) return;
+    isBusy = true;
+    const button = $("player-compose-btn");
+    button.disabled = true;
+    button.textContent = "合成中…";
+    $("player-dialog-meta").textContent = "正在合成 MP4…";
     try {
-      const res = await apiRequest("/episode/export", "POST", {});
-      if (res?.state) {
-        projectState = res.state;
-        const masterPlayer = $("master-video-player");
-        if (masterPlayer) {
-          masterPlayer.onended = null;
-          masterPlayer.src = `../api/episode/download?t=${Date.now()}`;
-          masterPlayer.play().catch(() => {});
-        }
-        showNotice("全集 MP4 母带已重新合成就绪");
-      }
+      const response = await apiRequest("/episode/export", "POST", {});
+      applyResponse(response);
+      if (!dialog.open) return;
+      const info = response.exportInfo;
+      updatePlayerExport(info);
+      $("player-dialog-meta").textContent =
+        `${info.shotCount} 镜 · 成片 ${info.durationSec.toFixed(1)} 秒`;
+      stopPlayer();
+      master.src = `../api/episode/download?download=0&h=${info.sha256}`;
     } catch (err) {
-      showNotice(`合成失败：${err.message}`);
+      $("player-dialog-meta").textContent = `合成失败：${err.message}`;
+    } finally {
+      isBusy = false;
+      button.disabled = false;
+      button.textContent = "合成 MP4";
     }
   });
 
-  $("player-play-all-btn")?.addEventListener("click", () => {
-    if (!projectState?.shots?.length) return;
-    const masterPlayer = $("master-video-player");
-    let idx = 0;
+  $("player-play-all-btn").addEventListener("click", () => {
+    const shots = projectState.shots
+      .filter((shot) => shot.videoSha256)
+      .sort((a, b) => a.order - b.order);
+    stopPlayer();
+    let index = 0;
     const playNext = () => {
-      if (idx >= projectState.shots.length) return;
-      const s = projectState.shots[idx++];
-      masterPlayer.src = `../api/videos/${encodeURIComponent(s.shotId)}?v=${s.version || 1}`;
-      masterPlayer.onended = playNext;
-      masterPlayer.play().catch(() => {});
+      if (!dialog.open || index >= shots.length) {
+        master.onended = null;
+        return;
+      }
+      const shot = shots[index++];
+      $("player-dialog-meta").textContent =
+        `分镜 ${shot.order} / ${projectState.shots.length} · ${shot.title}`;
+      master.src = `../api/videos/${encodeURIComponent(shot.shotId)}?h=${shot.videoSha256}`;
+      master.onended = playNext;
+      master.play().catch(() => {});
     };
     playNext();
   });
 
   // 点击 dialog 背景关闭弹窗
-  for (const dialogId of ["models-dialog", "player-dialog"]) {
+  for (const dialogId of ["models-dialog", "player-dialog", "confirm-dialog"]) {
     const dlg = $(dialogId);
     dlg?.addEventListener("click", (e) => {
       if (e.target === dlg) dlg.close();
@@ -1260,18 +1411,27 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  setCreationSource();
+  setMode("keyframe");
   renderModelSelectors();
   try {
-    const data = await apiRequest("/state", "GET");
-    if (data?.state) {
-      projectState = data.state;
-      selectedShotId = projectState.shots?.[0]?.shotId || "SHOT-001";
-      renderStudio();
-    }
+    const data = await apiRequest("/state");
+    applyResponse(data);
+    if (data.exportInfo === null) delete projectState.lastExport;
+    selectedShotId = projectState.shots[0]?.shotId || "SHOT-001";
+    $("start-enter-editor-btn").disabled = false;
+    renderStudio();
   } catch (err) {
     showNotice(`初始化失败：${err.message}`);
   }
-  await syncHostModels();
+  await loadSdk();
+  void syncHostImageModel();
+  try {
+    defaultChatModel = await hostSdk?.getChatModel?.();
+  } catch {
+    /* Standalone preview has no parent picker. */
+  }
+  renderModelSelectors();
 }
 
 void init();

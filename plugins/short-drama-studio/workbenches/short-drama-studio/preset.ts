@@ -1,5 +1,4 @@
-export type VideoProviderMode =
-  "studio-ffmpeg" | "seedance" | "minimax" | "openai-video";
+export type VideoProviderMode = "studio-ffmpeg" | "seedance" | "minimax";
 
 export interface CharacterLook {
   lookId: string;
@@ -83,6 +82,7 @@ export interface ShotItem {
   lastError?: string;
   presetAssetFile?: string;
   keyframeDataUrl?: string;
+  keyframeFileName?: string;
 }
 
 export interface ProviderConfig {
@@ -97,9 +97,6 @@ export interface ProviderConfig {
   minimaxModel: string;
   minimaxEndpoint: string;
   minimaxApiKeyEnv: string;
-  openaiVideoModel: string;
-  openaiVideoEndpoint: string;
-  openaiApiKeyEnv: string;
 }
 
 export interface AuditLogEntry {
@@ -126,6 +123,7 @@ export interface AuditLogEntry {
 }
 
 export interface EpisodeExportInfo {
+  formatVersion?: 1;
   episodeId: string;
   fileName: string;
   sizeBytes: number;
@@ -150,6 +148,7 @@ export interface DramaProjectState {
   locations: LocationCard[];
   shots: ShotItem[];
   providerConfig: ProviderConfig;
+  chatModel?: { provider: string; modelId: string; label: string } | null;
   auditLog: AuditLogEntry[];
   lastExport?: EpisodeExportInfo;
   directorNotes?: string;
@@ -259,12 +258,9 @@ export const DEFAULT_PROVIDER_CONFIG: ProviderConfig = {
   seedanceEndpoint:
     "https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks",
   seedanceApiKeyEnv: "ARK_API_KEY",
-  minimaxModel: "MiniMax-Hailuo-02",
+  minimaxModel: "MiniMax-H3",
   minimaxEndpoint: "https://api.minimax.io/v2/video_generation",
   minimaxApiKeyEnv: "MINIMAX_API_KEY",
-  openaiVideoModel: "sora-1.0-turbo",
-  openaiVideoEndpoint: "https://api.openai.com/v1/videos/generations",
-  openaiApiKeyEnv: "OPENAI_API_KEY",
 };
 
 export function createCardboardHouseCharacters(): CharacterCard[] {
@@ -386,6 +382,7 @@ export function compileShotPromptWithAnchors(
     | "cameraAngle"
     | "cameraMovement"
     | "videoPrompt"
+    | "actionBeats"
     | "characterIds"
     | "characterLookId"
     | "locationId"
@@ -425,6 +422,9 @@ export function compileShotPromptWithAnchors(
   return [
     `[${shot.cameraShot} | ${shot.cameraAngle} | ${shot.cameraMovement}]`,
     shot.videoPrompt.trim(),
+    shot.actionBeats?.length
+      ? `[Actions: ${shot.actionBeats.join(" → ")}]`
+      : "",
     ...charSegments,
     locSegment,
     `${gradeTag}${motionTag}`.trim(),

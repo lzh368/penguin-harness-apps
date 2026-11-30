@@ -1,18 +1,22 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
-  copyFile,
+  appendFile,
+  rename,
   mkdir,
   readFile,
   rm,
   stat,
   writeFile,
 } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import type { ProviderConfig, ShotItem } from "./preset.js";
+import {
+  DEFAULT_PROVIDER_CONFIG,
+  type ProviderConfig,
+  type ShotItem,
+} from "./preset.js";
 import {
   buildProceduralScenePpmBuffer,
   detectSceneTheme,
@@ -23,21 +27,18 @@ export { generateShotKeyframeSvgDataUrl, detectSceneTheme };
 
 const execFileAsync = promisify(execFile);
 
-const FFMPEG_CANDIDATES = [
-  process.env.FFMPEG_PATH,
-  "/Users/liuzh/.penguin/data/default_project/agents/default_agent/shared_env/ffmpeg",
-  "/opt/homebrew/bin/ffmpeg",
-  "/usr/local/bin/ffmpeg",
-  "/usr/bin/ffmpeg",
-].filter((item): item is string => Boolean(item));
-
 export function resolveFfmpegBinary(): string | null {
-  for (const candidate of FFMPEG_CANDIDATES) {
-    if (existsSync(candidate)) {
-      return candidate;
-    }
-  }
-  return null;
+  const executable = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
+  const candidates = [
+    process.env.FFMPEG_PATH,
+    ...(process.env.PATH || "")
+      .split(path.delimiter)
+      .filter(Boolean)
+      .map((dir) => path.join(dir, executable)),
+  ];
+  return (
+    candidates.find((candidate) => candidate && existsSync(candidate)) ?? null
+  );
 }
 
 export async function computeFileSha256(
@@ -63,15 +64,12 @@ export function compileSeedancePayload(
   shot: ShotItem,
   config: ProviderConfig,
 ): Record<string, unknown> {
-  const flagSuffix = `--rs ${config.resolution} --rt ${config.aspectRatio} --dur ${shot.durationSec} --fps ${config.fps}`;
   return {
-    model: config.seedanceModel || "doubao-seedance-1-0-pro-250528",
-    content: [
-      {
-        type: "text",
-        text: `${shot.compiledPrompt} ${flagSuffix}`.trim(),
-      },
-    ],
+    model: process.env.SEEDANCE_MODEL || config.seedanceModel,
+    content: [{ type: "text", text: shot.compiledPrompt }],
+    resolution: config.resolution,
+    ratio: config.aspectRatio,
+    duration: Math.max(2, Math.min(12, Math.round(shot.durationSec))),
   };
 }
 
@@ -80,165 +78,200 @@ export function compileMinimaxPayload(
   config: ProviderConfig,
 ): Record<string, unknown> {
   return {
-    model: config.minimaxModel || "MiniMax-Hailuo-02",
-    prompt: shot.compiledPrompt,
-    duration: shot.durationSec <= 6 ? 6 : 10,
-    resolution: config.resolution === "1080p" ? "1080P" : "768P",
+    model: "MiniMax-H3",
+    content: [{ type: "text", text: shot.compiledPrompt }],
+    duration: Math.max(4, Math.min(15, Math.round(shot.durationSec))),
+    resolution: config.resolution === "1080p" ? "2K" : "768P",
+    ratio: config.aspectRatio,
   };
 }
 
-export function compileOpenAiVideoPayload(
-  shot: ShotItem,
-  config: ProviderConfig,
-): Record<string, unknown> {
-  return {
-    model: config.openaiVideoModel || "sora-1.0-turbo",
-    prompt: shot.compiledPrompt,
-    size: config.aspectRatio === "9:16" ? "720x1280" : "1280x720",
-    seconds: String(shot.durationSec),
-  };
-}
-
-async function pollAndDownloadRemoteVideo(
-  provider: "seedance" | "minimax" | "openai-video",
-  shot: ShotItem,
-  config: ProviderConfig,
-  outputPath: string,
-): Promise<{ providerUsed: string }> {
-  if (provider === "seedance") {
-    const apiKey = process.env[config.seedanceApiKeyEnv || "ARK_API_KEY"];
-    if (!apiKey) {
-      throw new Error(
-        `未检测到火山方舟 Seedance 密钥环境变量 ${config.seedanceApiKeyEnv || "ARK_API_KEY"}。请先在环境中配置密钥，或切换为 Studio FFmpeg 引擎。`,
-      );
-    }
-    const payload = compileSeedancePayload(shot, config);
-    const submitRes = await fetch(config.seedanceEndpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    if (!submitRes.ok) {
-      const errText = await submitRes.text();
-      throw new Error(
-        `Seedance 接口返回 HTTP ${submitRes.status}: ${errText.slice(0, 240)}`,
-      );
-    }
-    const submitData = (await submitRes.json()) as {
-      id?: string;
-      content?: { video_url?: string };
-      video_url?: string;
-    };
-    let videoUrl = submitData.content?.video_url || submitData.video_url;
-    if (!videoUrl && submitData.id) {
-      const taskUrl = `${config.seedanceEndpoint.replace(/\/$/, "")}/${submitData.id}`;
-      for (let i = 0; i < 45; i++) {
-        await new Promise((r) => setTimeout(r, 2000));
-        const pollRes = await fetch(taskUrl, {
-          headers: { Authorization: `Bearer ${apiKey}` },
-        });
-        if (!pollRes.ok) continue;
-        const pollData = (await pollRes.json()) as {
-          status?: string;
-          content?: { video_url?: string };
-          error?: { message?: string };
-        };
-        if (pollData.status === "succeeded" && pollData.content?.video_url) {
-          videoUrl = pollData.content.video_url;
-          break;
-        }
-        if (pollData.status === "failed" || pollData.status === "cancelled") {
-          throw new Error(
-            `Seedance 任务失败: ${pollData.error?.message || pollData.status}`,
-          );
-        }
-      }
-    }
-    if (!videoUrl) {
-      throw new Error("Seedance 未在超时时间内返回可下载的 video_url。");
-    }
-    const videoRes = await fetch(videoUrl);
-    if (!videoRes.ok) {
-      throw new Error(`下载 Seedance 视频失败: HTTP ${videoRes.status}`);
-    }
-    const buf = Buffer.from(await videoRes.arrayBuffer());
-    await writeFile(outputPath, buf);
-    return { providerUsed: `seedance:${config.seedanceModel}` };
-  }
-
-  if (provider === "minimax") {
-    const apiKey = process.env[config.minimaxApiKeyEnv || "MINIMAX_API_KEY"];
-    if (!apiKey) {
-      throw new Error(
-        `未检测到 MiniMax 视频密钥环境变量 ${config.minimaxApiKeyEnv || "MINIMAX_API_KEY"}。请先在环境中配置密钥，或切换为 Studio FFmpeg 引擎。`,
-      );
-    }
-    const payload = compileMinimaxPayload(shot, config);
-    const submitRes = await fetch(config.minimaxEndpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    if (!submitRes.ok) {
-      const errText = await submitRes.text();
-      throw new Error(
-        `MiniMax 接口返回 HTTP ${submitRes.status}: ${errText.slice(0, 240)}`,
-      );
-    }
-    const submitData = (await submitRes.json()) as {
-      task_id?: string;
-      video_url?: string;
-    };
-    if (!submitData.video_url) {
-      throw new Error(
-        `MiniMax 已提交异步任务 (${submitData.task_id || "unknown"})，当前环境未返回直连下载流。`,
-      );
-    }
-    const videoRes = await fetch(submitData.video_url);
-    const buf = Buffer.from(await videoRes.arrayBuffer());
-    await writeFile(outputPath, buf);
-    return { providerUsed: `minimax:${config.minimaxModel}` };
-  }
-
-  const apiKey = process.env[config.openaiApiKeyEnv || "OPENAI_API_KEY"];
-  if (!apiKey) {
-    throw new Error(
-      `未检测到 OpenAI 视频密钥环境变量 ${config.openaiApiKeyEnv || "OPENAI_API_KEY"}。请先在环境中配置密钥，或切换为 Studio FFmpeg 引擎。`,
-    );
-  }
-  const payload = compileOpenAiVideoPayload(shot, config);
-  const res = await fetch(config.openaiVideoEndpoint, {
-    method: "POST",
+async function providerJson<T>(
+  url: URL,
+  apiKey: string,
+  signal: AbortSignal,
+  payload?: Record<string, unknown>,
+): Promise<T> {
+  const response = await fetch(url, {
+    method: payload ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify(payload),
+    body: payload ? JSON.stringify(payload) : undefined,
+    signal,
+    redirect: "error",
   });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(
-      `OpenAI Video 接口返回 HTTP ${res.status}: ${errText.slice(0, 240)}`,
-    );
+  if (!response.ok) throw new Error(`视频服务返回 HTTP ${response.status}。`);
+  return (await response.json()) as T;
+}
+
+async function waitForVideo<T>(
+  signal: AbortSignal,
+  check: () => Promise<T | undefined>,
+): Promise<T> {
+  while (!signal.aborted) {
+    try {
+      const outcome = await check();
+      if (outcome !== undefined) return outcome;
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      if (
+        !(error instanceof TypeError) &&
+        status !== 429 &&
+        (status === undefined || status < 500)
+      )
+        throw error;
+    }
+    if (!signal.aborted)
+      await new Promise((resolve) => setTimeout(resolve, 2000));
   }
-  const data = (await res.json()) as {
-    url?: string;
-    data?: Array<{ url?: string }>;
+  throw new Error("视频服务未在规定时间内完成。");
+}
+
+async function seedanceVideo(
+  shot: ShotItem,
+  config: ProviderConfig,
+  signal: AbortSignal,
+) {
+  const key = process.env.ARK_API_KEY;
+  if (!key) throw new Error("请在服务器上配置 ARK_API_KEY。");
+  const endpoint = new URL(DEFAULT_PROVIDER_CONFIG.seedanceEndpoint);
+  type SeedanceJob = {
+    id?: string;
+    status?: string;
+    content?: { video_url?: string };
+    error?: { message?: string };
   };
-  const videoUrl = data.url || data.data?.[0]?.url;
-  if (!videoUrl) {
-    throw new Error("OpenAI Video 接口未返回有效的视频 URL。");
+  const payload = compileSeedancePayload(shot, config);
+  const job = await providerJson<SeedanceJob>(endpoint, key, signal, payload);
+  if (!job.id && !job.content?.video_url)
+    throw new Error("Seedance 未返回任务编号。");
+  const url =
+    job.content?.video_url ||
+    (await waitForVideo(signal, async () => {
+      const task = new URL(endpoint);
+      task.pathname += "/" + encodeURIComponent(job.id!);
+      const result = await providerJson<SeedanceJob>(task, key, signal);
+      if (["failed", "cancelled", "expired"].includes(result.status ?? "")) {
+        throw new Error(
+          `Seedance 任务失败：${result.error?.message || result.status}`,
+        );
+      }
+      if (result.status === "succeeded") {
+        if (!result.content?.video_url)
+          throw new Error("Seedance 已完成但未返回视频。");
+        return result.content.video_url;
+      }
+    }));
+  return { url, providerUsed: `seedance:${payload.model}` };
+}
+
+async function minimaxVideo(
+  shot: ShotItem,
+  config: ProviderConfig,
+  signal: AbortSignal,
+) {
+  const key = process.env.MINIMAX_API_KEY;
+  if (!key) throw new Error("请在服务器上配置 MINIMAX_API_KEY。");
+  const endpoint = new URL(DEFAULT_PROVIDER_CONFIG.minimaxEndpoint);
+  interface MiniMaxStatus {
+    base_resp?: { status_code?: number; status_msg?: string };
   }
-  const videoRes = await fetch(videoUrl);
-  const buf = Buffer.from(await videoRes.arrayBuffer());
-  await writeFile(outputPath, buf);
-  return { providerUsed: `openai-video:${config.openaiVideoModel}` };
+  const ensureAccepted = (result: MiniMaxStatus) => {
+    if (result.base_resp?.status_code) {
+      throw new Error(
+        `MiniMax：${result.base_resp.status_msg || result.base_resp.status_code}`,
+      );
+    }
+  };
+  const payload = compileMinimaxPayload(shot, config);
+  const job = await providerJson<MiniMaxStatus & { task_id?: string }>(
+    endpoint,
+    key,
+    signal,
+    payload,
+  );
+  ensureAccepted(job);
+  if (!job.task_id) throw new Error("MiniMax 未返回任务编号。");
+  const query = new URL(
+    `/v2/query/video_generation/${encodeURIComponent(job.task_id)}`,
+    endpoint,
+  );
+  const url = await waitForVideo(signal, async () => {
+    const result = await providerJson<
+      MiniMaxStatus & {
+        task?: { status?: string; content?: { url?: string } };
+      }
+    >(query, key, signal);
+    ensureAccepted(result);
+    const task = result.task;
+    if (task?.status === "failed" || task?.status === "cancelled") {
+      throw new Error(`MiniMax 任务未完成（${task.status}）。`);
+    }
+    if (task?.status === "succeeded") {
+      if (!task.content?.url)
+        throw new Error("MiniMax 已完成但未返回视频文件。");
+      return task.content.url;
+    }
+  });
+  return { url, providerUsed: `minimax:${payload.model}` };
+}
+
+async function downloadRemoteVideo(
+  url: string,
+  outputPath: string,
+  signal: AbortSignal,
+) {
+  if (new URL(url).protocol !== "https:")
+    throw new Error("视频下载需要 HTTPS 地址。");
+  const response = await fetch(url, { signal, redirect: "error" });
+  if (!response.ok || !response.body)
+    throw new Error(`视频下载失败（HTTP ${response.status}）。`);
+  const maxBytes = 160 * 1024 * 1024;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = response.body.getReader();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) throw new Error("视频文件超过 160 MB。");
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const bytes = Buffer.concat(chunks);
+  if (bytes.subarray(4, 8).toString("ascii") !== "ftyp") {
+    throw new Error("视频服务返回的文件不是 MP4。");
+  }
+  await writeFile(outputPath, bytes);
+  const ffmpeg = resolveFfmpegBinary();
+  if (ffmpeg) {
+    await execFileAsync(
+      ffmpeg,
+      [
+        "-hide_banner",
+        "-v",
+        "error",
+        "-xerror",
+        "-i",
+        outputPath,
+        "-map",
+        "0:v:0",
+        "-frames:v",
+        "1",
+        "-f",
+        "null",
+        "-",
+      ],
+      { signal },
+    ).catch(() => {
+      throw new Error("视频服务返回的文件无法解码。");
+    });
+  }
 }
 
 function buildFfmpegVisualFilter(shot: ShotItem): string {
@@ -368,160 +401,142 @@ export async function renderCustomSceneMp4(options: {
   shot: ShotItem;
   projectTitle?: string;
   targetVideoPath: string;
-  fallbackPresetPath?: string;
 }): Promise<{
   sha256: string;
   sizeBytes: number;
   providerUsed: string;
 }> {
-  const { shot, projectTitle = "", targetVideoPath, fallbackPresetPath } = options;
+  const { shot, projectTitle = "", targetVideoPath } = options;
   await mkdir(path.dirname(targetVideoPath), { recursive: true });
 
   const ffmpegBin = resolveFfmpegBinary();
   const ppmPath = `${targetVideoPath}.scene-${Date.now()}-${Math.random().toString(16).slice(2, 6)}.ppm`;
   const tempOutput = `${targetVideoPath}.tmp-${Date.now()}-${Math.random().toString(16).slice(2, 6)}.mp4`;
 
-  if (ffmpegBin) {
-    try {
-      const ppmBuf = buildProceduralScenePpmBuffer(shot, projectTitle);
-      await writeFile(ppmPath, ppmBuf);
+  if (!ffmpegBin) throw new Error("渲染本地视频需要 FFmpeg。");
+  try {
+    const ppmBuf = buildProceduralScenePpmBuffer(shot, projectTitle);
+    await writeFile(ppmPath, ppmBuf);
 
-      const dur = Math.max(2, Math.min(10, shot.durationSec || 5));
-      const fontPath = resolveCjkFontPath();
+    const dur = Math.max(2, Math.min(10, shot.durationSec || 5));
+    const fontPath = resolveCjkFontPath();
 
-      // Dynamic camera motion over the 1360x766 scaled canvas -> 1280x720 output
-      const moveLower = `${shot.cameraMovement} ${shot.motionEffect}`.toLowerCase();
-      let cropExpr = "crop=1280:720:40-t*8:23-t*4";
-      if (moveLower.includes("拉远") || moveLower.includes("pull")) {
-        cropExpr = "crop=1280:720:10+t*8:6+t*4";
-      } else if (moveLower.includes("横摇") || moveLower.includes("pan")) {
-        cropExpr = "crop=1280:720:10+t*12:22";
-      }
+    // Dynamic camera motion over the 1360x766 scaled canvas -> 1280x720 output
+    const moveLower =
+      `${shot.cameraMovement} ${shot.motionEffect}`.toLowerCase();
+    let cropExpr = "crop=1280:720:40-t*8:23-t*4";
+    if (moveLower.includes("拉远") || moveLower.includes("pull")) {
+      cropExpr = "crop=1280:720:10+t*8:6+t*4";
+    } else if (moveLower.includes("横摇") || moveLower.includes("pan")) {
+      cropExpr = "crop=1280:720:10+t*12:22";
+    }
 
-      const vfParts: string[] = [
-        "scale=1360:766",
-        cropExpr,
-        "drawbox=x=0:y=0:w=1280:h=56:color=black@0.68:t=fill",
-        "drawbox=x=0:y=626:w=1280:h=94:color=black@0.74:t=fill",
-      ];
+    const vfParts: string[] = [
+      "scale=1360:766",
+      cropExpr,
+      "drawbox=x=0:y=0:w=1280:h=56:color=black@0.68:t=fill",
+      "drawbox=x=0:y=626:w=1280:h=94:color=black@0.74:t=fill",
+    ];
 
-      if (fontPath) {
-        const escapedFont = fontPath.replace(/ /g, "\\ ");
-        const hudText = escapeDrawtext(
-          `${shot.shotId}  |  ${shot.title || shot.sceneId}  |  ${shot.cameraShot.split("(")[0].trim()}  |  ${shot.cameraMovement.split("(")[0].trim()}`,
-        );
-        const subText = escapeDrawtext(
-          (shot.subtitleText || shot.title || "").slice(0, 42),
-        );
+    if (fontPath) {
+      const escapedFont = fontPath.replace(/ /g, "\\ ");
+      const hudText = escapeDrawtext(
+        `${shot.shotId}  |  ${shot.title || shot.sceneId}  |  ${shot.cameraShot.split("(")[0].trim()}  |  ${shot.cameraMovement.split("(")[0].trim()}`,
+      );
+      const subText = escapeDrawtext(
+        (shot.subtitleText || shot.title || "").slice(0, 42),
+      );
+      vfParts.push(
+        `drawtext=fontfile=${escapedFont}:text='${hudText}':fontcolor=white:fontsize=21:x=32:y=18`,
+      );
+      if (subText) {
         vfParts.push(
-          `drawtext=fontfile=${escapedFont}:text='${hudText}':fontcolor=white:fontsize=21:x=32:y=18`,
+          `drawtext=fontfile=${escapedFont}:text='${subText}':fontcolor=#fef08a:fontsize=28:x=(w-text_w)/2:y=658`,
         );
-        if (subText) {
-          vfParts.push(
-            `drawtext=fontfile=${escapedFont}:text='${subText}':fontcolor=#fef08a:fontsize=28:x=(w-text_w)/2:y=658`,
-          );
-        }
       }
-
-      const fadeOutStart = Math.max(0.8, dur - 0.35).toFixed(2);
-      vfParts.push(`fade=t=in:st=0:d=0.25,fade=t=out:st=${fadeOutStart}:d=0.30`);
-
-      await execFileAsync(ffmpegBin, [
-        "-y",
-        "-loop",
-        "1",
-        "-r",
-        "24",
-        "-t",
-        String(dur),
-        "-i",
-        ppmPath,
-        "-f",
-        "lavfi",
-        "-t",
-        String(dur),
-        "-i",
-        "anullsrc=r=32000:cl=stereo",
-        "-vf",
-        vfParts.join(","),
-        "-c:v",
-        "libx264",
-        "-profile:v",
-        "high",
-        "-preset",
-        "ultrafast",
-        "-crf",
-        "24",
-        "-pix_fmt",
-        "yuv420p",
-        "-r",
-        "24",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "96k",
-        "-ar",
-        "32000",
-        "-ac",
-        "2",
-        "-shortest",
-        "-movflags",
-        "+faststart",
-        tempOutput,
-      ]);
-
-      const renderedBytes = await readFile(tempOutput);
-      const freeBox = createIsoBmffFreeBox({
-        shotId: shot.shotId,
-        version: shot.version,
-        compiledPrompt: shot.compiledPrompt,
-        visualGrade: shot.visualGrade,
-        motionEffect: shot.motionEffect,
-        sceneTheme: detectSceneTheme(shot, projectTitle),
-        renderedAt: new Date().toISOString(),
-      });
-      await writeFile(targetVideoPath, Buffer.concat([renderedBytes, freeBox]));
-      await rm(ppmPath, { recursive: true, force: true });
-      await rm(tempOutput, { recursive: true, force: true });
-
-      const { sha256, sizeBytes } = await computeFileSha256(targetVideoPath);
-      return {
-        sha256,
-        sizeBytes,
-        providerUsed: `studio-scene-synth:${detectSceneTheme(shot, projectTitle)}`,
-      };
-    } catch {
-      await rm(ppmPath, { recursive: true, force: true });
-      await rm(tempOutput, { recursive: true, force: true });
     }
-  }
 
-  // Minimal fallback when ffmpeg is absent
-  if (fallbackPresetPath) {
-    const presetBytes = await readPresetVideoBytes(fallbackPresetPath);
-    if (presetBytes) {
-      const freeBox = createIsoBmffFreeBox({
-        shotId: shot.shotId,
-        version: shot.version,
-        compiledPrompt: shot.compiledPrompt,
-        renderedAt: new Date().toISOString(),
-      });
-      await writeFile(targetVideoPath, Buffer.concat([presetBytes, freeBox]));
-      const { sha256, sizeBytes } = await computeFileSha256(targetVideoPath);
-      return {
-        sha256,
-        sizeBytes,
-        providerUsed: "studio-mp4-synthesizer",
-      };
-    }
+    const fadeOutStart = Math.max(0.8, dur - 0.35).toFixed(2);
+    vfParts.push(`fade=t=in:st=0:d=0.25,fade=t=out:st=${fadeOutStart}:d=0.30`);
+
+    await execFileAsync(ffmpegBin, [
+      "-y",
+      "-loglevel",
+      "error",
+      "-filter_threads",
+      "1",
+      "-loop",
+      "1",
+      "-r",
+      "24",
+      "-t",
+      String(dur),
+      "-i",
+      ppmPath,
+      "-f",
+      "lavfi",
+      "-t",
+      String(dur),
+      "-i",
+      "anullsrc=r=32000:cl=stereo",
+      "-vf",
+      vfParts.join(","),
+      "-c:v",
+      "libx264",
+      "-profile:v",
+      "high",
+      "-preset",
+      "ultrafast",
+      "-crf",
+      "24",
+      "-pix_fmt",
+      "yuv420p",
+      "-r",
+      "24",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "96k",
+      "-ar",
+      "32000",
+      "-ac",
+      "2",
+      "-shortest",
+      "-movflags",
+      "+faststart",
+      tempOutput,
+    ]);
+
+    const freeBox = createIsoBmffFreeBox({
+      shotId: shot.shotId,
+      version: shot.version,
+      compiledPrompt: shot.compiledPrompt,
+      visualGrade: shot.visualGrade,
+      motionEffect: shot.motionEffect,
+      sceneTheme: detectSceneTheme(shot, projectTitle),
+      renderedAt: new Date().toISOString(),
+    });
+    await appendFile(tempOutput, freeBox);
+    const { sha256, sizeBytes } = await computeFileSha256(tempOutput);
+    await rename(tempOutput, targetVideoPath);
+    return {
+      sha256,
+      sizeBytes,
+      providerUsed: `studio-scene-synth:${detectSceneTheme(shot, projectTitle)}`,
+    };
+  } catch (cause) {
+    throw new Error(`FFmpeg 无法渲染 ${shot.shotId} 的分镜预览。`, { cause });
+  } finally {
+    await rm(ppmPath, { recursive: true, force: true });
+    await rm(tempOutput, { recursive: true, force: true });
   }
-  throw new Error(`无法渲染自定义分镜视频: ${shot.shotId}`);
 }
 
 export async function renderShotVideoFile(options: {
   shot: ShotItem;
   providerConfig: ProviderConfig;
   sourcePresetPath: string;
+  previousVideoPath?: string;
   targetVideoPath: string;
   projectTitle?: string;
   simulateFailure?: boolean;
@@ -534,6 +549,7 @@ export async function renderShotVideoFile(options: {
     shot,
     providerConfig,
     sourcePresetPath,
+    previousVideoPath,
     targetVideoPath,
     projectTitle = "",
     simulateFailure,
@@ -548,28 +564,34 @@ export async function renderShotVideoFile(options: {
   await mkdir(path.dirname(targetVideoPath), { recursive: true });
 
   if (providerConfig.mode !== "studio-ffmpeg") {
-    const remoteResult = await pollAndDownloadRemoteVideo(
-      providerConfig.mode,
-      shot,
-      providerConfig,
-      targetVideoPath,
-    );
-    const { sha256, sizeBytes } = await computeFileSha256(targetVideoPath);
-    return {
-      sha256,
-      sizeBytes,
-      providerUsed: remoteResult.providerUsed,
-    };
+    if (!resolveFfmpegBinary())
+      throw new Error("请安装 FFmpeg，以校验生成的视频并导出成片。");
+    const signal = AbortSignal.timeout(5 * 60 * 1000);
+    const temporary = `${targetVideoPath}.${randomUUID()}.mp4`;
+    try {
+      const remote =
+        providerConfig.mode === "seedance"
+          ? await seedanceVideo(shot, providerConfig, signal)
+          : await minimaxVideo(shot, providerConfig, signal);
+      await downloadRemoteVideo(remote.url, temporary, signal);
+      const { sha256, sizeBytes } = await computeFileSha256(temporary);
+      await rename(temporary, targetVideoPath);
+      return { sha256, sizeBytes, providerUsed: remote.providerUsed };
+    } catch (error) {
+      if (signal.aborted) throw new Error("视频服务请求已超时，请稍后重试。");
+      throw error;
+    } finally {
+      await rm(temporary, { recursive: true, force: true });
+    }
   }
 
   // Only use the orange-cat preset footage when the project/shot belongs to 《纸箱小屋》
   const theme = detectSceneTheme(shot, projectTitle);
-  if (theme !== "cardboard-cat") {
+  if (!shot.presetAssetFile || theme !== "cardboard-cat") {
     return renderCustomSceneMp4({
       shot,
       projectTitle,
       targetVideoPath,
-      fallbackPresetPath: sourcePresetPath,
     });
   }
 
@@ -586,96 +608,137 @@ export async function renderShotVideoFile(options: {
       if (!existsSync(resolvedInputPath)) {
         await writeFile(resolvedInputPath, presetBytes);
       }
-    } else if (existsSync(targetVideoPath)) {
-      resolvedInputPath = targetVideoPath;
+    } else if (previousVideoPath && existsSync(previousVideoPath)) {
+      resolvedInputPath = previousVideoPath;
     }
   }
 
   const ffmpegBin = resolveFfmpegBinary();
   const tempOutput = `${targetVideoPath}.tmp-${Date.now()}.mp4`;
 
-  if (ffmpegBin && existsSync(resolvedInputPath)) {
-    try {
-      const vfChain = buildFfmpegVisualFilter(shot);
-      await execFileAsync(ffmpegBin, [
-        "-y",
-        "-i",
-        resolvedInputPath,
-        "-vf",
-        vfChain,
-        "-c:v",
-        "libx264",
-        "-profile:v",
-        "high",
-        "-preset",
-        "ultrafast",
-        "-crf",
-        "24",
-        "-pix_fmt",
-        "yuv420p",
-        "-r",
-        "24",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "96k",
-        "-ar",
-        "32000",
-        "-ac",
-        "2",
-        "-metadata",
-        `title=${shot.shotId}-v${shot.version}`,
-        "-metadata",
-        `comment=${shot.compiledPrompt.slice(0, 180)}`,
-        "-movflags",
-        "+faststart",
-        tempOutput,
-      ]);
+  if (!ffmpegBin) throw new Error("渲染本地视频需要 FFmpeg。");
+  if (!existsSync(resolvedInputPath))
+    throw new Error(`找不到 ${shot.shotId} 的样片素材。`);
+  try {
+    const vfChain = buildFfmpegVisualFilter(shot);
+    await execFileAsync(ffmpegBin, [
+      "-y",
+      "-loglevel",
+      "error",
+      "-filter_threads",
+      "1",
+      "-i",
+      resolvedInputPath,
+      "-vf",
+      vfChain,
+      "-c:v",
+      "libx264",
+      "-profile:v",
+      "high",
+      "-preset",
+      "ultrafast",
+      "-crf",
+      "24",
+      "-pix_fmt",
+      "yuv420p",
+      "-r",
+      "24",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "96k",
+      "-ar",
+      "32000",
+      "-ac",
+      "2",
+      "-metadata",
+      `title=${shot.shotId}-v${shot.version}`,
+      "-metadata",
+      `comment=${shot.compiledPrompt.slice(0, 180)}`,
+      "-movflags",
+      "+faststart",
+      tempOutput,
+    ]);
 
-      // Also append a deterministic ISO-BMFF free atom with the exact shot version & compiledPrompt
-      // so even identical filter parameters across rapid retries produce verifiable audit metadata.
-      const renderedBytes = await readFile(tempOutput);
-      const freeBox = createIsoBmffFreeBox({
-        shotId: shot.shotId,
-        version: shot.version,
-        compiledPrompt: shot.compiledPrompt,
-        visualGrade: shot.visualGrade,
-        motionEffect: shot.motionEffect,
-        renderedAt: new Date().toISOString(),
-      });
-      await writeFile(targetVideoPath, Buffer.concat([renderedBytes, freeBox]));
-      await rm(tempOutput, { recursive: true, force: true });
-
-      const { sha256, sizeBytes } = await computeFileSha256(targetVideoPath);
-      return {
-        sha256,
-        sizeBytes,
-        providerUsed: "studio-ffmpeg:h264-720p",
-      };
-    } catch {
-      await rm(tempOutput, { recursive: true, force: true });
-    }
+    // Also append a deterministic ISO-BMFF free atom with the exact shot version & compiledPrompt
+    // so even identical filter parameters across rapid retries produce verifiable audit metadata.
+    const freeBox = createIsoBmffFreeBox({
+      shotId: shot.shotId,
+      version: shot.version,
+      compiledPrompt: shot.compiledPrompt,
+      visualGrade: shot.visualGrade,
+      motionEffect: shot.motionEffect,
+      renderedAt: new Date().toISOString(),
+    });
+    await appendFile(tempOutput, freeBox);
+    const { sha256, sizeBytes } = await computeFileSha256(tempOutput);
+    await rename(tempOutput, targetVideoPath);
+    return {
+      sha256,
+      sizeBytes,
+      providerUsed: "studio-ffmpeg:h264-720p",
+    };
+  } catch (cause) {
+    throw new Error(`FFmpeg 无法重新渲染 ${shot.shotId}。`, { cause });
+  } finally {
+    await rm(tempOutput, { recursive: true, force: true });
   }
+}
 
-  // Fallback when ffmpeg binary is unavailable in a minimal test environment
-  const baseBytes =
-    (await readPresetVideoBytes(sourcePresetPath)) ??
-    Buffer.from(await readFile(resolvedInputPath));
-  const freeBox = createIsoBmffFreeBox({
-    shotId: shot.shotId,
-    version: shot.version,
-    compiledPrompt: shot.compiledPrompt,
-    visualGrade: shot.visualGrade,
-    motionEffect: shot.motionEffect,
-    renderedAt: new Date().toISOString(),
-  });
-  await writeFile(targetVideoPath, Buffer.concat([baseBytes, freeBox]));
-  const { sha256, sizeBytes } = await computeFileSha256(targetVideoPath);
-  return {
-    sha256,
-    sizeBytes,
-    providerUsed: "studio-mp4-synthesizer",
-  };
+async function normalizeClip(ffmpeg: string, input: string, output: string) {
+  const quiet = ["-hide_banner", "-v", "error", "-xerror"];
+  const hasAudio = await execFileAsync(ffmpeg, [
+    ...quiet,
+    "-i",
+    input,
+    "-map",
+    "0:a:0",
+    "-t",
+    "0",
+    "-f",
+    "null",
+    "-",
+  ]).then(
+    () => true,
+    () => false,
+  );
+  const audioInput = hasAudio
+    ? []
+    : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"];
+  await execFileAsync(ffmpeg, [
+    ...quiet,
+    "-filter_threads",
+    "1",
+    "-i",
+    input,
+    ...audioInput,
+    "-map",
+    "0:v:0",
+    "-map",
+    hasAudio ? "0:a:0" : "1:a:0",
+    "-vf",
+    "scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-crf",
+    "22",
+    "-bf",
+    "0",
+    "-video_track_timescale",
+    "12288",
+    "-af",
+    "aresample=async=1:first_pts=0,apad",
+    "-c:a",
+    "aac",
+    "-ar",
+    "48000",
+    "-ac",
+    "2",
+    "-shortest",
+    output,
+  ]);
 }
 
 export async function mergeEpisodeMp4(options: {
@@ -693,136 +756,91 @@ export async function mergeEpisodeMp4(options: {
     throw new Error("当前没有可合成的分镜镜头。");
   }
 
-  await mkdir(path.dirname(outputFilePath), { recursive: true });
+  const ffmpegBin = resolveFfmpegBinary();
+  if (!ffmpegBin) {
+    throw new Error(
+      "合成全集需要 FFmpeg，请将它添加到 PATH 或设置 FFMPEG_PATH。",
+    );
+  }
 
+  await mkdir(path.dirname(outputFilePath), { recursive: true });
   const shotPaths: string[] = [];
   const shotHashes: Record<string, string> = {};
-  let totalDurationSec = 0;
-
   for (const shot of orderedShots) {
     const filePath = path.join(videosDir, shot.videoFileName);
-    if (!existsSync(filePath)) {
-      throw new Error(
-        `分镜 ${shot.shotId} 的视频文件 (${shot.videoFileName}) 不存在，请先生成该镜头。`,
-      );
+    if (!shot.videoSha256 || !existsSync(filePath)) {
+      throw new Error(`分镜 ${shot.shotId} 缺少视频，请先渲染该镜头。`);
     }
-    const { sha256 } = await computeFileSha256(filePath);
     shotPaths.push(filePath);
-    shotHashes[shot.shotId] = sha256;
-    totalDurationSec += shot.durationSec;
+    shotHashes[shot.shotId] = (await computeFileSha256(filePath)).sha256;
   }
 
-  const ffmpegBin = resolveFfmpegBinary();
-  if (ffmpegBin) {
-    const listFilePath = path.join(
-      os.tmpdir(),
-      `short-drama-concat-${Date.now()}-${Math.random().toString(16).slice(2)}.txt`,
-    );
-    const tempMergedPath = `${outputFilePath}.tmp-${Date.now()}.mp4`;
-    try {
-      const concatContent = shotPaths
-        .map((p) => `file '${p.replace(/'/g, "'\\''")}'`)
-        .join("\n");
-      await writeFile(listFilePath, `${concatContent}\n`);
-
+  const temporaryBase = `${outputFilePath}.${randomUUID()}`;
+  const listFilePath = `${temporaryBase}.txt`;
+  const tempMergedPath = `${temporaryBase}.mp4`;
+  const normalizedPaths = shotPaths.map(
+    (_, index) => `${temporaryBase}-${index}.mp4`,
+  );
+  try {
+    for (const [index, input] of shotPaths.entries()) {
       try {
-        // Fast stream copy when all shots share 1280x720 h264 High + 32kHz stereo AAC
-        await execFileAsync(ffmpegBin, [
-          "-y",
-          "-f",
-          "concat",
-          "-safe",
-          "0",
-          "-i",
-          listFilePath,
-          "-c",
-          "copy",
-          "-movflags",
-          "+faststart",
-          tempMergedPath,
-        ]);
-      } catch {
-        // Fallback to normalized re-encode if any shot came from an external provider with different codec/resolution
-        await execFileAsync(ffmpegBin, [
-          "-y",
-          "-f",
-          "concat",
-          "-safe",
-          "0",
-          "-i",
-          listFilePath,
-          "-c:v",
-          "libx264",
-          "-profile:v",
-          "high",
-          "-preset",
-          "ultrafast",
-          "-crf",
-          "24",
-          "-pix_fmt",
-          "yuv420p",
-          "-s",
-          "1280x720",
-          "-r",
-          "24",
-          "-c:a",
-          "aac",
-          "-b:a",
-          "96k",
-          "-ar",
-          "32000",
-          "-ac",
-          "2",
-          "-movflags",
-          "+faststart",
-          tempMergedPath,
-        ]);
+        await normalizeClip(ffmpegBin, input, normalizedPaths[index]);
+      } catch (cause) {
+        throw new Error(
+          `无法合成分镜 ${orderedShots[index].shotId}，请检查该镜的视频。`,
+          { cause },
+        );
       }
+    }
+    const concatContent = normalizedPaths
+      .map((filePath) => `file '${filePath.replace(/'/g, "'\\''")}'`)
+      .join("\n");
+    await writeFile(listFilePath, `${concatContent}\n`);
+    const { stdout: progress } = await execFileAsync(ffmpegBin, [
+      "-hide_banner",
+      "-v",
+      "error",
+      "-xerror",
+      "-progress",
+      "pipe:1",
+      "-nostats",
+      "-f",
+      "concat",
+      "-safe",
+      "0",
+      "-i",
+      listFilePath,
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      tempMergedPath,
+    ]);
+    const lastTimestamp = Array.from(
+      progress.matchAll(/^out_time_us=(\d+)$/gm),
+    ).at(-1);
+    const durationSec = Number(lastTimestamp?.[1]) / 1_000_000;
+    if (!(durationSec > 0)) throw new Error("FFmpeg 未生成可播放的成片。");
 
-      const mergedBytes = await readFile(tempMergedPath);
-      const manifestBox = createIsoBmffFreeBox({
+    await appendFile(
+      tempMergedPath,
+      createIsoBmffFreeBox({
         episodeExport: true,
-        shotOrder: orderedShots.map((s) => s.shotId),
+        shotOrder: orderedShots.map((shot) => shot.shotId),
         shotHashes,
         exportedAt: new Date().toISOString(),
-      });
-      await writeFile(
-        outputFilePath,
-        Buffer.concat([mergedBytes, manifestBox]),
-      );
-      await rm(tempMergedPath, { recursive: true, force: true });
-      await rm(listFilePath, { recursive: true, force: true });
-
-      const { sha256, sizeBytes } = await computeFileSha256(outputFilePath);
-      return {
-        sha256,
-        sizeBytes,
-        durationSec: totalDurationSec,
-        shotHashes,
-      };
-    } catch {
-      await rm(tempMergedPath, { recursive: true, force: true });
-      await rm(listFilePath, { recursive: true, force: true });
-    }
+      }),
+    );
+    const { sha256, sizeBytes } = await computeFileSha256(tempMergedPath);
+    await rename(tempMergedPath, outputFilePath);
+    return { sha256, sizeBytes, durationSec, shotHashes };
+  } finally {
+    await Promise.all(
+      [tempMergedPath, listFilePath, ...normalizedPaths].map((file) =>
+        rm(file, { recursive: true, force: true }),
+      ),
+    );
   }
-
-  // Fallback if ffmpeg binary is absent in a minimal CI environment
-  await copyFile(shotPaths[0], outputFilePath);
-  const baseBytes = await readFile(outputFilePath);
-  const manifestBox = createIsoBmffFreeBox({
-    episodeExport: true,
-    shotOrder: orderedShots.map((s) => s.shotId),
-    shotHashes,
-    exportedAt: new Date().toISOString(),
-  });
-  await writeFile(outputFilePath, Buffer.concat([baseBytes, manifestBox]));
-  const { sha256, sizeBytes } = await computeFileSha256(outputFilePath);
-  return {
-    sha256,
-    sizeBytes,
-    durationSec: totalDurationSec,
-    shotHashes,
-  };
 }
 
 export async function ensurePresetShotVideosCopied(options: {
@@ -849,16 +867,42 @@ export async function ensurePresetShotVideosCopied(options: {
       `SHOT-${String(((shot.order - 1) % 8) + 1).padStart(3, "0")}.mp4`;
     const sourcePath = path.join(presetAssetsDir, fallbackPresetName);
     const sceneTheme = detectSceneTheme(shot, projectTitle);
-    const keyframeDataUrl = generateShotKeyframeSvgDataUrl(shot, projectTitle);
+    const keyframeDataUrl =
+      shot.keyframeDataUrl ??
+      generateShotKeyframeSvgDataUrl(shot, projectTitle);
 
     if (overwrite || !existsSync(targetPath)) {
-      if (sceneTheme !== "cardboard-cat") {
-        await renderCustomSceneMp4({
-          shot,
-          projectTitle,
-          targetVideoPath: targetPath,
-          fallbackPresetPath: sourcePath,
-        });
+      if (!shot.presetAssetFile || sceneTheme !== "cardboard-cat") {
+        if (!overwrite && shot.status === "pending") {
+          updated.push({ ...shot, keyframeDataUrl });
+          continue;
+        }
+        try {
+          const render = await renderCustomSceneMp4({
+            shot,
+            projectTitle,
+            targetVideoPath: targetPath,
+          });
+          updated.push({
+            ...shot,
+            keyframeDataUrl,
+            status: "ready",
+            lastProvider: render.providerUsed,
+            videoSha256: render.sha256,
+            videoSizeBytes: render.sizeBytes,
+          });
+        } catch (error) {
+          updated.push({
+            ...shot,
+            keyframeDataUrl,
+            status: "pending",
+            lastError: error instanceof Error ? error.message : String(error),
+            videoSha256: "",
+            videoSizeBytes: 0,
+            lastProvider: "",
+          });
+        }
+        continue;
       } else {
         const presetBytes = await readPresetVideoBytes(sourcePath);
         if (presetBytes) {
@@ -867,7 +911,7 @@ export async function ensurePresetShotVideosCopied(options: {
       }
     }
 
-    if (existsSync(targetPath)) {
+    if (shot.status !== "pending" && existsSync(targetPath)) {
       const info = await computeFileSha256(targetPath);
       updated.push({
         ...shot,

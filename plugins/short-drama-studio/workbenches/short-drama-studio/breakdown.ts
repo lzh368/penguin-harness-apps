@@ -1,4 +1,5 @@
 import {
+  CARDBOARD_HOUSE_SCRIPT,
   type CharacterCard,
   type DramaProjectState,
   type LocationCard,
@@ -23,6 +24,10 @@ interface ParsedSceneBlock {
   sceneId: string;
   title: string;
   cameraHint: string;
+  cameraAngle?: string;
+  cameraMovement?: string;
+  characterNames?: string[];
+  videoPrompt?: string;
   durationSec: number;
   locationHint: string;
   narrative: string;
@@ -49,10 +54,10 @@ export function parseSceneBlocksFromScript(
         /[（(](?:字幕|台词|旁白)[:：]\s*([^）)]+)[）)]/,
       );
       if (subInline) {
-        current.subtitleText = subInline[1].trim().replace(/^[“「]|[”」]$/g, "");
-        current.narrative = current.narrative
-          .replace(subInline[0], "")
-          .trim();
+        current.subtitleText = subInline[1]
+          .trim()
+          .replace(/^[“「]|[”」]$/g, "");
+        current.narrative = current.narrative.replace(subInline[0], "").trim();
       } else {
         current.subtitleText = current.narrative.slice(0, 42);
       }
@@ -156,6 +161,35 @@ export function parseSceneBlocksFromScript(
     }
 
     if (current) {
+      const field = line.match(
+        /^(角色|景别|机位|运镜|动作|视频提示词)[:：]\s*(.+)$/,
+      );
+      if (field) {
+        const [, name, value] = field;
+        switch (name) {
+          case "角色":
+            current.characterNames = value
+              .split(/[、,，]/)
+              .map((item) => item.trim());
+            break;
+          case "景别":
+            current.cameraHint = value;
+            break;
+          case "机位":
+            current.cameraAngle = value;
+            break;
+          case "运镜":
+            current.cameraMovement = value;
+            break;
+          case "视频提示词":
+            current.videoPrompt = value;
+            break;
+          case "动作":
+            narrativeBuffer.push(value);
+            break;
+        }
+        continue;
+      }
       const audioMatch = line.match(/^(?:音效|Audio|SFX)[:：]\s*(.+)$/i);
       if (audioMatch) {
         current.audioCue = audioMatch[1].trim();
@@ -189,12 +223,11 @@ export function parseSceneBlocksFromScript(
       );
 
     const storyLines =
-      candidateLines.length > 1
-        ? candidateLines.slice(1)
-        : candidateLines;
+      candidateLines.length > 1 ? candidateLines.slice(1) : candidateLines;
 
     storyLines.slice(0, 8).forEach((para, idx) => {
-      const shortTitle = para.split(/[，。！？：]/)[0]?.slice(0, 14) || `分镜 ${idx + 1}`;
+      const shortTitle =
+        para.split(/[，。！？：]/)[0]?.slice(0, 14) || `分镜 ${idx + 1}`;
       blocks.push({
         sceneId: `SC${String(idx + 1).padStart(3, "0")}`,
         title: shortTitle,
@@ -226,8 +259,13 @@ function parseCharactersFromScript(scriptText: string): CharacterCard[] {
       inCharSection = false;
     }
     if (line.startsWith("- ") || line.startsWith("• ")) {
-      const content = line.slice(2).trim();
-      const m = content.match(/^([^（(：:]+?)(?:[（(]([^）)]+)[）)]|[:：]\s*(.+))$/);
+      const content = line
+        .slice(2)
+        .trim()
+        .replace(/\s*[（(](?:CHAR|LOC)-\d+[）)](?=[:：])/, "");
+      const m = content.match(
+        /^([^（(：:]+?)(?:[（(]([^）)]+)[）)]|[:：]\s*(.+))$/,
+      );
       if (m && (inCharSection || parsed.length < 4)) {
         const rawName = m[1].trim();
         const desc = (m[2] || m[3] || "").trim();
@@ -235,7 +273,10 @@ function parseCharactersFromScript(scriptText: string): CharacterCard[] {
         if (!inCharSection && /(巷|室|街|店|台|寺|林)/.test(rawName)) {
           continue;
         }
-        const parts = desc.split(/[，,、]/).map((s) => s.trim()).filter(Boolean);
+        const parts = desc
+          .split(/[，,、]/)
+          .map((s) => s.trim())
+          .filter(Boolean);
         const speciesOrAge = parts[0] || "核心角色";
         const wardrobe = parts.slice(1).join("，") || desc;
         const idx = parsed.length + 1;
@@ -327,8 +368,13 @@ function parseLocationsFromScript(
       inLocSection = false;
     }
     if (inLocSection && (line.startsWith("- ") || line.startsWith("• "))) {
-      const content = line.slice(2).trim();
-      const m = content.match(/^([^（(：:]+?)(?:[（(]([^）)]+)[）)]|[:：]\s*(.+))$/);
+      const content = line
+        .slice(2)
+        .trim()
+        .replace(/\s*[（(](?:CHAR|LOC)-\d+[）)](?=[:：])/, "");
+      const m = content.match(
+        /^([^（(：:]+?)(?:[（(]([^）)]+)[）)]|[:：]\s*(.+))$/,
+      );
       if (m) {
         const locName = m[1].trim();
         const desc = (m[2] || m[3] || "").trim();
@@ -473,10 +519,7 @@ export function breakdownScriptDeterministic(
   scriptText: string,
   existingState?: DramaProjectState,
 ): BreakdownResult {
-  const isCardboardHouse =
-    scriptText.includes("纸箱小屋") ||
-    scriptText.includes("雨夜来客") ||
-    (scriptText.includes("小橘") && scriptText.includes("便利店"));
+  const isCardboardHouse = scriptText.trim() === CARDBOARD_HOUSE_SCRIPT.trim();
 
   const parsedBlocks = parseSceneBlocksFromScript(scriptText);
 
@@ -555,13 +598,17 @@ export function breakdownScriptDeterministic(
   const shots: ShotItem[] = parsedBlocks.map((block, index) => {
     const shotNum = index + 1;
     const shotId = `SHOT-${String(shotNum).padStart(3, "0")}`;
-    const presetAssetIndex = ((shotNum - 1) % 8) + 1;
-    const presetAssetFile = `SHOT-${String(presetAssetIndex).padStart(3, "0")}.mp4`;
     const cam = resolveCameraSpecFromHint(block.cameraHint, index);
     const matchedLoc =
       locations.find(
         (l) => block.locationHint && l.name.includes(block.locationHint),
       ) || locations[index % locations.length];
+    const cast = characters.filter((character) => {
+      const name = character.name.split(/[（(]/)[0].trim();
+      return block.characterNames
+        ? block.characterNames.includes(name)
+        : block.narrative.includes(name);
+    });
     const locationId = matchedLoc.locationId;
     const locationViewId =
       matchedLoc.views?.[0]?.viewId || `${locationId}-VIEW`;
@@ -583,23 +630,20 @@ export function breakdownScriptDeterministic(
       title: block.title,
       durationSec: block.durationSec,
       cameraShot: cam.shot,
-      cameraAngle: cam.angle,
-      cameraMovement: cam.move,
-      characterIds:
-        characters.length > 1 && index % 2 === 1
-          ? [characters[0].characterId, characters[1].characterId]
-          : [characters[0].characterId],
-      characterLookId: characters[0].looks?.[0]?.lookId || "LOOK-MAIN-DEFAULT",
+      cameraAngle: block.cameraAngle || cam.angle,
+      cameraMovement: block.cameraMovement || cam.move,
+      characterIds: cast.map((character) => character.characterId),
+      characterLookId: cast[0]?.looks[0]?.lookId || "",
       locationId,
       locationViewId,
       startFrameDesc: `${firstBeat}。`,
       endFrameDesc: `${lastBeat}。`,
-      actionBeats: [
-        `0-2s：画面切入【${block.title}】，${firstBeat}`,
-        `2-4s：${block.narrative.slice(0, 48)}`,
-        `4-${block.durationSec}s：${lastBeat}`,
-      ],
-      videoPrompt: `Cinematic short drama shot (${block.sceneId} - ${block.title}). ${block.narrative}`,
+      actionBeats: sentences.length
+        ? sentences
+        : [firstBeat, lastBeat].filter(Boolean),
+      videoPrompt:
+        block.videoPrompt ||
+        `Cinematic short drama shot (${block.sceneId} - ${block.title}). ${block.narrative}`,
       compiledPrompt: "",
       negativePrompt:
         "blurry, low quality, deformed limbs, watermark, text artifacts",
@@ -614,7 +658,6 @@ export function breakdownScriptDeterministic(
       videoSizeBytes: 0,
       updatedAt: now,
       lastProvider: "studio-breakdown",
-      presetAssetFile,
     };
     shotItem.compiledPrompt = compileShotPromptWithAnchors(
       shotItem,
@@ -664,38 +707,67 @@ export function generateScriptFromIdea(options: {
   visualStyle?: string;
   shotCount?: number;
 }): string {
-  const rawIdea = options.idea.trim() || "深夜末班地铁上，主角收到一条来自十分钟后的自己的求救视频";
+  const rawIdea =
+    options.idea.trim() ||
+    "深夜末班地铁上，主角收到一条来自十分钟后的自己的求救视频";
   const shotCount = Math.max(3, Math.min(8, Number(options.shotCount) || 6));
-  const genre = options.genre?.trim() || (
-    rawIdea.includes("修仙") || rawIdea.includes("剑") || rawIdea.includes("古")
+  const genre =
+    options.genre?.trim() ||
+    (rawIdea.includes("修仙") ||
+    rawIdea.includes("剑") ||
+    rawIdea.includes("古")
       ? "古风奇幻 / 东方武侠"
-      : rawIdea.includes("赛博") || rawIdea.includes("未来") || rawIdea.includes("AI") || rawIdea.includes("太空")
+      : rawIdea.includes("赛博") ||
+          rawIdea.includes("未来") ||
+          rawIdea.includes("AI") ||
+          rawIdea.includes("太空")
         ? "科幻赛博 / 悬疑脑洞"
-        : rawIdea.includes("猫") || rawIdea.includes("狗") || rawIdea.includes("温暖") || rawIdea.includes("治愈")
+        : rawIdea.includes("猫") ||
+            rawIdea.includes("狗") ||
+            rawIdea.includes("温暖") ||
+            rawIdea.includes("治愈")
           ? "都市治愈 / 温情短剧"
-          : "高能悬疑 / 反转短剧"
-  );
-  const visualStyle = options.visualStyle?.trim() || "电影级写实与戏剧光影 (Cinematic Live-Action)";
+          : "高能悬疑 / 反转短剧");
+  const visualStyle =
+    options.visualStyle?.trim() ||
+    "电影级写实与戏剧光影 (Cinematic Live-Action)";
 
   // Derive a punchy drama title from the idea
   const titleMatch = rawIdea.match(/《([^》]+)》/);
   let shortTitle = titleMatch ? titleMatch[1] : "";
   if (!shortTitle) {
     if (rawIdea.includes("地铁")) shortTitle = "末班地铁的十分钟";
-    else if (rawIdea.includes("外卖") || rawIdea.includes("修仙")) shortTitle = "赛博御剑闪送员";
-    else if (rawIdea.includes("怀表") || rawIdea.includes("古董") || rawIdea.includes("时间")) shortTitle = "时隙古董店";
+    else if (rawIdea.includes("外卖") || rawIdea.includes("修仙"))
+      shortTitle = "赛博御剑闪送员";
+    else if (
+      rawIdea.includes("怀表") ||
+      rawIdea.includes("古董") ||
+      rawIdea.includes("时间")
+    )
+      shortTitle = "时隙古董店";
     else if (rawIdea.includes("电梯")) shortTitle = "第14层折叠空间";
     else {
-      const cleaned = rawIdea.replace(/^[我想拍一个关于：:\s]+/, "").split(/[，。！？；,\s]/)[0] || "未知信号";
+      const cleaned =
+        rawIdea
+          .replace(/^[我想拍一个关于：:\s]+/, "")
+          .split(/[，。！？；,\s]/)[0] || "未知信号";
       shortTitle = cleaned.slice(0, 8);
     }
   }
 
   // Extract or assign protagonist & secondary character & core location
-  const isSciFi = genre.includes("赛博") || rawIdea.includes("赛博") || rawIdea.includes("未来");
-  const isWuxia = genre.includes("古风") || rawIdea.includes("古") || rawIdea.includes("剑");
+  const isSciFi =
+    genre.includes("赛博") ||
+    rawIdea.includes("赛博") ||
+    rawIdea.includes("未来");
+  const isWuxia =
+    genre.includes("古风") || rawIdea.includes("古") || rawIdea.includes("剑");
   const protagonistName = isWuxia ? "沈离" : isSciFi ? "林零" : "陈默";
-  const partnerName = isWuxia ? "玄衣客" : isSciFi ? "全息信使·零号" : "神秘同行者·苏澜";
+  const partnerName = isWuxia
+    ? "玄衣客"
+    : isSciFi
+      ? "全息信使·零号"
+      : "神秘同行者·苏澜";
   const mainLocation = rawIdea.includes("地铁")
     ? "深夜末班地铁车厢"
     : rawIdea.includes("顶层") || rawIdea.includes("摩天")
@@ -802,7 +874,11 @@ export function reviseScriptWithInstruction(
   const cleanInst = instruction.trim();
   const blocks = parseSceneBlocksFromScript(scriptText);
 
-  if (cleanInst.includes("增加") || cleanInst.includes("新增") || cleanInst.includes("加一镜")) {
+  if (
+    cleanInst.includes("增加") ||
+    cleanInst.includes("新增") ||
+    cleanInst.includes("加一镜")
+  ) {
     const nextIdx = blocks.length + 1;
     const scId = `SC${String(nextIdx).padStart(3, "0")}`;
     const newBlock = [
