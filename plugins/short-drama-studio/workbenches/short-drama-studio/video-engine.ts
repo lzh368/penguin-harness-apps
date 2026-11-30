@@ -13,6 +13,13 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { ProviderConfig, ShotItem } from "./preset.js";
+import {
+  buildProceduralScenePpmBuffer,
+  detectSceneTheme,
+  generateShotKeyframeSvgDataUrl,
+} from "./scene-synthesizer.js";
+
+export { generateShotKeyframeSvgDataUrl, detectSceneTheme };
 
 const execFileAsync = promisify(execFile);
 
@@ -333,11 +340,190 @@ export async function readPresetVideoBytes(
   return null;
 }
 
+const MAC_CJK_FONT_CANDIDATES = [
+  "/System/Library/Fonts/STHeiti Medium.ttc",
+  "/System/Library/Fonts/Supplemental/Songti.ttc",
+];
+
+function resolveCjkFontPath(): string | null {
+  for (const candidate of MAC_CJK_FONT_CANDIDATES) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function escapeDrawtext(text: string): string {
+  return String(text || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/:/g, "\\:")
+    .replace(/'/g, "")
+    .replace(/%/g, "\\%")
+    .replace(/\r?\n/g, " ")
+    .trim();
+}
+
+export async function renderCustomSceneMp4(options: {
+  shot: ShotItem;
+  projectTitle?: string;
+  targetVideoPath: string;
+  fallbackPresetPath?: string;
+}): Promise<{
+  sha256: string;
+  sizeBytes: number;
+  providerUsed: string;
+}> {
+  const { shot, projectTitle = "", targetVideoPath, fallbackPresetPath } = options;
+  await mkdir(path.dirname(targetVideoPath), { recursive: true });
+
+  const ffmpegBin = resolveFfmpegBinary();
+  const ppmPath = `${targetVideoPath}.scene-${Date.now()}-${Math.random().toString(16).slice(2, 6)}.ppm`;
+  const tempOutput = `${targetVideoPath}.tmp-${Date.now()}-${Math.random().toString(16).slice(2, 6)}.mp4`;
+
+  if (ffmpegBin) {
+    try {
+      const ppmBuf = buildProceduralScenePpmBuffer(shot, projectTitle);
+      await writeFile(ppmPath, ppmBuf);
+
+      const dur = Math.max(2, Math.min(10, shot.durationSec || 5));
+      const fontPath = resolveCjkFontPath();
+
+      // Dynamic camera motion over the 1360x766 scaled canvas -> 1280x720 output
+      const moveLower = `${shot.cameraMovement} ${shot.motionEffect}`.toLowerCase();
+      let cropExpr = "crop=1280:720:40-t*8:23-t*4";
+      if (moveLower.includes("拉远") || moveLower.includes("pull")) {
+        cropExpr = "crop=1280:720:10+t*8:6+t*4";
+      } else if (moveLower.includes("横摇") || moveLower.includes("pan")) {
+        cropExpr = "crop=1280:720:10+t*12:22";
+      }
+
+      const vfParts: string[] = [
+        "scale=1360:766",
+        cropExpr,
+        "drawbox=x=0:y=0:w=1280:h=56:color=black@0.68:t=fill",
+        "drawbox=x=0:y=626:w=1280:h=94:color=black@0.74:t=fill",
+      ];
+
+      if (fontPath) {
+        const escapedFont = fontPath.replace(/ /g, "\\ ");
+        const hudText = escapeDrawtext(
+          `${shot.shotId}  |  ${shot.title || shot.sceneId}  |  ${shot.cameraShot.split("(")[0].trim()}  |  ${shot.cameraMovement.split("(")[0].trim()}`,
+        );
+        const subText = escapeDrawtext(
+          (shot.subtitleText || shot.title || "").slice(0, 42),
+        );
+        vfParts.push(
+          `drawtext=fontfile=${escapedFont}:text='${hudText}':fontcolor=white:fontsize=21:x=32:y=18`,
+        );
+        if (subText) {
+          vfParts.push(
+            `drawtext=fontfile=${escapedFont}:text='${subText}':fontcolor=#fef08a:fontsize=28:x=(w-text_w)/2:y=658`,
+          );
+        }
+      }
+
+      const fadeOutStart = Math.max(0.8, dur - 0.35).toFixed(2);
+      vfParts.push(`fade=t=in:st=0:d=0.25,fade=t=out:st=${fadeOutStart}:d=0.30`);
+
+      await execFileAsync(ffmpegBin, [
+        "-y",
+        "-loop",
+        "1",
+        "-r",
+        "24",
+        "-t",
+        String(dur),
+        "-i",
+        ppmPath,
+        "-f",
+        "lavfi",
+        "-t",
+        String(dur),
+        "-i",
+        "anullsrc=r=32000:cl=stereo",
+        "-vf",
+        vfParts.join(","),
+        "-c:v",
+        "libx264",
+        "-profile:v",
+        "high",
+        "-preset",
+        "ultrafast",
+        "-crf",
+        "24",
+        "-pix_fmt",
+        "yuv420p",
+        "-r",
+        "24",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "96k",
+        "-ar",
+        "32000",
+        "-ac",
+        "2",
+        "-shortest",
+        "-movflags",
+        "+faststart",
+        tempOutput,
+      ]);
+
+      const renderedBytes = await readFile(tempOutput);
+      const freeBox = createIsoBmffFreeBox({
+        shotId: shot.shotId,
+        version: shot.version,
+        compiledPrompt: shot.compiledPrompt,
+        visualGrade: shot.visualGrade,
+        motionEffect: shot.motionEffect,
+        sceneTheme: detectSceneTheme(shot, projectTitle),
+        renderedAt: new Date().toISOString(),
+      });
+      await writeFile(targetVideoPath, Buffer.concat([renderedBytes, freeBox]));
+      await rm(ppmPath, { recursive: true, force: true });
+      await rm(tempOutput, { recursive: true, force: true });
+
+      const { sha256, sizeBytes } = await computeFileSha256(targetVideoPath);
+      return {
+        sha256,
+        sizeBytes,
+        providerUsed: `studio-scene-synth:${detectSceneTheme(shot, projectTitle)}`,
+      };
+    } catch {
+      await rm(ppmPath, { recursive: true, force: true });
+      await rm(tempOutput, { recursive: true, force: true });
+    }
+  }
+
+  // Minimal fallback when ffmpeg is absent
+  if (fallbackPresetPath) {
+    const presetBytes = await readPresetVideoBytes(fallbackPresetPath);
+    if (presetBytes) {
+      const freeBox = createIsoBmffFreeBox({
+        shotId: shot.shotId,
+        version: shot.version,
+        compiledPrompt: shot.compiledPrompt,
+        renderedAt: new Date().toISOString(),
+      });
+      await writeFile(targetVideoPath, Buffer.concat([presetBytes, freeBox]));
+      const { sha256, sizeBytes } = await computeFileSha256(targetVideoPath);
+      return {
+        sha256,
+        sizeBytes,
+        providerUsed: "studio-mp4-synthesizer",
+      };
+    }
+  }
+  throw new Error(`无法渲染自定义分镜视频: ${shot.shotId}`);
+}
+
 export async function renderShotVideoFile(options: {
   shot: ShotItem;
   providerConfig: ProviderConfig;
   sourcePresetPath: string;
   targetVideoPath: string;
+  projectTitle?: string;
   simulateFailure?: boolean;
 }): Promise<{
   sha256: string;
@@ -349,6 +535,7 @@ export async function renderShotVideoFile(options: {
     providerConfig,
     sourcePresetPath,
     targetVideoPath,
+    projectTitle = "",
     simulateFailure,
   } = options;
 
@@ -373,6 +560,17 @@ export async function renderShotVideoFile(options: {
       sizeBytes,
       providerUsed: remoteResult.providerUsed,
     };
+  }
+
+  // Only use the orange-cat preset footage when the project/shot belongs to 《纸箱小屋》
+  const theme = detectSceneTheme(shot, projectTitle);
+  if (theme !== "cardboard-cat") {
+    return renderCustomSceneMp4({
+      shot,
+      projectTitle,
+      targetVideoPath,
+      fallbackPresetPath: sourcePresetPath,
+    });
   }
 
   let resolvedInputPath = sourcePresetPath;
@@ -631,9 +829,16 @@ export async function ensurePresetShotVideosCopied(options: {
   shots: ShotItem[];
   presetAssetsDir: string;
   targetVideosDir: string;
+  projectTitle?: string;
   overwrite?: boolean;
 }): Promise<ShotItem[]> {
-  const { shots, presetAssetsDir, targetVideosDir, overwrite } = options;
+  const {
+    shots,
+    presetAssetsDir,
+    targetVideosDir,
+    projectTitle = "",
+    overwrite,
+  } = options;
   await mkdir(targetVideosDir, { recursive: true });
 
   const updated: ShotItem[] = [];
@@ -643,11 +848,22 @@ export async function ensurePresetShotVideosCopied(options: {
       shot.presetAssetFile ||
       `SHOT-${String(((shot.order - 1) % 8) + 1).padStart(3, "0")}.mp4`;
     const sourcePath = path.join(presetAssetsDir, fallbackPresetName);
+    const sceneTheme = detectSceneTheme(shot, projectTitle);
+    const keyframeDataUrl = generateShotKeyframeSvgDataUrl(shot, projectTitle);
 
     if (overwrite || !existsSync(targetPath)) {
-      const presetBytes = await readPresetVideoBytes(sourcePath);
-      if (presetBytes) {
-        await writeFile(targetPath, presetBytes);
+      if (sceneTheme !== "cardboard-cat") {
+        await renderCustomSceneMp4({
+          shot,
+          projectTitle,
+          targetVideoPath: targetPath,
+          fallbackPresetPath: sourcePath,
+        });
+      } else {
+        const presetBytes = await readPresetVideoBytes(sourcePath);
+        if (presetBytes) {
+          await writeFile(targetPath, presetBytes);
+        }
       }
     }
 
@@ -655,11 +871,15 @@ export async function ensurePresetShotVideosCopied(options: {
       const info = await computeFileSha256(targetPath);
       updated.push({
         ...shot,
+        keyframeDataUrl,
         videoSha256: info.sha256,
         videoSizeBytes: info.sizeBytes,
       });
     } else {
-      updated.push(shot);
+      updated.push({
+        ...shot,
+        keyframeDataUrl,
+      });
     }
   }
   return updated;

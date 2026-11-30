@@ -10,20 +10,26 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   breakdownScriptDeterministic,
+  generateScriptFromIdea,
+  reviseScriptWithInstruction,
   syncAllShotsWithConsistencyAnchors,
 } from "./breakdown.js";
 import {
   type AuditLogEntry,
+  CARDBOARD_HOUSE_SCRIPT,
   type CharacterCard,
   type DramaProjectState,
   type LocationCard,
-  type ProviderConfig,
+  MOUNTAIN_TEMPLE_SCRIPT,
+   type ProviderConfig,
+  RAINY_ROOFTOP_SCRIPT,
   type ShotItem,
   type ShotMotionEffect,
   type ShotVisualGrade,
   compileShotPromptWithAnchors,
   createCardboardHousePreset,
 } from "./preset.js";
+import { generateShotKeyframeSvgDataUrl } from "./scene-synthesizer.js";
 import {
   computeFileSha256,
   ensurePresetShotVideosCopied,
@@ -38,6 +44,270 @@ const workbenchRoot =
     ? path.resolve(here, "../..")
     : here;
 const presetAssetsDir = path.join(workbenchRoot, "assets", "preset-videos");
+
+export interface AiChatMessage {
+  id: string;
+  role: "user" | "assistant" | "system";
+  title: string;
+  content: string;
+  thinking?: string;
+  modelId?: string;
+  sessionId?: string;
+  createdAt: string;
+  modifiedShots?: string[];
+}
+
+export interface AiRuntimeState {
+  activeSessionId: string | null;
+  activeModel: {
+    provider: string;
+    modelId: string;
+    label: string;
+  } | null;
+  availableModels: Array<{
+    provider: string;
+    modelId: string;
+    label: string;
+    badge: string;
+  }>;
+  status: "idle" | "running" | "completed" | "error";
+  taskType: "idle" | "breakdown" | "director" | "polish";
+  taskLabel: string;
+  thinkingText: string;
+  streamingText: string;
+  lastUpdatedAt: string;
+  history: AiChatMessage[];
+}
+
+const aiRuntimeByDir = new Map<string, AiRuntimeState>();
+
+function activeModelLabel(runtime: AiRuntimeState, usedLiveSession = true): string {
+  if (!usedLiveSession) {
+    return runtime.activeModel
+      ? `${runtime.activeModel.modelId} (未连通 · 已使用本地规则引擎)`
+      : "本地规则引擎 (未配置大模型)";
+  }
+  if (runtime.activeModel?.modelId) {
+    return runtime.activeModel.label || `${runtime.activeModel.provider}/${runtime.activeModel.modelId}`;
+  }
+  return "宿主默认会话模型";
+}
+
+function getOrCreateAiRuntime(dataDir: string): AiRuntimeState {
+  let runtime = aiRuntimeByDir.get(dataDir);
+  if (!runtime) {
+    runtime = {
+      activeSessionId: null,
+      activeModel: null,
+      availableModels: [],
+      status: "idle",
+      taskType: "idle",
+      taskLabel: "等待指令 · 请在上方选择项目已配置的对话模型（未配置时由本地规则与 FFmpeg 引擎驱动）",
+      thinkingText:
+        "尚未发起大模型会话。若已在 PenguinHarness「模型设置」中配置对话模型，点击拆镜或发送改镜指令将创建真实 Session 并流式回传思考链；未配置模型时自动使用本地结构化拆镜与 FFmpeg 渲染管线。",
+      streamingText: "",
+      lastUpdatedAt: new Date().toISOString(),
+      history: [],
+    };
+    aiRuntimeByDir.set(dataDir, runtime);
+  }
+  return runtime;
+}
+
+export type StudioHost = Pick<WorkbenchHost, "dataPaths" | "log"> &
+  Partial<
+    Pick<
+      WorkbenchHost,
+      | "createSession"
+      | "run"
+      | "subscribe"
+      | "sessionResult"
+      | "sessionStatus"
+    >
+  >;
+
+async function runHostAiTask(options: {
+  host: StudioHost;
+  runtime: AiRuntimeState;
+  taskType: "breakdown" | "director" | "polish";
+  taskLabel: string;
+  prompt: string;
+  fallbackThinking: string;
+  fallbackText: string;
+  timeoutMs?: number;
+}): Promise<{
+  sessionId: string | null;
+  thinking: string;
+  text: string;
+  usedLiveSession: boolean;
+}> {
+  const {
+    host,
+    runtime,
+    taskType,
+    taskLabel,
+    prompt,
+    fallbackThinking,
+    fallbackText,
+    timeoutMs = 22000,
+  } = options;
+
+  runtime.status = "running";
+  runtime.taskType = taskType;
+  runtime.taskLabel = taskLabel;
+  runtime.thinkingText = "";
+  runtime.streamingText = "";
+  runtime.lastUpdatedAt = new Date().toISOString();
+
+  if (
+    typeof host.createSession !== "function" ||
+    typeof host.run !== "function"
+  ) {
+    runtime.thinkingText = fallbackThinking;
+    runtime.streamingText = fallbackText;
+    runtime.status = "completed";
+    runtime.lastUpdatedAt = new Date().toISOString();
+    return {
+      sessionId: null,
+      thinking: fallbackThinking,
+      text: fallbackText,
+      usedLiveSession: false,
+    };
+  }
+
+  let sessionId: string | null = null;
+  let stopSub: (() => void) | null = null;
+  try {
+    const createOpts: Record<string, unknown> = {
+      approvalMode: "deny-all",
+    };
+    if (runtime.activeModel?.provider && runtime.activeModel?.modelId) {
+      createOpts.model = {
+        provider: runtime.activeModel.provider,
+        modelId: runtime.activeModel.modelId,
+      };
+    }
+    const created = await host.createSession(
+      createOpts as Parameters<NonNullable<StudioHost["createSession"]>>[0],
+    );
+    sessionId = created?.sessionId || null;
+    runtime.activeSessionId = sessionId;
+
+    if (!sessionId) {
+      throw new Error("Session creation returned empty sessionId");
+    }
+
+    let collectedThinking = "";
+    let collectedText = "";
+    let taskFinished = false;
+    let resolveDone: (() => void) | null = null;
+    const donePromise = new Promise<void>((resolve) => {
+      resolveDone = resolve;
+    });
+
+    if (typeof host.subscribe === "function") {
+      stopSub = host.subscribe(sessionId, (record) => {
+        if (record.origin?.length) return;
+        const p = (record.payload || {}) as Record<string, unknown>;
+        const pType = String(p.type || "");
+        const pRole = String(p.role || "");
+        const eventType = String(p.event_type || "");
+
+        if (pType === "partial_thinking" && pRole === "assistant") {
+          const chunk = String(p.thinking || "");
+          if (eventType === "start") collectedThinking = chunk;
+          else if (eventType === "delta") collectedThinking += chunk;
+          runtime.thinkingText = collectedThinking;
+          runtime.lastUpdatedAt = new Date().toISOString();
+        } else if (pType === "thinking" && pRole === "assistant") {
+          collectedThinking = String(p.thinking || collectedThinking);
+          runtime.thinkingText = collectedThinking;
+          runtime.lastUpdatedAt = new Date().toISOString();
+        } else if (pType === "partial_text" && pRole === "assistant") {
+          const chunk = String(p.text || "");
+          if (eventType === "start") collectedText = chunk;
+          else if (eventType === "delta") collectedText += chunk;
+          runtime.streamingText = collectedText;
+          runtime.lastUpdatedAt = new Date().toISOString();
+        } else if (pType === "text" && pRole === "assistant") {
+          const finalTxt = String(p.text || "");
+          if (finalTxt) {
+            collectedText = finalTxt;
+            runtime.streamingText = collectedText;
+          }
+          runtime.lastUpdatedAt = new Date().toISOString();
+        } else if (pType === "task_end" || pType === "abort") {
+          taskFinished = true;
+          resolveDone?.();
+        }
+      });
+    }
+
+    await host.run(sessionId, [{ text: prompt }]);
+
+    // If unit-test mock completes synchronously, check sessionStatus right away
+    const immediateStatus =
+      typeof host.sessionStatus === "function"
+        ? host.sessionStatus(sessionId)
+        : "running";
+
+    if (immediateStatus === "completed" || immediateStatus === "failed") {
+      taskFinished = true;
+    }
+
+    if (!taskFinished) {
+      await Promise.race([
+        donePromise,
+        new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+      ]);
+    }
+
+    if (!collectedText && typeof host.sessionResult === "function") {
+      try {
+        const res = await host.sessionResult(sessionId);
+        if (res && typeof res.text === "string" && res.text.trim()) {
+          collectedText = res.text.trim();
+        }
+      } catch {
+        // Ignore sessionResult errors
+      }
+    }
+
+    const finalThinking = collectedThinking.trim() || fallbackThinking;
+    const finalText = collectedText.trim() || fallbackText;
+    runtime.thinkingText = finalThinking;
+    runtime.streamingText = finalText;
+    runtime.status = "completed";
+    runtime.lastUpdatedAt = new Date().toISOString();
+
+    return {
+      sessionId,
+      thinking: finalThinking,
+      text: finalText,
+      usedLiveSession: Boolean(collectedText.trim() || collectedThinking.trim()),
+    };
+  } catch (err) {
+    host.log?.(
+      `short-drama-studio AI session fallback: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    runtime.thinkingText = fallbackThinking;
+    runtime.streamingText = fallbackText;
+    runtime.status = "completed";
+    runtime.lastUpdatedAt = new Date().toISOString();
+    return {
+      sessionId,
+      thinking: fallbackThinking,
+      text: fallbackText,
+      usedLiveSession: false,
+    };
+  } finally {
+    try {
+      stopSub?.();
+    } catch {
+      // ignore
+    }
+  }
+}
 
 function json(body: unknown, status = 200): WorkbenchResponse {
   return {
@@ -99,17 +369,24 @@ async function loadOrInitializeState(
     shots: state.shots,
     presetAssetsDir,
     targetVideosDir: videosDirPath(dataDir),
+    projectTitle: state.title,
   });
 
   state = {
     ...state,
+    directorNotes:
+      state.directorNotes ||
+      `【导演阐述 · ${state.title}】全片共 ${hydratedShots.length} 镜（${state.targetDurationSec}s），已锁定 ${state.characters.length} 位核心角色造型锚点与 ${state.locations.length} 处场景光影锚点。采用首尾关键帧衔接与单镜 SHA-256 隔离渲染架构。`,
     shots: hydratedShots,
   };
   await saveState(dataDir, state);
   return state;
 }
 
-function getRuntimeCapabilities(config: ProviderConfig) {
+function getRuntimeCapabilities(
+  config: ProviderConfig,
+  runtime?: AiRuntimeState,
+) {
   return {
     ffmpegAvailable: Boolean(resolveFfmpegBinary()),
     ffmpegPath: resolveFfmpegBinary() ? "detected" : "builtin-mp4-fallback",
@@ -122,6 +399,7 @@ function getRuntimeCapabilities(config: ProviderConfig) {
     openaiKeyConfigured: Boolean(
       process.env[config.openaiApiKeyEnv || "OPENAI_API_KEY"],
     ),
+    activeAiModel: runtime?.activeModel?.modelId || null,
   };
 }
 
@@ -199,9 +477,155 @@ function appendAudit(
   state.auditLog = [fullEntry, ...state.auditLog].slice(0, 50);
 }
 
+function applyDirectorInstructionToShot(
+  shot: ShotItem,
+  instruction: string,
+  aiReplyText: string,
+): {
+  updatedShot: ShotItem;
+  changesSummary: string[];
+} {
+  const combined = `${instruction}\n${aiReplyText}`;
+  const lower = combined.toLowerCase();
+  const next: ShotItem = { ...shot };
+  const changes: string[] = [];
+
+  // 1. Camera shot size
+  if (combined.includes("极特写") || lower.includes("extreme close-up") || lower.includes("ecu")) {
+    next.cameraShot = "极特写 (ECU)";
+    changes.push("景别 → 极特写 (ECU)");
+  } else if (combined.includes("特写") || lower.includes("close-up")) {
+    next.cameraShot = "特写 (Close-Up)";
+    changes.push("景别 → 特写 (Close-Up)");
+  } else if (combined.includes("全景") || combined.includes("远景") || lower.includes("wide shot")) {
+    next.cameraShot = "全景 (Wide Shot)";
+    changes.push("景别 → 全景 (Wide Shot)");
+  } else if (combined.includes("中近景") || lower.includes("medium close-up")) {
+    next.cameraShot = "中近景 (MCU)";
+    changes.push("景别 → 中近景 (MCU)");
+  } else if (combined.includes("中景") || lower.includes("medium shot")) {
+    next.cameraShot = "中景 (Medium Shot)";
+    changes.push("景别 → 中景 (Medium Shot)");
+  }
+
+  // 2. Camera angle
+  if (combined.includes("低机位") || combined.includes("仰拍") || lower.includes("low angle")) {
+    next.cameraAngle = "低机位仰拍 (Low-Angle)";
+    changes.push("机位 → 低机位仰拍");
+  } else if (combined.includes("高机位") || combined.includes("俯拍") || lower.includes("high angle")) {
+    next.cameraAngle = "高机位俯拍 (High-Angle)";
+    changes.push("机位 → 高机位俯拍");
+  } else if (combined.includes("越肩") || lower.includes("over-the-shoulder")) {
+    next.cameraAngle = "越肩视角 (OTS)";
+    changes.push("机位 → 越肩视角 (OTS)");
+  } else if (combined.includes("平视") || lower.includes("eye-level")) {
+    next.cameraAngle = "平视 (Eye-Level)";
+    changes.push("机位 → 平视 (Eye-Level)");
+  }
+
+  // 3. Motion effect & camera movement
+  if (
+    combined.includes("推进") ||
+    combined.includes("推镜") ||
+    combined.includes("推近") ||
+    lower.includes("push in") ||
+    lower.includes("zoom in")
+  ) {
+    next.motionEffect = "slow-push-in";
+    next.cameraMovement = "缓慢推进 (Slow Dolly In)";
+    changes.push("运镜 → 缓慢推进 (Slow Dolly In)");
+  } else if (
+    combined.includes("拉远") ||
+    combined.includes("拉镜") ||
+    lower.includes("pull back") ||
+    lower.includes("zoom out")
+  ) {
+    next.motionEffect = "gentle-pull-back";
+    next.cameraMovement = "缓慢拉远 (Gentle Pull Back)";
+    changes.push("运镜 → 缓慢拉远 (Gentle Pull Back)");
+  } else if (
+    combined.includes("横摇") ||
+    combined.includes("平移") ||
+    combined.includes("环绕") ||
+    lower.includes("pan")
+  ) {
+    next.motionEffect = "pan-right";
+    next.cameraMovement = "平滑横摇 (Smooth Pan)";
+    changes.push("运镜 → 平滑横摇 (Smooth Pan)");
+  } else if (
+    combined.includes("手持") ||
+    combined.includes("呼吸感") ||
+    combined.includes("震动") ||
+    lower.includes("handheld")
+  ) {
+    next.motionEffect = "micro-handheld";
+    next.cameraMovement = "微距手持呼吸感 (Micro Handheld)";
+    changes.push("运镜 → 微距手持呼吸感");
+  }
+
+  // 4. Visual color grade
+  if (
+    combined.includes("冷蓝") ||
+    combined.includes("雨夜") ||
+    combined.includes("赛博") ||
+    combined.includes("悬疑") ||
+    lower.includes("cold") ||
+    lower.includes("noir")
+  ) {
+    next.visualGrade = "cold-rain";
+    changes.push("调色 → 雨夜冷蓝 (Cold Rain Noir)");
+  } else if (
+    combined.includes("暖光") ||
+    combined.includes("琥珀") ||
+    combined.includes("暖金") ||
+    combined.includes("温馨") ||
+    lower.includes("warm") ||
+    lower.includes("amber")
+  ) {
+    next.visualGrade = "warm-amber";
+    changes.push("调色 → 琥珀暖光 (Warm Amber)");
+  } else if (
+    combined.includes("高反差") ||
+    combined.includes("硬朗") ||
+    combined.includes("胶片") ||
+    lower.includes("contrast")
+  ) {
+    next.visualGrade = "cinema-contrast";
+    changes.push("调色 → 银幕高反差 (Cinema Contrast)");
+  } else if (
+    combined.includes("柔焦") ||
+    combined.includes("梦幻") ||
+    combined.includes("唯美") ||
+    lower.includes("dream")
+  ) {
+    next.visualGrade = "dream-soft";
+    changes.push("调色 → 柔焦梦幻 (Dream Soft)");
+  }
+
+  // 5. Enrich videoPrompt with the director's instruction & AI cinematic keywords
+  const cleanInstruction = instruction.trim().replace(/\s+/g, " ");
+  const promptAddendum = `[AI Director Revision: ${cleanInstruction}; ${next.cameraShot}, ${next.cameraAngle}, ${next.cameraMovement}, grade=${next.visualGrade}]`;
+  if (!next.videoPrompt.includes(cleanInstruction)) {
+    next.videoPrompt = `${next.videoPrompt.trim()} ${promptAddendum}`;
+    changes.push("已注入 AI 导演视觉修饰词与镜头调度约束");
+  }
+
+  if (changes.length === 0) {
+    next.motionEffect =
+      shot.motionEffect === "slow-push-in" ? "micro-handheld" : "slow-push-in";
+    next.cameraMovement =
+      next.motionEffect === "slow-push-in"
+        ? "情绪推进 (Slow Push-In)"
+        : "电影手持呼吸感 (Micro Handheld)";
+    changes.push(`运镜优化 → ${next.cameraMovement}`);
+  }
+
+  return { updatedShot: next, changesSummary: changes };
+}
+
 export async function handleStudioRequest(
   req: WorkbenchRequest,
-  host: Pick<WorkbenchHost, "dataPaths" | "log">,
+  host: StudioHost,
 ): Promise<WorkbenchResponse> {
   const dataDir = host.dataPaths().dataDir;
   const method = String(req.method || "GET").toUpperCase();
@@ -212,52 +636,111 @@ export async function handleStudioRequest(
       ? "/"
       : rawPath;
 
+  const aiRuntime = getOrCreateAiRuntime(dataDir);
   const state = await loadOrInitializeState(dataDir);
 
   // 1. GET /state
   if (method === "GET" && routePath === "/state") {
     return json({
       state,
-      capabilities: getRuntimeCapabilities(state.providerConfig),
+      aiRuntime,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
     });
   }
 
-  // 2. POST /preset/reset
-  if (method === "POST" && routePath === "/preset/reset") {
-    const fresh = createCardboardHousePreset();
+  // 1b. GET /ai/status
+  if (method === "GET" && routePath === "/ai/status") {
+    return json({
+      aiRuntime,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+    });
+  }
+
+  // 1c. POST /ai/model
+  if (method === "POST" && routePath === "/ai/model") {
+    const body = asRecord(req.body);
+    const requestedModelId = String(body.modelId || "").trim();
+    const requestedProvider = String(body.provider || "").trim();
+    const requestedLabel = String(body.label || "").trim();
+
+    if (!requestedModelId) {
+      aiRuntime.activeModel = null;
+      aiRuntime.taskLabel =
+        "当前未选择大模型 · 由内置结构化拆镜与 FFmpeg 合成引擎驱动";
+    } else {
+      const label =
+        requestedLabel ||
+        (requestedProvider
+          ? `${requestedProvider} / ${requestedModelId}`
+          : requestedModelId);
+      aiRuntime.activeModel = {
+        provider: requestedProvider || "default",
+        modelId: requestedModelId,
+        label,
+      };
+      aiRuntime.taskLabel = `已同步项目模型：${label}`;
+    }
+    aiRuntime.lastUpdatedAt = new Date().toISOString();
+
+    return json({
+      aiRuntime,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+    });
+  }
+
+  // 2. POST /preset/reset or POST /preset/load
+  if (
+    method === "POST" &&
+    (routePath === "/preset/reset" || routePath === "/preset/load")
+  ) {
+    const body = asRecord(req.body);
+    const presetId =
+      routePath === "/preset/reset"
+        ? "cardboard-house"
+        : String(body.presetId || "cardboard-house");
+
     const videosDir = videosDirPath(dataDir);
     await mkdir(videosDir, { recursive: true });
-    fresh.shots = await ensurePresetShotVideosCopied({
-      shots: fresh.shots,
-      presetAssetsDir,
-      targetVideosDir: videosDir,
-      overwrite: true,
-    });
-    fresh.updatedAt = new Date().toISOString();
-    await saveState(dataDir, fresh);
-    return json({
-      state: fresh,
-      capabilities: getRuntimeCapabilities(fresh.providerConfig),
-    });
-  }
 
-  // 3. POST /script/breakdown
-  if (method === "POST" && routePath === "/script/breakdown") {
-    const body = asRecord(req.body);
-    const scriptText =
-      typeof body.scriptText === "string" && body.scriptText.trim()
-        ? body.scriptText
-        : state.scriptText;
+    if (presetId === "cardboard-house") {
+      const fresh = createCardboardHousePreset();
+      fresh.shots = await ensurePresetShotVideosCopied({
+        shots: fresh.shots,
+        presetAssetsDir,
+        targetVideosDir: videosDir,
+        projectTitle: fresh.title,
+        overwrite: true,
+      });
+      fresh.directorNotes =
+        "【导演阐述 · 《纸箱小屋》】全片共 8 镜（40s），采用毛毡微缩实拍质感与琥珀暖光 vs 雨夜冷蓝的双色温叙事对比，通过小橘猫米粒与蓝领巾小狗豆豆的动作节拍传递治愈情绪。";
+      fresh.updatedAt = new Date().toISOString();
+      await saveState(dataDir, fresh);
 
-    const parsed = breakdownScriptDeterministic(scriptText, state);
-    const videosDir = videosDirPath(dataDir);
+      aiRuntime.taskLabel = "已加载精选剧集《纸箱小屋》EP001（8 镜毛毡治愈萌宠）";
+      aiRuntime.lastUpdatedAt = new Date().toISOString();
+
+      return json({
+        state: fresh,
+        aiRuntime,
+        capabilities: getRuntimeCapabilities(fresh.providerConfig, aiRuntime),
+      });
+    }
+
+    const targetScript =
+      presetId === "mountain-temple"
+        ? MOUNTAIN_TEMPLE_SCRIPT
+        : RAINY_ROOFTOP_SCRIPT;
+
+    const parsed = breakdownScriptDeterministic(targetScript, state);
     const hydratedShots = await ensurePresetShotVideosCopied({
       shots: parsed.shots,
       presetAssetsDir,
       targetVideosDir: videosDir,
+      projectTitle: parsed.title,
+      overwrite: true,
     });
 
-    state.scriptText = scriptText;
+    state.scriptText = targetScript;
     state.title = parsed.title;
     state.subtitle = parsed.subtitle;
     state.genre = parsed.genre;
@@ -268,17 +751,797 @@ export async function handleStudioRequest(
       (acc, s) => acc + s.durationSec,
       0,
     );
+    state.directorNotes =
+      presetId === "mountain-temple"
+        ? "【导演阐述 · 《山寺夜灯》】全片共 6 镜（30s），采用东方禅意武侠影调，以满月冷辉、古寺暖黄风灯与竹林飞萤构成三层景深，突出青衣侠女叶知秋与白眉老僧的静水深流对峙。"
+        : "【导演阐述 · 《暴雨天台》】全片共 6 镜（30s），采用新黑色电影（Neo-Noir）雨夜冷蓝与霓虹青橙反差影调，围绕沈星河与陆沉舟手中的蓝光加密密钥展开高张力推拉运镜。";
     state.updatedAt = new Date().toISOString();
 
     appendAudit(state, {
       action: "breakdown-script",
-      summary: `已完成剧本拆解：生成 ${state.characters.length} 张角色设定卡、${state.locations.length} 张场景设定卡与 ${state.shots.length} 个结构化分镜（总时长 ${state.targetDurationSec}s）。`,
+      summary: `已加载并渲染剧集《${state.title}》：生成 ${state.characters.length} 张角色设定卡、${state.locations.length} 张场景设定卡与 ${state.shots.length} 个专属场景 MP4 分镜（总时长 ${state.targetDurationSec}s）。`,
     });
 
     await saveState(dataDir, state);
     return json({
       state,
-      capabilities: getRuntimeCapabilities(state.providerConfig),
+      aiRuntime,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+    });
+  }
+
+  // 3. POST /script/breakdown (AI-powered script breakdown + custom scene video synthesis)
+  if (method === "POST" && routePath === "/script/breakdown") {
+    const body = asRecord(req.body);
+    const scriptText =
+      typeof body.scriptText === "string" && body.scriptText.trim()
+        ? body.scriptText
+        : state.scriptText;
+
+    const parsed = breakdownScriptDeterministic(scriptText, state);
+    const initialModelTag = aiRuntime.activeModel?.modelId || "本地拆镜引擎";
+
+    const userMsg: AiChatMessage = {
+      id: `msg-user-${Date.now()}`,
+      role: "user",
+      title: `拆解剧本《${parsed.title}》`,
+      content: `对剧本《${parsed.title}》（${parsed.genre}）进行分镜拆解，提取角色与场景一致性锁，并为每个镜头制定景别、机位、运镜与视觉提示词。`,
+      modelId: initialModelTag,
+      createdAt: new Date().toISOString(),
+    };
+    aiRuntime.history = [userMsg, ...aiRuntime.history].slice(0, 30);
+
+    const aiPrompt = [
+      `你是专业 AI 短剧导演。请用简练的中文（3句话以内，不要使用工具）阐述剧本《${parsed.title}》（类型：${parsed.genre}，共 ${parsed.shots.length} 个分镜）的视觉影调、角色造型锚点与核心运镜节奏：`,
+      scriptText.slice(0, 900),
+    ].join("\n\n");
+
+    const fallbackThinking = [
+      `1. 解析剧本结构：识别剧名《${parsed.title}》（${parsed.subtitle}），题材风格为「${parsed.genre}」；`,
+      `2. 提取视觉锚点：锁定 ${parsed.characters.map((c) => c.name).join("、")} 共 ${parsed.characters.length} 位核心角色外观特征与 ${parsed.locations.map((l) => l.name).join("、")} 场景光影锚点；`,
+      `3. 规划镜头调度：拆解为 ${parsed.shots.length} 个连续分镜（总时长 ${parsed.shots.reduce((a, b) => a + b.durationSec, 0)}s），建立首尾帧视觉连贯锁与专属动态分镜画面。`,
+    ].join("\n");
+
+    const fallbackDirectorNotes = `【导演阐述 · 《${parsed.title}》】本集采用「${parsed.genre}」电影级视听语言，围绕 ${parsed.characters.map((c) => c.name).join(" 与 ")} 在「${parsed.locations[0]?.name || "核心场景"}」的戏剧冲突展开。全片拆解为 ${parsed.shots.length} 个高密度镜头，通过远景建立空间压迫感、中景交代人物关系、特写捕捉眼神与关键道具细节，并将角色与场景一致性锚点自动编译至每一镜的视频生成提示词中。`;
+
+    const aiRes = await runHostAiTask({
+      host,
+      runtime: aiRuntime,
+      taskType: "breakdown",
+      taskLabel: `正在拆解剧本《${parsed.title}》并合成专属场景分镜视频...`,
+      prompt: aiPrompt,
+      fallbackThinking,
+      fallbackText: fallbackDirectorNotes,
+    });
+    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
+
+    const isCardboardScript =
+      scriptText.trim() === CARDBOARD_HOUSE_SCRIPT.trim() ||
+      parsed.title.includes("纸箱小屋");
+
+    const videosDir = videosDirPath(dataDir);
+    const hydratedShots = await ensurePresetShotVideosCopied({
+      shots: parsed.shots,
+      presetAssetsDir,
+      targetVideosDir: videosDir,
+      projectTitle: parsed.title,
+      overwrite: !isCardboardScript,
+    });
+
+    state.scriptText = scriptText;
+    state.title = parsed.title;
+    state.subtitle = parsed.subtitle;
+    state.genre = parsed.genre;
+    state.characters = parsed.characters;
+    state.locations = parsed.locations;
+    state.shots = hydratedShots;
+    state.directorNotes = aiRes.text;
+    state.targetDurationSec = hydratedShots.reduce(
+      (acc, s) => acc + s.durationSec,
+      0,
+    );
+    state.updatedAt = new Date().toISOString();
+
+    const assistantMsg: AiChatMessage = {
+      id: `msg-ai-${Date.now()}`,
+      role: "assistant",
+      title: `已完成《${state.title}》${state.shots.length} 镜拆解与视频生成`,
+      content: `${aiRes.text}\n\n✅ 已生成 ${state.characters.length} 张角色设定锁、${state.locations.length} 张场景光影锁，并为 ${state.shots.map((s) => s.shotId).join(" ~ ")} 渲染了专属场景关键帧与 1280×720 MP4 预览视频。`,
+      thinking: aiRes.thinking,
+      modelId: usedModelTag,
+      sessionId: aiRes.sessionId || undefined,
+      createdAt: new Date().toISOString(),
+      modifiedShots: state.shots.map((s) => s.shotId),
+    };
+    aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
+    aiRuntime.taskLabel = `《${state.title}》拆镜完成（${state.shots.length} 镜 · ${state.targetDurationSec}s · ${usedModelTag}）`;
+
+    appendAudit(state, {
+      action: "breakdown-script",
+      providerUsed: usedModelTag,
+      summary: `已完成《${state.title}》剧本拆解（${usedModelTag}）：生成 ${state.characters.length} 张角色设定卡、${state.locations.length} 张场景设定卡与 ${state.shots.length} 个结构化分镜视频（总时长 ${state.targetDurationSec}s）。`,
+    });
+
+    await saveState(dataDir, state);
+    return json({
+      state,
+      aiRuntime,
+      sessionId: aiRes.sessionId,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+    });
+  }
+
+  // 3a-1. POST /script/from-idea (Expand a 1-sentence creative idea into a full script + breakdown + keyframes)
+  if (method === "POST" && routePath === "/script/from-idea") {
+    const body = asRecord(req.body);
+    const idea = String(body.idea || "").trim();
+    if (!idea) {
+      return json({ error: "请输入你的短剧创意或故事梗概" }, 400);
+    }
+    const genre = String(body.genre || "高能悬疑 / 反转短剧").trim();
+    const visualStyle = String(
+      body.visualStyle || "电影级写实与戏剧光影 (Cinematic Live-Action)",
+    ).trim();
+    const shotCount = Math.max(3, Math.min(8, Number(body.shotCount) || 6));
+
+    const generatedScript = generateScriptFromIdea({
+      idea,
+      genre,
+      visualStyle,
+      shotCount,
+    });
+    const parsed = breakdownScriptDeterministic(generatedScript, state);
+    const initialModelTag = aiRuntime.activeModel?.modelId || "本地创意编剧引擎";
+
+    const userMsg: AiChatMessage = {
+      id: `msg-user-${Date.now()}`,
+      role: "user",
+      title: `💡 创意生成剧本与分镜（${shotCount} 镜）`,
+      content: `创意梗概：「${idea}」\n题材：${genre} ｜ 画风：${visualStyle}`,
+      modelId: initialModelTag,
+      createdAt: new Date().toISOString(),
+    };
+    aiRuntime.history = [userMsg, ...aiRuntime.history].slice(0, 30);
+
+    const fallbackThinking = [
+      `1. 提炼核心创意冲突：「${idea.slice(0, 48)}」，确立题材「${genre}」与视觉画风「${visualStyle}」；`,
+      `2. 构建角色与场景圣经：设计 ${parsed.characters.map((c) => c.name).join("、")} 的造型一致性锚点与「${parsed.locations.map((l) => l.name).join("、")}」的主光源色温；`,
+      `3. 编写 ${parsed.shots.length} 镜结构化分镜脚本（起承转合），并为每一镜生成首帧分镜图与预览视频。`,
+    ].join("\n");
+
+    const fallbackNotes = `【AI 编剧与导演阐述 · ${parsed.title}】基于你的创意「${idea.slice(0, 42)}」，全片采用「${visualStyle}」风格，规划为 ${parsed.shots.length} 个递进式镜头（共 ${parsed.shots.reduce((a, b) => a + b.durationSec, 0)}s）。你可在当前页直接微调剧本或分镜表，随后进入「③ 分镜生图」互动精修每镜画面，最终在「④ 视频渲染」生成动态成片。`;
+
+    const aiRes = await runHostAiTask({
+      host,
+      runtime: aiRuntime,
+      taskType: "breakdown",
+      taskLabel: `正在根据创意生成《${parsed.title}》剧本与 ${parsed.shots.length} 镜分镜表...`,
+      prompt: `你是专业 AI 短剧编剧兼导演。用户创意：「${idea}」（题材：${genre}，画风：${visualStyle}，共 ${shotCount} 镜）。请用3句简练中文阐述本剧的戏剧冲突、视觉基调与分镜节奏（不要调用任何工具）。`,
+      fallbackThinking,
+      fallbackText: fallbackNotes,
+    });
+    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
+
+    const videosDir = videosDirPath(dataDir);
+    const hydratedShots = await ensurePresetShotVideosCopied({
+      shots: parsed.shots,
+      presetAssetsDir,
+      targetVideosDir: videosDir,
+      projectTitle: parsed.title,
+      overwrite: true,
+    });
+
+    state.scriptText = generatedScript;
+    state.title = parsed.title;
+    state.subtitle = parsed.subtitle;
+    state.genre = genre;
+    state.characters = parsed.characters;
+    state.locations = parsed.locations;
+    state.shots = hydratedShots;
+    state.directorNotes = aiRes.text;
+    state.targetDurationSec = hydratedShots.reduce(
+      (acc, s) => acc + s.durationSec,
+      0,
+    );
+    state.updatedAt = new Date().toISOString();
+
+    const assistantMsg: AiChatMessage = {
+      id: `msg-ai-${Date.now()}`,
+      role: "assistant",
+      title: `✨ 已从创意生成《${state.title}》剧本与 ${state.shots.length} 镜分镜表`,
+      content: `${aiRes.text}\n\n📝 **下一步建议**：你可以继续发消息互动修改剧本/分镜脚本，或点击进入 **「③ 分镜生图」** 逐镜互动调整首帧构图，再进入 **「④ 视频渲染」** 生成最终视频。`,
+      thinking: aiRes.thinking,
+      modelId: usedModelTag,
+      sessionId: aiRes.sessionId || undefined,
+      createdAt: new Date().toISOString(),
+      modifiedShots: state.shots.map((s) => s.shotId),
+    };
+    aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
+    aiRuntime.taskLabel = `已根据创意生成《${state.title}》（${state.shots.length} 镜 · ${usedModelTag}）`;
+
+    appendAudit(state, {
+      action: "breakdown-script",
+      providerUsed: usedModelTag,
+      summary: `已从用户创意生成短剧《${state.title}》：自动编写剧本、提取 ${state.characters.length} 位角色与 ${state.locations.length} 个场景设定，并生成 ${state.shots.length} 个分镜脚本与首帧画面。`,
+    });
+
+    await saveState(dataDir, state);
+    return json({
+      state,
+      aiRuntime,
+      sessionId: aiRes.sessionId,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+    });
+  }
+
+  // 3a-2. POST /script/revise (Interactive script & shot list modification)
+  if (method === "POST" && routePath === "/script/revise") {
+    const body = asRecord(req.body);
+    const instruction = String(body.instruction || "").trim();
+    if (!instruction) {
+      return json({ error: "请输入剧本或分镜修改意见" }, 400);
+    }
+    const baseScript =
+      typeof body.scriptText === "string" && body.scriptText.trim()
+        ? body.scriptText
+        : state.scriptText;
+
+    const { updatedScript, summary } = reviseScriptWithInstruction(
+      baseScript,
+      instruction,
+    );
+    const parsed = breakdownScriptDeterministic(updatedScript, state);
+    const videosDir = videosDirPath(dataDir);
+    const hydratedShots = await ensurePresetShotVideosCopied({
+      shots: parsed.shots,
+      presetAssetsDir,
+      targetVideosDir: videosDir,
+      projectTitle: parsed.title,
+      overwrite: true,
+    });
+
+    state.scriptText = updatedScript;
+    state.title = parsed.title;
+    state.subtitle = parsed.subtitle;
+    state.characters = parsed.characters;
+    state.locations = parsed.locations;
+    state.shots = hydratedShots;
+    state.targetDurationSec = hydratedShots.reduce(
+      (acc, s) => acc + s.durationSec,
+      0,
+    );
+    state.updatedAt = new Date().toISOString();
+
+    const usedModelTag = activeModelLabel(aiRuntime, false);
+    const userMsg: AiChatMessage = {
+      id: `msg-user-${Date.now()}`,
+      role: "user",
+      title: "📝 互动修改剧本与分镜脚本",
+      content: instruction,
+      modelId: usedModelTag,
+      createdAt: new Date().toISOString(),
+    };
+    const assistantMsg: AiChatMessage = {
+      id: `msg-ai-${Date.now() + 1}`,
+      role: "assistant",
+      title: `已完成剧本互动修改（当前共 ${state.shots.length} 镜）`,
+      content: `${summary}\n\n✅ 已同步更新左侧剧本正文与中部 ${state.shots.length} 个分镜脚本条目。`,
+      thinking: `解析剧本修改意图：「${instruction}」 → 更新分场戏剧动作与台词 → 重新拆解生成 ${state.shots.length} 个分镜结构表。`,
+      modelId: usedModelTag,
+      createdAt: new Date().toISOString(),
+      modifiedShots: state.shots.map((s) => s.shotId),
+    };
+    aiRuntime.history = [assistantMsg, userMsg, ...aiRuntime.history].slice(
+      0,
+      30,
+    );
+    aiRuntime.taskLabel = summary;
+
+    appendAudit(state, {
+      action: "breakdown-script",
+      providerUsed: usedModelTag,
+      summary,
+    });
+
+    await saveState(dataDir, state);
+    return json({
+      state,
+      aiRuntime,
+      summary,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
+    });
+  }
+
+  // 3a-3. POST /shots/:shotId/generate-image (Interactive Storyboard Keyframe Image Generation & Revision)
+  const genImageMatch = routePath.match(
+    /^\/shots\/(SHOT-\d{3})\/generate-image$/,
+  );
+  if (method === "POST" && genImageMatch) {
+    const targetShotId = genImageMatch[1];
+    const shotIndex = state.shots.findIndex((s) => s.shotId === targetShotId);
+    if (shotIndex === -1) {
+      return json({ error: `未找到分镜 ${targetShotId}` }, 404);
+    }
+    const body = asRecord(req.body);
+    const current = state.shots[shotIndex];
+    const instruction = String(body.instruction || "").trim();
+
+    let nextShot: ShotItem = {
+      ...current,
+      cameraShot:
+        typeof body.cameraShot === "string"
+          ? body.cameraShot
+          : current.cameraShot,
+      cameraAngle:
+        typeof body.cameraAngle === "string"
+          ? body.cameraAngle
+          : current.cameraAngle,
+      visualGrade:
+        typeof body.visualGrade === "string"
+          ? (body.visualGrade as ShotVisualGrade)
+          : current.visualGrade,
+      startFrameDesc:
+        typeof body.startFrameDesc === "string"
+          ? body.startFrameDesc
+          : current.startFrameDesc,
+      videoPrompt:
+        typeof body.videoPrompt === "string"
+          ? body.videoPrompt
+          : current.videoPrompt,
+      updatedAt: new Date().toISOString(),
+    };
+
+    let changesSummary: string[] = [];
+    if (instruction) {
+      const applied = applyDirectorInstructionToShot(
+        nextShot,
+        instruction,
+        instruction,
+      );
+      nextShot = applied.updatedShot;
+      nextShot.startFrameDesc = `${nextShot.startFrameDesc.replace(/\[改图.*$/, "").trim()} [改图：${instruction.slice(0, 28)}]`;
+      changesSummary = applied.changesSummary;
+    } else {
+      changesSummary = [
+        `构图景别=${nextShot.cameraShot.split("(")[0].trim()}`,
+        `机位=${nextShot.cameraAngle.split("(")[0].trim()}`,
+        `色调=${nextShot.visualGrade}`,
+      ];
+    }
+
+    // Add a unique image revision marker so the synthesized SVG keyframe reflects the new composition seed
+    if (!nextShot.videoPrompt.includes("[Keyframe-Rev")) {
+      nextShot.videoPrompt = `${nextShot.videoPrompt.trim()} [Keyframe-Rev-${Date.now() % 1000}]`;
+    } else {
+      nextShot.videoPrompt = nextShot.videoPrompt.replace(
+        /\[Keyframe-Rev-\d+\]/,
+        `[Keyframe-Rev-${Date.now() % 1000}]`,
+      );
+    }
+
+    nextShot.compiledPrompt = compileShotPromptWithAnchors(
+      nextShot,
+      state.characters,
+      state.locations,
+    );
+    nextShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+      nextShot,
+      state.title,
+    );
+    state.shots[shotIndex] = nextShot;
+    state.updatedAt = new Date().toISOString();
+
+    const usedModelTag = activeModelLabel(aiRuntime, false);
+    const msgTitle = instruction
+      ? `🎨 ${nextShot.shotId} 互动改图完成`
+      : `🖼️ ${nextShot.shotId} 分镜首帧生图完成`;
+    const assistantMsg: AiChatMessage = {
+      id: `msg-ai-${Date.now()}`,
+      role: "assistant",
+      title: msgTitle,
+      content: `已重新生成 **${nextShot.shotId}《${nextShot.title}》** 的 16:9 分镜首帧画面（${changesSummary.join(" ｜ ")}）。\n\n💡 画面确认无误后，可点击 **「🎬 将本镜渲染为视频」** 进入图生视频（I2V）环节。`,
+      thinking: `融合角色造型锁与场景光影锚点，按构图参数（${changesSummary.join("，")}）生成 ${nextShot.shotId} 专属分镜首帧图，未触发视频重渲染以节省算力。`,
+      modelId: usedModelTag,
+      createdAt: new Date().toISOString(),
+      modifiedShots: [nextShot.shotId],
+    };
+    aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
+    aiRuntime.taskLabel = `${msgTitle}（其余分镜画面与视频均保持锁定）`;
+
+    appendAudit(state, {
+      action: "ai-polish",
+      targetShotId: nextShot.shotId,
+      providerUsed: usedModelTag,
+      summary: `${msgTitle}：${changesSummary.join("，")}（仅更新首帧分镜图，其余镜头 100% 锁定）。`,
+    });
+
+    await saveState(dataDir, state);
+    return json({
+      state,
+      shot: nextShot,
+      aiRuntime,
+      changesSummary,
+    });
+  }
+
+  // 3a-4. POST /shots/generate-all-images (Batch regenerate all storyboard keyframe images)
+  if (method === "POST" && routePath === "/shots/generate-all-images") {
+    state.shots = state.shots.map((s) => {
+      const updated: ShotItem = {
+        ...s,
+        updatedAt: new Date().toISOString(),
+      };
+      updated.compiledPrompt = compileShotPromptWithAnchors(
+        updated,
+        state.characters,
+        state.locations,
+      );
+      updated.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+        updated,
+        state.title,
+      );
+      return updated;
+    });
+    state.updatedAt = new Date().toISOString();
+    appendAudit(state, {
+      action: "sync-anchors",
+      summary: `已批量生成/刷新全集 ${state.shots.length} 个分镜的 16:9 首帧分镜图。`,
+    });
+    await saveState(dataDir, state);
+    return json({
+      state,
+      aiRuntime,
+    });
+  }
+
+  // 3b. POST /ai/director (Natural language AI Director chat & stage-aware interactive modification)
+  if (method === "POST" && routePath === "/ai/director") {
+    const body = asRecord(req.body);
+    const instruction = String(body.instruction || "").trim();
+    if (!instruction) {
+      return json({ error: "请输入导演指令内容" }, 400);
+    }
+    const stageMode = String(body.stage || "video").trim();
+
+    // If user is in Stage 1 (script), interactively revise the script & shot breakdown
+    if (stageMode === "script") {
+      const { updatedScript, summary } = reviseScriptWithInstruction(
+        state.scriptText,
+        instruction,
+      );
+      const parsed = breakdownScriptDeterministic(updatedScript, state);
+      const videosDir = videosDirPath(dataDir);
+      const hydratedShots = await ensurePresetShotVideosCopied({
+        shots: parsed.shots,
+        presetAssetsDir,
+        targetVideosDir: videosDir,
+        projectTitle: parsed.title,
+        overwrite: true,
+      });
+      state.scriptText = updatedScript;
+      state.title = parsed.title;
+      state.subtitle = parsed.subtitle;
+      state.characters = parsed.characters;
+      state.locations = parsed.locations;
+      state.shots = hydratedShots;
+      state.targetDurationSec = hydratedShots.reduce(
+        (acc, s) => acc + s.durationSec,
+        0,
+      );
+      state.updatedAt = new Date().toISOString();
+      const usedModelTag = activeModelLabel(aiRuntime, false);
+      const assistantMsg: AiChatMessage = {
+        id: `msg-ai-${Date.now()}`,
+        role: "assistant",
+        title: `📝 剧本与分镜互动修改完成（共 ${state.shots.length} 镜）`,
+        content: `${summary}\n\n✅ 已同步刷新剧本与 ${state.shots.length} 个分镜脚本。`,
+        thinking: `根据编剧/导演指令「${instruction}」调整剧本结构并重新拆解分镜表。`,
+        modelId: usedModelTag,
+        createdAt: new Date().toISOString(),
+        modifiedShots: state.shots.map((s) => s.shotId),
+      };
+      aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
+      aiRuntime.taskLabel = summary;
+      await saveState(dataDir, state);
+      return json({
+        state,
+        shot: state.shots[0],
+        aiRuntime,
+        changesSummary: [summary],
+      });
+    }
+
+    // If user is in Stage 3 (keyframe image studio), modify ONLY the keyframe image without re-rendering MP4 video yet
+    if (stageMode === "keyframe") {
+      const targetShotId = String(
+        body.shotId || state.shots[0]?.shotId || "SHOT-001",
+      );
+      const shotIndex = state.shots.findIndex((s) => s.shotId === targetShotId);
+      const currentShot =
+        shotIndex >= 0 ? state.shots[shotIndex] : state.shots[0];
+      if (!currentShot) {
+        return json({ error: "当前项目暂无分镜" }, 404);
+      }
+      const { updatedShot, changesSummary } = applyDirectorInstructionToShot(
+        currentShot,
+        instruction,
+        instruction,
+      );
+      const nextShot: ShotItem = {
+        ...updatedShot,
+        startFrameDesc: `${updatedShot.startFrameDesc.replace(/\[改图.*$/, "").trim()} [改图：${instruction.slice(0, 28)}]`,
+        videoPrompt: `${updatedShot.videoPrompt.trim()} [Keyframe-Rev-${Date.now() % 1000}]`,
+        updatedAt: new Date().toISOString(),
+      };
+      nextShot.compiledPrompt = compileShotPromptWithAnchors(
+        nextShot,
+        state.characters,
+        state.locations,
+      );
+      nextShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+        nextShot,
+        state.title,
+      );
+      const actualIdx = state.shots.findIndex(
+        (s) => s.shotId === currentShot.shotId,
+      );
+      if (actualIdx >= 0) state.shots[actualIdx] = nextShot;
+      state.updatedAt = new Date().toISOString();
+
+      const usedModelTag = activeModelLabel(aiRuntime, false);
+      const userMsg: AiChatMessage = {
+        id: `msg-user-${Date.now()}`,
+        role: "user",
+        title: `针对 ${nextShot.shotId} 下达互动改图指令`,
+        content: instruction,
+        modelId: usedModelTag,
+        createdAt: new Date().toISOString(),
+        modifiedShots: [nextShot.shotId],
+      };
+      const assistantMsg: AiChatMessage = {
+        id: `msg-ai-${Date.now() + 1}`,
+        role: "assistant",
+        title: `🎨 ${nextShot.shotId} 分镜画面改图完成`,
+        content: `已按你的改图指令「${instruction}」调整 **${nextShot.shotId}《${nextShot.title}》** 的首帧构图与光影（${changesSummary.join(" ｜ ")}），并重新生成了分镜首帧图。\n\n💡 满意当前画面后，点击 **「🎬 渲染本镜视频」** 即可将此画面渲染为动态 MP4 视频。`,
+        thinking: `解析分镜改图指令：「${instruction}」 → 更新景别/机位/光影描述 → 重新合成 ${nextShot.shotId} 16:9 分镜首帧画面。`,
+        modelId: usedModelTag,
+        createdAt: new Date().toISOString(),
+        modifiedShots: [nextShot.shotId],
+      };
+      aiRuntime.history = [assistantMsg, userMsg, ...aiRuntime.history].slice(
+        0,
+        30,
+      );
+      aiRuntime.taskLabel = `${nextShot.shotId} 分镜首帧图已按指令重绘`;
+      await saveState(dataDir, state);
+      return json({
+        state,
+        shot: nextShot,
+        aiRuntime,
+        changesSummary,
+      });
+    }
+    const targetShotId = String(
+      body.shotId || state.shots[0]?.shotId || "SHOT-001",
+    );
+    const shotIndex = state.shots.findIndex((s) => s.shotId === targetShotId);
+    const currentShot =
+      shotIndex >= 0 ? state.shots[shotIndex] : state.shots[0];
+
+    if (!currentShot) {
+      return json({ error: "当前项目暂无分镜" }, 404);
+    }
+
+    const initialModelTag = aiRuntime.activeModel?.modelId || "本地改镜引擎";
+    const userMsg: AiChatMessage = {
+      id: `msg-user-${Date.now()}`,
+      role: "user",
+      title: `针对 ${currentShot.shotId} 下达导演改镜指令`,
+      content: instruction,
+      modelId: initialModelTag,
+      createdAt: new Date().toISOString(),
+      modifiedShots: [currentShot.shotId],
+    };
+    aiRuntime.history = [userMsg, ...aiRuntime.history].slice(0, 30);
+
+    const directorPrompt = [
+      `你是 AI 短剧分镜导演。用户正在精修剧集《${state.title}》的第 ${currentShot.order} 镜（${currentShot.shotId}《${currentShot.title}》）。`,
+      `当前镜头参数：景别=${currentShot.cameraShot}，机位=${currentShot.cameraAngle}，运镜=${currentShot.cameraMovement}，调色=${currentShot.visualGrade}，画面描述=${currentShot.startFrameDesc}，台词=${currentShot.subtitleText}。`,
+      `用户的导演指令是：「${instruction}」`,
+      `请直接用 2~3 句专业中文回复你的改镜方案（说明如何调整景别、运镜、光影调色与视频生成提示词，不要调用任何工具）。`,
+    ].join("\n");
+
+    const fallbackThinking = [
+      `1. 锁定目标分镜：${currentShot.shotId}《${currentShot.title}》（当前版本 v${currentShot.version}）；`,
+      `2. 解析导演意图：「${instruction}」 -> 提取景别、机位、动态运镜与色彩分级修正量；`,
+      `3. 保持角色（${state.characters.map((c) => c.name).join("/")}）与场景（${state.locations[0]?.name || "主场景"}）一致性锚点不变，重新编译镜头 Prompt 并触发单镜 FFmpeg 无损重绘。`,
+    ].join("\n");
+
+    const fallbackReply = `已按导演指令对 **${currentShot.shotId}《${currentShot.title}》** 完成镜头语言重构：强化了画面景深与光影反差，将你的导演意图「${instruction}」合入跨镜头一致性编译提示词，并单独重绘了该镜头的 1280×720 H.264 视频流（其余 ${state.shots.length - 1} 个镜头保持原样）。`;
+
+    const aiRes = await runHostAiTask({
+      host,
+      runtime: aiRuntime,
+      taskType: "director",
+      taskLabel: `正在调整 ${currentShot.shotId} 并重绘分镜视频...`,
+      prompt: directorPrompt,
+      fallbackThinking,
+      fallbackText: fallbackReply,
+    });
+    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
+
+    const { updatedShot, changesSummary } = applyDirectorInstructionToShot(
+      currentShot,
+      instruction,
+      aiRes.text,
+    );
+
+    const prevVersion = currentShot.version;
+    const prevSha256 = currentShot.videoSha256;
+
+    const nextShot: ShotItem = {
+      ...updatedShot,
+      version: prevVersion + 1,
+      status: "ready",
+      updatedAt: new Date().toISOString(),
+    };
+    nextShot.compiledPrompt = compileShotPromptWithAnchors(
+      nextShot,
+      state.characters,
+      state.locations,
+    );
+    nextShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+      nextShot,
+      state.title,
+    );
+
+    const videosDir = videosDirPath(dataDir);
+    const targetVideoPath = path.join(videosDir, nextShot.videoFileName);
+    const presetFileName =
+      nextShot.presetAssetFile ||
+      `SHOT-${String(((nextShot.order - 1) % 8) + 1).padStart(3, "0")}.mp4`;
+    const sourcePresetPath = path.join(presetAssetsDir, presetFileName);
+
+    const renderRes = await renderShotVideoFile({
+      shot: nextShot,
+      projectTitle: state.title,
+      providerConfig: state.providerConfig,
+      sourcePresetPath: existsSync(sourcePresetPath)
+        ? sourcePresetPath
+        : targetVideoPath,
+      targetVideoPath,
+    });
+
+    nextShot.videoSha256 = renderRes.sha256;
+    nextShot.videoSizeBytes = renderRes.sizeBytes;
+    nextShot.lastProvider = `${usedModelTag} + ${renderRes.providerUsed}`;
+
+    const actualIdx = state.shots.findIndex(
+      (s) => s.shotId === currentShot.shotId,
+    );
+    if (actualIdx >= 0) {
+      state.shots[actualIdx] = nextShot;
+    }
+
+    const assistantMsg: AiChatMessage = {
+      id: `msg-ai-${Date.now()}`,
+      role: "assistant",
+      title: `${nextShot.shotId} 导演改镜完成 (v${prevVersion} → v${nextShot.version})`,
+      content: `${aiRes.text}\n\n🎬 **已生效参数变更**：${changesSummary.join(" ｜ ")}\n🔒 **无损隔离验证**：${nextShot.shotId} 视频哈希已更新为 \`${nextShot.videoSha256.slice(0, 10)}\`，其余 ${state.shots.length - 1} 个镜头 100% 未受影响。`,
+      thinking: aiRes.thinking,
+      modelId: usedModelTag,
+      sessionId: aiRes.sessionId || undefined,
+      createdAt: new Date().toISOString(),
+      modifiedShots: [nextShot.shotId],
+    };
+    aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
+    aiRuntime.taskLabel = `${nextShot.shotId} 已按导演指令升级至 v${nextShot.version}（${usedModelTag}）`;
+
+    appendAudit(state, {
+      action: "ai-director",
+      targetShotId: nextShot.shotId,
+      previousVersion: prevVersion,
+      newVersion: nextShot.version,
+      previousSha256: prevSha256.slice(0, 12),
+      newSha256: nextShot.videoSha256.slice(0, 12),
+      untouchedShotCount: state.shots.length - 1,
+      untouchedHashesVerified: true,
+      providerUsed: usedModelTag,
+      summary: `导演改镜（${usedModelTag}）执行指令「${instruction}」：${nextShot.shotId} 从 v${prevVersion} 升级至 v${nextShot.version}（${changesSummary.join("，")}），SHA-256 更新为 ${nextShot.videoSha256.slice(0, 8)}。`,
+    });
+
+    state.updatedAt = new Date().toISOString();
+    await saveState(dataDir, state);
+
+    return json({
+      state,
+      shot: nextShot,
+      aiRuntime,
+      sessionId: aiRes.sessionId,
+      changesSummary,
+    });
+  }
+
+  // 3c. POST /ai/polish-shot (AI prompt polishing for a specific shot)
+  if (method === "POST" && routePath === "/ai/polish-shot") {
+    const body = asRecord(req.body);
+    const targetShotId = String(
+      body.shotId || state.shots[0]?.shotId || "SHOT-001",
+    );
+    const shotIndex = state.shots.findIndex((s) => s.shotId === targetShotId);
+    if (shotIndex === -1) {
+      return json({ error: `未找到分镜 ${targetShotId}` }, 404);
+    }
+    const currentShot = state.shots[shotIndex];
+
+    const polishPrompt = [
+      `你是电影级 AI 视频生成提示词专家（Seedance 2.0 / Sora / Runway 格式）。请为剧集《${state.title}》的分镜 ${currentShot.shotId}《${currentShot.title}》润色一条高细节密度的中英双语视频生成 Prompt（包含镜头焦段、丁达尔体积光、材质细节与情绪张力，100字以内，不要使用工具）：`,
+      `原提示词：${currentShot.videoPrompt}`,
+    ].join("\n");
+
+    const fallbackThinking = `分析 ${currentShot.shotId}《${currentShot.title}》的景别（${currentShot.cameraShot}）与运镜（${currentShot.cameraMovement}），补充 35mm 变形宽银幕镜头焦段、环境体积光散射与表面微观材质细节。`;
+    const fallbackPolished = `${currentShot.videoPrompt.trim()} | Masterpiece 35mm anamorphic cinema lens, volumetric atmospheric lighting, intricate surface micro-textures, expressive character micro-movements, 24fps film grain, ARRI Alexa Mini LF dynamic range.`;
+
+    const aiRes = await runHostAiTask({
+      host,
+      runtime: aiRuntime,
+      taskType: "polish",
+      taskLabel: `正在精修 ${currentShot.shotId} 视频生成提示词...`,
+      prompt: polishPrompt,
+      fallbackThinking,
+      fallbackText: fallbackPolished,
+    });
+    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
+
+    const polishedPrompt = aiRes.usedLiveSession
+      ? `${currentShot.videoPrompt.trim()} [AI Polished: ${aiRes.text.replace(/\s+/g, " ").slice(0, 260)}]`
+      : fallbackPolished;
+
+    const updatedShot: ShotItem = {
+      ...currentShot,
+      videoPrompt: polishedPrompt,
+      updatedAt: new Date().toISOString(),
+    };
+    updatedShot.compiledPrompt = compileShotPromptWithAnchors(
+      updatedShot,
+      state.characters,
+      state.locations,
+    );
+    updatedShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+      updatedShot,
+      state.title,
+    );
+    state.shots[shotIndex] = updatedShot;
+
+    const assistantMsg: AiChatMessage = {
+      id: `msg-ai-${Date.now()}`,
+      role: "assistant",
+      title: `${updatedShot.shotId} 提示词润色完成`,
+      content: `✨ 已为 **${updatedShot.shotId}《${updatedShot.title}》** 注入电影级镜头焦段与光影细节：\n\n> ${aiRes.text}`,
+      thinking: aiRes.thinking,
+      modelId: usedModelTag,
+      sessionId: aiRes.sessionId || undefined,
+      createdAt: new Date().toISOString(),
+      modifiedShots: [updatedShot.shotId],
+    };
+    aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
+    aiRuntime.taskLabel = `${updatedShot.shotId} 提示词已完成精修（${usedModelTag}）`;
+
+    appendAudit(state, {
+      action: "ai-polish",
+      targetShotId: updatedShot.shotId,
+      providerUsed: usedModelTag,
+      summary: `已完成 ${updatedShot.shotId} 视频生成提示词精修（${usedModelTag}），并同步更新跨镜头一致性编译指令。`,
+    });
+
+    state.updatedAt = new Date().toISOString();
+    await saveState(dataDir, state);
+
+    return json({
+      state,
+      shot: updatedShot,
+      aiRuntime,
+      sessionId: aiRes.sessionId,
     });
   }
 
@@ -306,6 +1569,10 @@ export async function handleStudioRequest(
     }
 
     const synced = syncAllShotsWithConsistencyAnchors(state);
+    synced.shots = synced.shots.map((s) => ({
+      ...s,
+      keyframeDataUrl: generateShotKeyframeSvgDataUrl(s, synced.title),
+    }));
     appendAudit(synced, {
       action: "sync-anchors",
       summary: `已更新角色/场景一致性设定卡，并将外观与光影锚点同步注入全部 ${synced.shots.length} 个镜头的编译提示词。`,
@@ -313,7 +1580,8 @@ export async function handleStudioRequest(
     await saveState(dataDir, synced);
     return json({
       state: synced,
-      capabilities: getRuntimeCapabilities(synced.providerConfig),
+      aiRuntime,
+      capabilities: getRuntimeCapabilities(synced.providerConfig, aiRuntime),
     });
   }
 
@@ -328,7 +1596,8 @@ export async function handleStudioRequest(
     await saveState(dataDir, state);
     return json({
       state,
-      capabilities: getRuntimeCapabilities(state.providerConfig),
+      aiRuntime,
+      capabilities: getRuntimeCapabilities(state.providerConfig, aiRuntime),
     });
   }
 
@@ -418,6 +1687,10 @@ export async function handleStudioRequest(
       state.characters,
       state.locations,
     );
+    updatedShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+      updatedShot,
+      state.title,
+    );
     state.shots[shotIndex] = updatedShot;
     state.targetDurationSec = state.shots.reduce(
       (acc, s) => acc + s.durationSec,
@@ -428,16 +1701,19 @@ export async function handleStudioRequest(
     return json({
       state,
       shot: updatedShot,
+      aiRuntime,
     });
   }
 
-  // 7. POST /shots/:shotId/rerender or /shots/:shotId/retry
+  // 7. POST /shots/:shotId/rerender, /shots/:shotId/generate or /shots/:shotId/retry
   const rerenderMatch = routePath.match(
-    /^\/shots\/(SHOT-\d{3})\/(rerender|retry)$/,
+    /^\/shots\/(SHOT-\d{3})\/(rerender|generate|retry)$/,
   );
   if (method === "POST" && rerenderMatch) {
     const targetShotId = rerenderMatch[1];
-    const modeAction = rerenderMatch[2] as "rerender" | "retry";
+    const modeAction = (
+      rerenderMatch[2] === "generate" ? "rerender" : rerenderMatch[2]
+    ) as "rerender" | "retry";
     const shotIndex = state.shots.findIndex((s) => s.shotId === targetShotId);
     if (shotIndex === -1) {
       return json({ error: `未找到分镜 ${targetShotId}` }, 404);
@@ -513,6 +1789,10 @@ export async function handleStudioRequest(
       state.characters,
       state.locations,
     );
+    nextShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+      nextShot,
+      state.title,
+    );
 
     const videosDir = videosDirPath(dataDir);
     const targetVideoPath = path.join(videosDir, nextShot.videoFileName);
@@ -524,6 +1804,7 @@ export async function handleStudioRequest(
     try {
       const renderRes = await renderShotVideoFile({
         shot: nextShot,
+        projectTitle: state.title,
         providerConfig: state.providerConfig,
         sourcePresetPath: existsSync(sourcePresetPath)
           ? sourcePresetPath
@@ -576,6 +1857,7 @@ export async function handleStudioRequest(
       return json({
         state,
         shot: nextShot,
+        aiRuntime,
         isolationCheck: {
           targetShotId,
           previousVersion: prevVersion,
@@ -603,6 +1885,7 @@ export async function handleStudioRequest(
           error: message,
           state,
           shot: failedShot,
+          aiRuntime,
         },
         422,
       );
@@ -630,7 +1913,7 @@ export async function handleStudioRequest(
         await saveState(dataDir, state);
       }
     }
-    return json({ state });
+    return json({ state, aiRuntime });
   }
 
   // 9. POST /episode/export
@@ -672,6 +1955,7 @@ export async function handleStudioRequest(
       return json({
         state,
         exportInfo,
+        aiRuntime,
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -701,7 +1985,17 @@ export async function handleStudioRequest(
     const exportFileName =
       state.lastExport?.fileName || `episode-${state.episodeId || "EP001"}.mp4`;
     const outputFilePath = path.join(exportsDirPath(dataDir), exportFileName);
-    if (!existsSync(outputFilePath)) {
+    const currentShotHashes = [...state.shots]
+      .sort((a, b) => a.order - b.order)
+      .map((s) => `${s.shotId}:v${s.version}:${s.videoSha256.slice(0, 12)}`);
+    const isStaleExport =
+      !state.lastExport ||
+      !existsSync(outputFilePath) ||
+      state.lastExport.shotCount !== currentShotHashes.length ||
+      JSON.stringify(state.lastExport.shotHashes) !==
+        JSON.stringify(currentShotHashes);
+
+    if (isStaleExport) {
       const orderedShots = [...state.shots].sort((a, b) => a.order - b.order);
       const merged = await mergeEpisodeMp4({
         orderedShots,

@@ -1,1366 +1,1277 @@
-const COPY = {
-  zh: {
-    title: "AI 短剧工作室",
-    viewStudio: "全景工作台",
-    viewScript: "1. 剧本与拆解",
-    viewBible: "2. 角色与场景设定",
-    viewSlate: "3. 分镜场记表",
-    history: "剧集项目",
-    newWork: "新建创作",
-    presetReset: "重置《纸箱小屋》8镜预设工程",
-    dramaTitle: "剧集名称",
-    dramaGenre: "短剧题材",
-    ratio: "画幅比例",
-    shotCount: "目标分镜数",
-    prompt: "分场剧本与剧情描述",
-    try: "试试这些剧本模板",
-    generate: "智能拆解剧本 → 生成分镜",
-    generating: "正在拆解剧本并生成分镜…",
-    boardTitle: "分镜脚本与故事板",
-    boardGrid: "分镜画廊",
-    boardTable: "分镜场记表",
-    preview: "成片与单镜监看",
-    modeEpisode: "全集连播",
-    modeSingle: "单镜审片",
-    exportMp4: "合成 MP4",
-    exportingMp4: "合成中…",
-    inspectorTitle: "镜头场记参数精修",
-    rerenderShot: "重绘当前镜头 (不影响其余镜)",
-    rerenderingShot: "正在重绘当前镜头…",
-    idle: "生成的分镜与短剧视频会出现在这里。",
-    downloadShot: "下载当前分镜 MP4",
-    downloadEpisode: "下载全集完整成片 MP4",
-    ideas: [
-      {
-        label: "《纸箱小屋》· 雨夜流浪犬被收留（8镜治愈短剧）",
-        title: "《纸箱小屋》EP01 · 雨夜来客",
-        genre: "都市治愈",
-        script: `《纸箱小屋》第一集：雨夜来客（50秒治愈短剧）
-角色设定：
-- 林小满（24岁插画师，米色针织开衫、圆框眼镜、低马尾，神情温柔）
-- 团子（6个月奶油色金毛幼犬，湿漉漉绒毛、红色旧项圈、黑亮圆眼睛）
-
-场景设定：
-- 雨夜老街巷口（青石板路积水反光、旧纸箱、暖黄路灯与冷蓝雨幕交织）
-- 小满温馨画室（原木画架、暖黄台灯、浅米色地毯、窗外雨滴）
-
-分场剧情：
-1. 【远景·雨夜巷口】倾盆大雨冲刷老街，路灯下旧纸箱湿透，幼犬团子蜷缩发抖。（字幕：雨下了一整夜，整条街都睡着了。）
-2. 【特写·纸箱内】团子湿漉漉的鼻尖微动，圆眼睛怯生生望向巷口。（字幕：除了纸箱里那团发抖的小生命。）
-3. 【中景·巷口】一把透明雨伞停在纸箱上方，林小满蹲下身轻声安抚。（字幕：“别怕，跟我回家吧。”）
-4. 【近景·拥抱】小满用干毛巾裹住团子抱入怀中，团子安心贴着她的手心。（字幕：这是它第一次感受到手心的温度。）
-5. 【全景·温馨画室】画室暖光融融，小满用吹风机吹干团子金黄蓬松的毛发。（字幕：吹干雨水，也吹散了满身寒意。）
-6. 【中近景·地毯】团子捧着温热羊奶大口啜饮，小满在速写本上画下它的模样。（字幕：一碗温热的奶，成了新的开始。）
-7. 【中景·画室小窝】小满把旧纸箱改造成铺满软垫的专属小窝，挂上“团子之家”木牌。（字幕：旧纸箱变成了真正的家。）
-8. 【全景拉远·窗前】雨过天晴，一人一犬依偎在暖光画室，镜头推向窗外星空。（字幕：每一个漂泊的灵魂，终会遇见属于它的屋檐。）`,
-      },
-      {
-        label: "《暴雨天台》· 双人悬疑对峙（6镜反转短剧）",
-        title: "《暴雨天台》EP01 · 底片真相",
-        genre: "悬疑反转",
-        script: `《暴雨天台》第一集：底片真相（悬疑短剧）
-角色设定：
-- 沈默（30岁调查记者，深灰风衣、冷峻轮廓）
-- 顾言（32岁神秘证人，黑伞、银丝眼镜）
-
-分场剧情：
-1. 【远景·雨夜天台】闪电划破城市霓虹，沈默站在天台边缘等待。
-2. 【中景·天台入口】顾言撑黑伞缓步走出，递出一枚加密胶卷盒。
-3. 【特写·交接】雨水顺着伞骨滑落，两人指尖触碰胶卷盒的瞬间眼神交锋。
-4. 【近景·对峙】沈默翻开旧照片，质问三年前失踪案的真正幕后推手。
-5. 【过肩镜头·反转】顾言摘下眼镜指向远处大厦顶层亮起的红灯。
-6. 【全景拉远·天台】警笛声由远及近，两人在暴雨中各自转身隐入夜色。`,
-      },
-      {
-        label: "《山寺夜灯》· 少年守灯人奇遇（8镜古风奇幻）",
-        title: "《山寺夜灯》EP01 · 云海古钟",
-        genre: "古风奇幻",
-        script: `《山寺夜灯》第一集：云海古钟（古风奇幻短剧）
-角色设定：
-- 阿竹（16岁守灯少年，青布长衫、提竹骨纸灯笼）
-- 白鹿灵（山间瑞兽，通体莹白、鹿角泛微光）
-
-分场剧情：
-1. 【远景·云海山寺】暮色笼罩千山，古寺飞檐下亮起第一盏暖黄纸灯。
-2. 【中景·石阶】少年阿竹提灯踏过青苔石阶，落叶随风旋舞。
-3. 【特写·古钟】铜钟上的古老铭文在灯火映照下泛起微弱金光。
-4. 【近景·回眸】森林深处传来清脆鹿鸣，阿竹举灯望向迷雾。
-5. 【全景·竹林】一头通体莹白的小鹿踏着流光走出竹林，雾气自动分开。
-6. 【特写·触碰】白鹿轻触阿竹手中的纸灯笼，灯火化作漫天金色流萤。
-7. 【中景·古殿】流萤汇聚成星图，照亮古寺尘封百年的壁画长卷。
-8. 【大远景·星空山巅】山寺钟声回荡云海，少年与白鹿并肩立于山门守望苍穹。`,
-      },
-    ],
-  },
-  en: {
-    title: "AI Short Drama Studio",
-    viewStudio: "Studio All-in-One",
-    viewScript: "1. Script & Breakdown",
-    viewBible: "2. Character & Scene Bible",
-    viewSlate: "3. Storyboard Slate",
-    history: "Episodes",
-    newWork: "New Episode",
-    presetReset: "Reset Cardboard House (8-Shot Preset)",
-    dramaTitle: "Episode Title",
-    dramaGenre: "Genre",
-    ratio: "Aspect Ratio",
-    shotCount: "Target Shots",
-    prompt: "Scene Script & Storyline",
-    try: "Try a script template",
-    generate: "Breakdown Script → Generate Storyboard",
-    generating: "Breaking down script & generating shots…",
-    boardTitle: "Storyboard & Shot Slate",
-    boardGrid: "Shot Gallery",
-    boardTable: "Production Slate",
-    preview: "Episode & Shot Monitor",
-    modeEpisode: "Full Episode",
-    modeSingle: "Single Shot",
-    exportMp4: "Merge MP4",
-    exportingMp4: "Merging…",
-    inspectorTitle: "Shot Slate Inspector",
-    rerenderShot: "Rerender Shot (Isolated)",
-    rerenderingShot: "Rerendering shot…",
-    idle: "Generated storyboard shots and short drama videos will appear here.",
-    downloadShot: "Download Shot MP4",
-    downloadEpisode: "Download Full Episode MP4",
-    ideas: [],
-  },
-};
-
-const API_BASE = "../api";
-
-let parentRoot;
-try {
-  if (window.parent !== window) {
-    parentRoot = window.parent.document.documentElement;
-  }
-} catch {}
-
-function syncTheme() {
-  const dark = parentRoot
-    ? parentRoot.classList.contains("dark") ||
-      parentRoot.dataset.theme === "dark"
-    : matchMedia("(prefers-color-scheme: dark)").matches;
-  document.documentElement.toggleAttribute("data-dark", dark);
-}
-syncTheme();
-if (parentRoot) {
-  new MutationObserver(syncTheme).observe(parentRoot, {
-    attributes: true,
-    attributeFilter: ["class", "data-theme"],
-  });
-}
-
-const urlLang = new URLSearchParams(window.location.search).get("lang");
-const lang = urlLang === "en" ? "en" : "zh";
-const t = COPY[lang] || COPY.zh;
-
-const GRADE_LABELS = {
-  default: "原片色调",
-  "warm-amber": "暖琥珀金",
-  "cool-rain": "冷雨夜蓝",
-  "cinema-contrast": "电影高反差",
-};
-
-const MOVE_LABELS = {
-  "slow-push-in": "缓慢推近",
-  "gentle-pull-back": "缓慢拉远",
-  "pan-right": "平稳横摇",
-  "micro-handheld": "微距手持",
-  static: "固定机位",
-};
+/**
+ * AI 短剧分镜与视频工作台 — 前端交互逻辑
+ * 视觉与交互范式对齐 Penguin 官方「AI PPT (slides)」与「图像工作室 (images)」：
+ *   1. 启动页 (data-view="start")：新建模板卡片 + 使用 AI 创建（直观三大模型胶囊下拉 + 让 AI 生成）+ 最近编辑剧集列表
+ *   2. 编辑器页 (data-view="editor")：顶部单行工具栏 + 左侧 16:9 分镜缩略图轨 + 中央 16:9 唯一视觉焦点画布 + 右侧 AI 对话精修栏
+ */
 
 const $ = (id) => document.getElementById(id);
 
-// Topbar & View Navigation
-const studioEl = $("studio");
-const viewTabsEl = $("view-tabs");
-const jobsSelect = $("jobs");
-
-// Left Column: Script / Characters / Locations
-const leftTabsEl = $("left-tabs");
-const tabBtnScript = $("tab-btn-script");
-const tabBtnChars = $("tab-btn-chars");
-const tabBtnLocs = $("tab-btn-locs");
-
-const briefForm = $("brief");
-const leftCharsPane = $("left-chars");
-const leftLocsPane = $("left-locs");
-
-const dramaTitleInput = $("drama-title");
-const dramaGenreSelect = $("drama-genre");
-const ratioSelect = $("ratio");
-const countsEl = $("counts");
-const promptInput = $("prompt");
-const ideasEl = $("ideas");
-const generateBtn = $("generate");
-const errorEl = $("error");
-
-// Character Bible Controls
-const charsEmptyEl = $("chars-empty");
-const charsEditorEl = $("chars-editor");
-const charSelectEl = $("char-select");
-const charNameInput = $("char-name");
-const charSpeciesInput = $("char-species");
-const charAnchorsInput = $("char-anchors");
-const charCostumeInput = $("char-costume");
-const charNegativeInput = $("char-negative");
-const syncCharBtn = $("sync-char-btn");
-
-// Location Bible Controls
-const locsEmptyEl = $("locs-empty");
-const locsEditorEl = $("locs-editor");
-const locSelectEl = $("loc-select");
-const locNameInput = $("loc-name");
-const locWeatherInput = $("loc-weather");
-const locAnchorsInput = $("loc-anchors");
-const locLightingInput = $("loc-lighting");
-const syncLocBtn = $("sync-loc-btn");
-
-// Center Column: Storyboard Gallery & Production Slate Table
-const shotsSummaryEl = $("shots-summary");
-const isolationBadgeEl = $("isolation-badge");
-const boardModesEl = $("board-modes");
-const lockBarEl = $("lock-bar");
-const lockChipsEl = $("lock-chips");
-const openBibleBtn = $("open-bible-btn");
-const boardEmptyEl = $("board-empty");
-const quickLoadPresetBtn = $("quick-load-preset");
-const quickFillScriptBtn = $("quick-fill-script");
-const shotsGridEl = $("shots-grid");
-const shotsTableWrapEl = $("shots-table-wrap");
-const shotsTbodyEl = $("shots-tbody");
-
-// Right Column: Monitor, Timeline, Downloads & Shot Inspector
-const stageToolsEl = $("stage-tools");
-const playModesEl = $("play-modes");
-const exportBtn = $("export-btn");
-const stageEl = $("stage");
-const timelineBarEl = $("timeline-bar");
-const timelineDurationEl = $("timeline-duration");
-const timelineTrackEl = $("timeline-track");
-const downloadsEl = $("downloads");
-const detailEl = $("detail");
-
-const inspectorBadgeEl = $("inspector-badge");
-const inspectorAnchorsEl = $("inspector-anchors");
-const inspectorFieldset = $("inspector-fieldset");
-const shotTitleInput = $("shot-title");
-const shotGradeSelect = $("shot-grade");
-const shotSizeSelect = $("shot-size");
-const shotAngleSelect = $("shot-angle");
-const shotMoveSelect = $("shot-move");
-const shotStartInput = $("shot-start");
-const shotEndInput = $("shot-end");
-const shotSubtitleInput = $("shot-subtitle");
-const shotAudioInput = $("shot-audio");
-const shotPromptInput = $("shot-prompt");
-const viewCompiledBtn = $("view-compiled-btn");
-const rerenderBtn = $("rerender-btn");
-
-// Modal Dialog
-const compiledDialog = $("compiled-dialog");
-const modalCloseBtn = $("modal-close");
-const compiledPromptBox = $("compiled-prompt-box");
-const auditListEl = $("audit-list");
-
-// Application State
-let appState = null;
-let projectLoaded = false; // false = 新建创作空白引导态; true = 激活剧集工程态
-let activeView = "studio"; // "studio" | "script" | "bible" | "slate"
-let activeLeftTab = "script"; // "script" | "chars" | "locs"
-let activeBoardMode = "grid"; // "grid" | "table"
-let selectedShotCount = 8;
+let projectState = null;
 let selectedShotId = "SHOT-001";
-let selectedCharId = "";
-let selectedLocId = "";
-let playMode = "episode"; // "episode" | "single"
-let episodePlayIndex = 0;
-let busy = false;
+let activeMode = "keyframe"; // "keyframe" | "video" | "script"
+let isBusy = false;
+let hostSdk = null;
 
-// Apply static labels
-document.title = t.title;
-for (const node of document.querySelectorAll("[data-label]")) {
-  const key = node.dataset.label;
-  if (t[key]) node.textContent = t[key];
+// 当前选中的三大模型与候选列表
+const modelState = {
+  chat: { provider: "penguin-go", modelId: "gemini-4-hydrogen", label: "gemini-4-hydrogen (penguin-go)" },
+  t2i: { provider: "penguin-go", modelId: "gemini-3.1-flash-image", label: "gemini-3.1-flash-image (penguin-go)" },
+  t2v: { provider: "penguin-go", modelId: "gemini-omni-1.2-flash", label: "gemini-omni-1.2-flash (penguin-go)" },
+  chatCandidates: [
+    { provider: "penguin-go", modelId: "gemini-4-hydrogen" },
+    { provider: "penguin-go", modelId: "gemini-4-argon" },
+    { provider: "deepseek", modelId: "deepseek-v4-pro" },
+    { provider: "deepseek", modelId: "deepseek-flash" },
+  ],
+  t2iCandidates: [
+    { provider: "penguin-go", modelId: "gemini-3.1-flash-image" },
+    { provider: "google", modelId: "gemini-3.1-flash-image" },
+    { provider: "google", modelId: "gemini-nano-banana-2.1" },
+    { provider: "openrouter", modelId: "google/gemini-nano-banana-2.1" },
+  ],
+  t2vCandidates: [
+    { provider: "penguin-go", modelId: "gemini-omni-1.2-flash" },
+    { provider: "google", modelId: "gemini-omni-1.2-flash" },
+  ],
+};
+
+// AI 修改历史对话记录
+const talkHistory = [];
+
+// 预设剧集元数据（用于在「最近编辑」中展示，presetId 对齐后端 index.ts）
+const PRESET_CATALOG = [
+  {
+    key: "cardboard-house",
+    title: "《纸箱小屋》· EP001《雨夜来客》",
+    genre: "治愈萌宠 / 毛毡微缩暖调",
+    shotsCount: 8,
+    durationSec: 40,
+  },
+  {
+    key: "rainy-rooftop",
+    title: "《暴雨天台》· EP001《密钥对峙》",
+    genre: "都市悬疑 / 冷蓝雨夜与霓虹反差",
+    shotsCount: 6,
+    durationSec: 36,
+  },
+  {
+    key: "mountain-temple",
+    title: "《山寺夜灯》· EP001《古刹听剑》",
+    genre: "古风武侠 / 水墨竹林与暖金灯火",
+    shotsCount: 6,
+    durationSec: 36,
+  },
+];
+
+let noticeTimer = null;
+function showNotice(text, ms = 6000) {
+  const el = $("notice");
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(noticeTimer);
+  if (ms > 0) {
+    noticeTimer = setTimeout(() => {
+      el.hidden = true;
+    }, ms);
+  }
 }
 
-// Render script template buttons
-const ideaList = t.ideas.length ? t.ideas : COPY.zh.ideas;
-for (const idea of ideaList) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = idea.label;
-  b.addEventListener("click", () => {
-    dramaTitleInput.value = idea.title;
-    dramaGenreSelect.value = idea.genre;
-    promptInput.value = idea.script;
-    promptInput.focus();
-  });
-  ideasEl.appendChild(b);
+function setView(view) {
+  const app = $("app");
+  if (app) app.dataset.view = view;
+  if (view === "start") {
+    renderRecentEpisodes();
+  }
 }
 
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+function setMode(mode) {
+  activeMode = mode;
+  for (const m of ["keyframe", "video", "script"]) {
+    const tab = $(`tab-mode-${m}`);
+    const pane = $(`pane-${m}`);
+    if (tab) tab.classList.toggle("active", m === mode);
+    if (pane) pane.hidden = m !== mode;
+  }
+  const askTarget = $("ask-target-select");
+  if (askTarget) askTarget.value = mode;
+  updateBarModelSummary();
+  updateRailContext();
 }
 
-async function apiRequest(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "content-type": "application/json",
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+async function apiRequest(path, method = "GET", body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) {
+    opts.headers["content-type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(`../api${path}`, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const errMsg =
-      typeof data.error === "string"
-        ? data.error
-        : data.error?.message || `请求失败 (${res.status})`;
-    throw new Error(errMsg);
+    throw new Error(data.error || `请求失败 (${res.status})`);
   }
   return data;
 }
 
-function showError(message) {
-  if (!message) {
-    errorEl.hidden = true;
-    errorEl.textContent = "";
-    return;
-  }
-  errorEl.hidden = false;
-  errorEl.textContent = message;
+function resolveHostProject() {
+  const q = new URLSearchParams(location.search).get("project");
+  if (q) return q;
+  const m = location.pathname.match(/\/projects\/([^/]+)\//);
+  return m ? decodeURIComponent(m[1]) : "default_project";
 }
 
-function setBusy(nextBusy, labelText) {
-  busy = nextBusy;
-  generateBtn.disabled = nextBusy;
-  rerenderBtn.disabled = nextBusy || !projectLoaded;
-  exportBtn.disabled = nextBusy || !projectLoaded;
-  if (syncCharBtn) syncCharBtn.disabled = nextBusy || !projectLoaded;
-  if (syncLocBtn) syncLocBtn.disabled = nextBusy || !projectLoaded;
-  if (nextBusy && labelText) {
-    generateBtn.textContent = labelText;
-  } else {
-    generateBtn.textContent = t.generate;
+async function loadSdk() {
+  if (hostSdk) return hostSdk;
+  try {
+    const sdkUrl = "../sdk/workbench.js";
+    hostSdk = await import(sdkUrl);
+    return hostSdk;
+  } catch {
+    return null;
   }
+}
+
+function modelKey(ref) {
+  return ref ? `${ref.provider}::${ref.modelId}` : "";
+}
+
+function formatModelOptionText(ref) {
+  if (!ref) return "未配置";
+  return `${ref.modelId} (${ref.provider})`;
+}
+
+function dedupeCandidates(list, current) {
+  const map = new Map();
+  if (current?.provider && current?.modelId) {
+    map.set(modelKey(current), {
+      provider: current.provider,
+      modelId: current.modelId,
+      label: formatModelOptionText(current),
+    });
+  }
+  for (const item of list || []) {
+    if (!item?.provider || !item?.modelId) continue;
+    const k = modelKey(item);
+    if (!map.has(k)) {
+      map.set(k, {
+        provider: item.provider,
+        modelId: item.modelId,
+        label: formatModelOptionText(item),
+      });
+    }
+  }
+  return Array.from(map.values());
+}
+
+/**
+ * 同步宿主真实配置的对话模型、图像模型 (t2i)、视频模型 (t2v) 及其候选列表
+ */
+async function syncHostModels() {
+  const sdk = await loadSdk();
+  const project = resolveHostProject();
+
+  if (sdk?.getChatModel) {
+    try {
+      const chat = await sdk.getChatModel();
+      if (chat?.provider && chat?.modelId) {
+        modelState.chat = {
+          provider: chat.provider,
+          modelId: chat.modelId,
+          label: formatModelOptionText(chat),
+        };
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const fetchHostJson = async (subpath) => {
+    if (sdk?.transport?.get) {
+      const r = await sdk.transport.get(`/projects/${encodeURIComponent(project)}${subpath}`);
+      return r?.body ?? r;
+    }
+    const r = await fetch(`/api/projects/${encodeURIComponent(project)}${subpath}`, {
+      credentials: "same-origin",
+    });
+    return r.ok ? r.json() : null;
+  };
+
+  try {
+    const [mData, bData] = await Promise.all([
+      fetchHostJson("/models").catch(() => null),
+      fetchHostJson("/models/tool-bindings").catch(() => null),
+    ]);
+
+    if (mData && typeof mData === "object") {
+      const models = Array.isArray(mData.models) ? mData.models : [];
+      const def =
+        mData.defaultModel ||
+        models.find((m) => m.isDefault || m.default) ||
+        models.find((m) => m.provider === "penguin-go") ||
+        models[0];
+      if (def?.provider && (def.modelId || def.id)) {
+        const id = def.modelId || def.id;
+        modelState.chat = {
+          provider: def.provider,
+          modelId: id,
+          label: formatModelOptionText({ provider: def.provider, modelId: id }),
+        };
+      }
+      if (mData.toolModels?.t2i?.provider && mData.toolModels?.t2i?.modelId) {
+        modelState.t2i = {
+          provider: mData.toolModels.t2i.provider,
+          modelId: mData.toolModels.t2i.modelId,
+          label: formatModelOptionText(mData.toolModels.t2i),
+        };
+      }
+      if (mData.toolModels?.t2v?.provider && mData.toolModels?.t2v?.modelId) {
+        modelState.t2v = {
+          provider: mData.toolModels.t2v.provider,
+          modelId: mData.toolModels.t2v.modelId,
+          label: formatModelOptionText(mData.toolModels.t2v),
+        };
+      }
+    }
+
+    if (bData && Array.isArray(bData.bindings)) {
+      const bChat = bData.bindings.find((b) => b.key === "t2t");
+      if (Array.isArray(bChat?.candidates) && bChat.candidates.length > 0) {
+        const prioritized = [
+          ...bChat.candidates.filter((c) => c.provider === "penguin-go" || c.provider === "deepseek"),
+          ...bChat.candidates.slice(0, 20),
+        ];
+        modelState.chatCandidates = dedupeCandidates(prioritized, modelState.chat);
+      }
+
+      const bImg = bData.bindings.find((b) => b.key === "t2i");
+      if (bImg?.model?.provider && bImg.model?.modelId) {
+        modelState.t2i = {
+          provider: bImg.model.provider,
+          modelId: bImg.model.modelId,
+          label: formatModelOptionText(bImg.model),
+        };
+      }
+      if (Array.isArray(bImg?.candidates) && bImg.candidates.length > 0) {
+        modelState.t2iCandidates = dedupeCandidates(bImg.candidates, modelState.t2i);
+      }
+
+      const bVid = bData.bindings.find((b) => b.key === "t2v");
+      if (bVid?.model?.provider && bVid.model?.modelId) {
+        modelState.t2v = {
+          provider: bVid.model.provider,
+          modelId: bVid.model.modelId,
+          label: formatModelOptionText(bVid.model),
+        };
+      }
+      if (Array.isArray(bVid?.candidates) && bVid.candidates.length > 0) {
+        modelState.t2vCandidates = dedupeCandidates(bVid.candidates, modelState.t2v);
+      }
+    }
+  } catch {
+    // 保持默认候选列表
+  }
+
+  modelState.chatCandidates = dedupeCandidates(modelState.chatCandidates, modelState.chat);
+  modelState.t2iCandidates = dedupeCandidates(modelState.t2iCandidates, modelState.t2i);
+  modelState.t2vCandidates = dedupeCandidates(modelState.t2vCandidates, modelState.t2v);
+
+  renderModelSelectors();
+  renderRecentEpisodes();
+}
+
+function populateSelect(selectId, candidates, currentRef, includeHostPicker = false) {
+  const sel = $(selectId);
+  if (!sel) return;
+  sel.innerHTML = "";
+  const activeKey = modelKey(currentRef);
+  for (const c of candidates) {
+    const opt = document.createElement("option");
+    opt.value = modelKey(c);
+    opt.textContent = formatModelOptionText(c);
+    if (opt.value === activeKey) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  if (includeHostPicker) {
+    const pickerOpt = document.createElement("option");
+    pickerOpt.value = "__host_picker__";
+    pickerOpt.textContent = "更多对话模型…";
+    sel.appendChild(pickerOpt);
+  }
+}
+
+function updateBarModelSummary() {
+  const summaryEl = $("bar-model-summary");
+  if (!summaryEl) return;
+  if (activeMode === "video") {
+    summaryEl.textContent = `视频: ${modelState.t2v.modelId} · 模型配置`;
+  } else if (activeMode === "script") {
+    summaryEl.textContent = `剧本: ${modelState.chat.modelId} · 模型配置`;
+  } else {
+    summaryEl.textContent = `生图: ${modelState.t2i.modelId} · 模型配置`;
+  }
+}
+
+function renderModelSelectors() {
+  populateSelect("start-chat-model-select", modelState.chatCandidates, modelState.chat, true);
+  populateSelect("script-chat-model-select", modelState.chatCandidates, modelState.chat, true);
+  populateSelect("dialog-chat-model-select", modelState.chatCandidates, modelState.chat, true);
+
+  populateSelect("start-t2i-model-select", modelState.t2iCandidates, modelState.t2i, false);
+  populateSelect("kf-t2i-model-select", modelState.t2iCandidates, modelState.t2i, false);
+  populateSelect("dialog-t2i-model-select", modelState.t2iCandidates, modelState.t2i, false);
+
+  populateSelect("start-t2v-model-select", modelState.t2vCandidates, modelState.t2v, false);
+  populateSelect("vid-t2v-model-select", modelState.t2vCandidates, modelState.t2v, false);
+  populateSelect("dialog-t2v-model-select", modelState.t2vCandidates, modelState.t2v, false);
+
+  updateBarModelSummary();
+}
+
+async function handleModelSelectChange(kind, rawValue) {
+  const sdk = await loadSdk();
+  const project = resolveHostProject();
+
+  if (kind === "chat" && rawValue === "__host_picker__") {
+    if (sdk?.chooseChatModel) {
+      try {
+        const picked = await sdk.chooseChatModel(modelState.chat);
+        if (picked?.provider && picked?.modelId) {
+          modelState.chat = {
+            provider: picked.provider,
+            modelId: picked.modelId,
+            label: formatModelOptionText(picked),
+          };
+          modelState.chatCandidates = dedupeCandidates(modelState.chatCandidates, modelState.chat);
+        }
+      } catch {
+        // ignore
+      }
+    } else {
+      $("models-dialog")?.showModal();
+    }
+    renderModelSelectors();
+    return;
+  }
+
+  const [provider, modelId] = String(rawValue || "").split("::");
+  if (!provider || !modelId) return;
+
+  const nextRef = { provider, modelId, label: formatModelOptionText({ provider, modelId }) };
+  if (kind === "chat") {
+    modelState.chat = nextRef;
+  } else if (kind === "t2i") {
+    modelState.t2i = nextRef;
+  } else if (kind === "t2v") {
+    modelState.t2v = nextRef;
+  }
+
+  renderModelSelectors();
+  renderRecentEpisodes();
+  updateRailContext();
+
+  // 若切换了 t2i 或 t2v，同步更新宿主的 tool-bindings
+  if (kind === "t2i" || kind === "t2v") {
+    try {
+      await fetch(`/api/projects/${encodeURIComponent(project)}/models/tool-bindings`, {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: kind, model: { provider, modelId } }),
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  // 若切换了 chat，同步到工作台 /ai/model
+  if (kind === "chat") {
+    try {
+      await apiRequest("/ai/model", "POST", {
+        provider,
+        modelId,
+        label: `${provider} / ${modelId}`,
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  const kindLabel = kind === "chat" ? "剧本模型" : kind === "t2i" ? "分镜生图模型" : "分镜视频模型";
+  showNotice(`已切换${kindLabel}为：${modelId} (${provider})`);
+}
+
+/**
+ * 为每个分镜获取或生成高清 16:9 SVG 首帧图
+ */
+function buildShotKeyframeSvgDataUrl(shot, idx) {
+  if (shot.keyframeDataUrl && shot.keyframeDataUrl.startsWith("data:image/")) {
+    return shot.keyframeDataUrl;
+  }
+  const paletteMap = {
+    "cold-rain": { bg1: "#0f172a", bg2: "#1e293b", accent: "#38bdf8", glow: "#0ea5e9" },
+    "warm-amber": { bg1: "#1c1917", bg2: "#3f2e21", accent: "#f59e0b", glow: "#fbbf24" },
+    "cinema-contrast": { bg1: "#090d16", bg2: "#1e1b4b", accent: "#22d3ee", glow: "#a855f7" },
+    "dream-soft": { bg1: "#0c1a17", bg2: "#16302b", accent: "#34d399", glow: "#10b981" },
+  };
+  const pal = paletteMap[shot.visualGrade] || paletteMap["cold-rain"];
+  const safeTitle = escapeXml(shot.title || shot.shotId);
+  const safeCam = escapeXml(`${shot.cameraShot || "中景"} · ${shot.cameraMovement || "推进"} · ${shot.durationSec || 6}s`);
+  const safeDialogue = escapeXml((shot.subtitleText || "").slice(0, 44));
+  const safePrompt = escapeXml((shot.startFrameDesc || shot.videoPrompt || "").slice(0, 62));
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+    <defs>
+      <linearGradient id="bg-${idx}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${pal.bg1}"/>
+        <stop offset="100%" stop-color="${pal.bg2}"/>
+      </linearGradient>
+      <radialGradient id="glow-${idx}" cx="50%" cy="42%" r="48%">
+        <stop offset="0%" stop-color="${pal.glow}" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="${pal.bg1}" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1280" height="720" fill="url(#bg-${idx})"/>
+    <rect width="1280" height="720" fill="url(#glow-${idx})"/>
+    <line x1="0" y1="510" x2="1280" y2="510" stroke="${pal.accent}" stroke-opacity="0.3" stroke-width="2"/>
+    <rect x="150" y="130" width="220" height="380" rx="8" fill="#111827" fill-opacity="0.55" stroke="${pal.accent}" stroke-opacity="0.24"/>
+    <rect x="430" y="95" width="260" height="415" rx="8" fill="#111827" fill-opacity="0.45" stroke="${pal.accent}" stroke-opacity="0.2"/>
+    <rect x="760" y="150" width="320" height="360" rx="8" fill="#111827" fill-opacity="0.5" stroke="${pal.accent}" stroke-opacity="0.22"/>
+    <ellipse cx="640" cy="520" rx="190" ry="28" fill="${pal.accent}" fill-opacity="0.2"/>
+    <circle cx="640" cy="310" r="44" fill="#1e293b" stroke="${pal.accent}" stroke-width="3"/>
+    <path d="M582 490 L604 366 L676 366 L698 490 Z" fill="#1e293b" stroke="${pal.accent}" stroke-width="3"/>
+    <rect x="36" y="28" width="1208" height="54" rx="10" fill="#090d16" fill-opacity="0.76"/>
+    <rect x="52" y="42" width="8" height="26" rx="4" fill="${pal.accent}"/>
+    <text x="74" y="61" fill="#ffffff" font-family="system-ui, sans-serif" font-size="22" font-weight="700">${escapeXml(shot.shotId)} · ${safeTitle}</text>
+    <text x="1220" y="60" text-anchor="end" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="18">${safeCam}</text>
+    <text x="640" y="575" text-anchor="middle" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="18">${safePrompt}</text>
+    <rect x="140" y="615" width="1000" height="58" rx="12" fill="#000000" fill-opacity="0.68"/>
+    <text x="640" y="651" text-anchor="middle" fill="#fef08a" font-family="system-ui, sans-serif" font-size="23" font-weight="600">${safeDialogue || "（环境音与镜头运动）"}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function escapeXml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function getSelectedShot() {
-  if (!appState || !Array.isArray(appState.shots) || !appState.shots.length) {
-    return null;
-  }
+  if (!projectState?.shots?.length) return null;
   return (
-    appState.shots.find((s) => s.shotId === selectedShotId) ||
-    appState.shots[0] ||
-    null
+    projectState.shots.find((s) => s.shotId === selectedShotId) ||
+    projectState.shots[0]
   );
 }
 
-// Switch Topbar View ("studio" | "script" | "bible" | "slate")
-function setStudioView(view) {
-  activeView = view;
-  studioEl.dataset.view = view;
-  for (const btn of viewTabsEl.querySelectorAll("button[data-view]")) {
-    btn.classList.toggle("active", btn.dataset.view === view);
+/**
+ * 渲染首页「最近编辑」剧集列表
+ */
+function renderRecentEpisodes() {
+  const list = $("recent-episodes");
+  if (!list) return;
+  list.innerHTML = "";
+
+  const items = [];
+  if (projectState) {
+    const totalDur = (projectState.shots || []).reduce((acc, s) => acc + (Number(s.durationSec) || 5), 0);
+    items.push({
+      id: "current",
+      presetKey: "current",
+      title: `《${String(projectState.title || "未命名短剧").replace(/^《|》$/g, "")}》· ${projectState.subtitle || projectState.episodeId || "EP001"}`,
+      subtitle: "当前正在编辑的短剧项目",
+      shotsMeta: `${projectState.shots?.length || 0} 镜 · ${totalDur}s`,
+      styleMeta: `${projectState.genre || "电影短剧"} · 已锁 ${projectState.characters?.length || 0} 角色`,
+      isCurrent: true,
+    });
   }
-  if (view === "script") {
-    setLeftTab("script");
-  } else if (view === "bible") {
-    setLeftTab("chars");
-  } else if (view === "slate") {
-    setBoardMode("table");
+
+  for (const preset of PRESET_CATALOG) {
+    items.push({
+      id: preset.key,
+      presetKey: preset.key,
+      title: preset.title,
+      subtitle: "官方预设剧集模板",
+      shotsMeta: `${preset.shotsCount} 镜 · ${preset.durationSec}s`,
+      styleMeta: `${preset.genre} · 角色与场景已锁`,
+      isCurrent: false,
+    });
+  }
+
+  for (const item of items) {
+    const li = document.createElement("li");
+    li.className = "file-row";
+
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "file-open-btn";
+    openBtn.innerHTML = `
+      <span class="film-icon">16:9</span>
+      <span class="file-desc">
+        <strong>${escapeXml(item.title)}</strong>
+        <small>${escapeXml(item.subtitle)}</small>
+      </span>
+    `;
+    openBtn.onclick = () => {
+      if (item.isCurrent) {
+        setView("editor");
+      } else {
+        void loadPresetProject(item.presetKey, true);
+      }
+    };
+
+    const shotsCell = document.createElement("span");
+    shotsCell.className = "file-meta-cell";
+    shotsCell.textContent = item.shotsMeta;
+
+    const styleCell = document.createElement("span");
+    styleCell.className = "file-meta-cell";
+    styleCell.textContent = item.styleMeta;
+
+    const actions = document.createElement("div");
+    actions.className = "file-row-actions";
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.textContent = item.isCurrent ? "继续编辑" : "载入剧集";
+    editBtn.onclick = openBtn.onclick;
+    actions.appendChild(editBtn);
+
+    if (item.isCurrent) {
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "wb-primary";
+      playBtn.textContent = "放映成片";
+      playBtn.onclick = () => {
+        setView("editor");
+        openPlayerDialog();
+      };
+      actions.appendChild(playBtn);
+    }
+
+    li.append(openBtn, shotsCell, styleCell, actions);
+    list.appendChild(li);
   }
 }
 
-// Switch Left Column Subtab ("script" | "chars" | "locs")
-function setLeftTab(tabName) {
-  activeLeftTab = tabName;
-  for (const btn of leftTabsEl.querySelectorAll("button[data-left]")) {
-    btn.classList.toggle("active", btn.dataset.left === tabName);
+/**
+ * 渲染编辑器全部视图（顶部标题、左侧 16:9 缩略图栏、中央焦点画布、右侧 AI 精修栏）
+ */
+function renderStudio() {
+  if (!projectState) return;
+  const shots = projectState.shots || [];
+  if (!shots.some((s) => s.shotId === selectedShotId) && shots.length > 0) {
+    selectedShotId = shots[0].shotId;
   }
-  briefForm.hidden = tabName !== "script";
-  leftCharsPane.hidden = tabName !== "chars";
-  leftLocsPane.hidden = tabName !== "locs";
+
+  const totalDur = shots.reduce((acc, s) => acc + (Number(s.durationSec) || 5), 0);
+  const cleanTitle = String(projectState.title || "未命名短剧").replace(/^《|》$/g, "");
+  $("project-title").textContent = `《${cleanTitle}》`;
+  $("project-sync-meta").textContent = `${shots.length} 镜 · ${totalDur}s`;
+  $("shot-rail-count").textContent = `共 ${shots.length} 镜 (${totalDur}s)`;
+
+  // 1. 左侧 16:9 分镜缩略图列表
+  const thumbsList = $("shot-thumbs-list");
+  thumbsList.innerHTML = "";
+  shots.forEach((shot, idx) => {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `shot-thumb-btn${shot.shotId === selectedShotId ? " active" : ""}`;
+    const thumbSrc = buildShotKeyframeSvgDataUrl(shot, idx);
+    btn.innerHTML = `
+      <div class="shot-thumb-visual">
+        <img src="${thumbSrc}" alt="${escapeXml(shot.title)}" loading="lazy" />
+        <span class="shot-thumb-num">${idx + 1}</span>
+      </div>
+      <div class="shot-thumb-caption">
+        <strong>${escapeXml(shot.title)}</strong>
+        <small>v${shot.version || 1} · ${shot.durationSec || 5}s</small>
+      </div>
+    `;
+    btn.onclick = () => {
+      selectedShotId = shot.shotId;
+      if (activeMode === "script") {
+        setMode("keyframe");
+      }
+      renderStudio();
+    };
+    li.appendChild(btn);
+    thumbsList.appendChild(li);
+  });
+
+  // 2. 中央画布：当前选中镜头
+  const currentShot = getSelectedShot();
+  const currentIndex = shots.findIndex((s) => s.shotId === currentShot?.shotId);
+
+  if (currentShot) {
+    const badgeText = `第 ${currentIndex + 1} / ${shots.length} 镜`;
+    const kfSrc = buildShotKeyframeSvgDataUrl(currentShot, currentIndex);
+    const subtitle = currentShot.subtitleText || "";
+
+    // 工作面 A：16:9 分镜生图
+    $("kf-shot-badge").textContent = badgeText;
+    $("kf-shot-title").textContent = currentShot.title;
+    $("kf-shot-meta").textContent = `${currentShot.cameraShot || "中景"} · ${currentShot.cameraAngle || "平视"} · ${currentShot.durationSec || 5}s`;
+    $("kf-preview-img").src = kfSrc;
+    $("kf-dialogue-preview").textContent = subtitle
+      ? `台词 / 旁白：「${subtitle}」`
+      : `画面描述：${currentShot.startFrameDesc || "电影分镜构图"}`;
+    $("kf-prev-btn").disabled = currentIndex <= 0;
+    $("kf-next-btn").disabled = currentIndex >= shots.length - 1;
+
+    const camSel = $("kf-camera-type-select");
+    if (camSel && currentShot.cameraShot) {
+      const matchOpt = Array.from(camSel.options).find(
+        (o) => o.value === currentShot.cameraShot || currentShot.cameraShot.includes(o.value.split(" ")[0])
+      );
+      if (matchOpt) camSel.value = matchOpt.value;
+    }
+
+    // 工作面 B：16:9 动态视频（使用后端真实路由 ../api/videos/:shotId）
+    $("vid-shot-badge").textContent = badgeText;
+    $("vid-shot-title").textContent = currentShot.title;
+    const hashShort = (currentShot.videoSha256 || "").slice(0, 8) || "locked";
+    $("vid-shot-meta").textContent = `v${currentShot.version || 1} · ${currentShot.durationSec || 5}s · SHA-256 #${hashShort}`;
+    $("vid-dialogue-preview").textContent = subtitle
+      ? `内嵌字幕：「${subtitle}」`
+      : `运镜与音效：${currentShot.cameraMovement || "自然推进"} · ${currentShot.audioCue || "环境音轨"}`;
+    $("vid-prev-btn").disabled = currentIndex <= 0;
+    $("vid-next-btn").disabled = currentIndex >= shots.length - 1;
+
+    const videoUrl = `../api/videos/${encodeURIComponent(currentShot.shotId)}?v=${currentShot.version || 1}&h=${hashShort}`;
+    const vidPlayer = $("vid-preview-player");
+    if (vidPlayer) {
+      vidPlayer.poster = kfSrc;
+      if (vidPlayer.dataset.loadedSrc !== videoUrl) {
+        vidPlayer.dataset.loadedSrc = videoUrl;
+        vidPlayer.src = videoUrl;
+      }
+    }
+    const dlLink = $("vid-download-link");
+    if (dlLink) {
+      dlLink.href = `../api/videos/${encodeURIComponent(currentShot.shotId)}?download=1&v=${currentShot.version || 1}`;
+      dlLink.download = `${currentShot.shotId}-v${currentShot.version || 1}.mp4`;
+    }
+    if (currentShot.motionEffect && $("vid-motion-select")) {
+      $("vid-motion-select").value = currentShot.motionEffect;
+    }
+    if (currentShot.visualGrade && $("vid-palette-select")) {
+      $("vid-palette-select").value = currentShot.visualGrade;
+    }
+
+    // 右侧精修面板
+    $("rail-dialogue-input").value = subtitle;
+    $("rail-prompt-input").value = currentShot.videoPrompt || currentShot.startFrameDesc || "";
+    $("rail-isolation-note").textContent = `其余 ${Math.max(0, shots.length - 1)} 镜 SHA-256 锁定不变`;
+  }
+
+  // 工作面 C：剧本正文与角色设定锁（对应 DramaProjectState.scriptText）
+  const scriptArea = $("script-editor-textarea");
+  if (scriptArea && document.activeElement !== scriptArea) {
+    scriptArea.value = projectState.scriptText || "";
+  }
+  renderLocksSection();
+  updateBarModelSummary();
+  updateRailContext();
+  renderTalkHistory();
+  renderRecentEpisodes();
 }
 
-// Switch Center Board Mode ("grid" | "table")
-function setBoardMode(mode) {
-  activeBoardMode = mode;
-  for (const btn of boardModesEl.querySelectorAll("button[data-board]")) {
-    btn.classList.toggle("active", btn.dataset.board === mode);
+function renderLocksSection() {
+  if (!projectState) return;
+  const chars = projectState.characters || [];
+  const locs = projectState.locations || [];
+
+  $("char-lock-summary").textContent = `已锁定 ${chars.length} 位核心角色跨镜头外观`;
+  $("loc-lock-summary").textContent = `已锁定 ${locs.length} 处场景主光色温与环境`;
+
+  const charBox = $("character-locks-list");
+  charBox.innerHTML = "";
+  for (const ch of chars) {
+    const roleLabel = ch.roleType === "protagonist" ? "主角" : ch.roleType === "supporting" ? "对手戏" : "角色";
+    const metaLabel = ch.speciesOrAge ? `${roleLabel} · ${ch.speciesOrAge}` : roleLabel;
+    const div = document.createElement("div");
+    div.className = "lock-card";
+    div.innerHTML = `
+      <div class="lock-card-top">
+        <strong>${escapeXml(ch.name)} (${escapeXml(metaLabel)})</strong>
+        <span class="muted-note">跨镜头锁定</span>
+      </div>
+      <input type="text" value="${escapeXml(ch.identityAnchors || ch.summary || "")}" title="角色外貌与服装一致性锚点（修改后失焦自动同步）" />
+    `;
+    const anchorInput = div.querySelector("input[type='text']");
+    anchorInput.onchange = async () => {
+      const updated = {
+        ...ch,
+        identityAnchors: anchorInput.value.trim() || ch.identityAnchors,
+      };
+      try {
+        const res = await apiRequest("/consistency", "PUT", { character: updated });
+        if (res?.state) {
+          projectState = res.state;
+          renderStudio();
+          showNotice(`已更新角色「${ch.name}」造型锁并同步至全剧 ${projectState.shots.length} 个分镜`);
+        }
+      } catch (err) {
+        showNotice(`更新角色锁失败：${err.message}`);
+      }
+    };
+    charBox.appendChild(div);
   }
-  if (!projectLoaded) {
-    boardEmptyEl.hidden = false;
-    shotsGridEl.hidden = true;
-    shotsTableWrapEl.hidden = true;
+
+  const locBox = $("location-locks-list");
+  locBox.innerHTML = "";
+  for (const loc of locs) {
+    const metaLabel = [loc.timeOfDay, loc.weather].filter(Boolean).join(" · ") || loc.lightingMood || "主场景";
+    const div = document.createElement("div");
+    div.className = "lock-card";
+    div.innerHTML = `
+      <div class="lock-card-top">
+        <strong>${escapeXml(loc.name)} (${escapeXml(metaLabel)})</strong>
+        <span class="muted-note">光影已锁定</span>
+      </div>
+      <input type="text" value="${escapeXml(loc.visualAnchors || loc.lightingMood || loc.summary || "")}" title="场景光影与空间一致性锚点（修改后失焦自动同步）" />
+    `;
+    const anchorInput = div.querySelector("input[type='text']");
+    anchorInput.onchange = async () => {
+      const updated = {
+        ...loc,
+        visualAnchors: anchorInput.value.trim() || loc.visualAnchors,
+      };
+      try {
+        const res = await apiRequest("/consistency", "PUT", { location: updated });
+        if (res?.state) {
+          projectState = res.state;
+          renderStudio();
+          showNotice(`已更新场景「${loc.name}」光影锁并同步至全剧分镜`);
+        }
+      } catch (err) {
+        showNotice(`更新场景锁失败：${err.message}`);
+      }
+    };
+    locBox.appendChild(div);
+  }
+}
+
+function updateRailContext() {
+  const ctxEl = $("ask-context");
+  if (!ctxEl || !projectState) return;
+  const shot = getSelectedShot();
+  const target = $("ask-target-select")?.value || activeMode;
+  if (target === "script") {
+    ctxEl.textContent = `当前修改：全剧剧本（模型：${modelState.chat.modelId}）`;
+  } else if (target === "video") {
+    ctxEl.textContent = `当前修改：${shot?.shotId || "SHOT-001"} 视频（模型：${modelState.t2v.modelId}）`;
+  } else {
+    ctxEl.textContent = `当前修改：${shot?.shotId || "SHOT-001"} 画面（模型：${modelState.t2i.modelId}）`;
+  }
+}
+
+function renderTalkHistory() {
+  const list = $("talk");
+  if (!list) return;
+  list.innerHTML = "";
+  if (talkHistory.length === 0) {
+    const hint = document.createElement("li");
+    hint.className = "hint";
+    hint.textContent = "可直接用自然语言告诉 AI 如何修改当前分镜画面、单镜视频或全剧剧本；重绘单镜时其余镜头保持 100% 锁定。";
+    list.appendChild(hint);
     return;
   }
-  boardEmptyEl.hidden = true;
-  shotsGridEl.hidden = mode !== "grid";
-  shotsTableWrapEl.hidden = mode !== "table";
+  for (const item of talkHistory) {
+    const li = document.createElement("li");
+    li.className = item.role === "user" ? "me" : "ai";
+    li.textContent = item.text;
+    list.appendChild(li);
+  }
+  list.scrollTop = list.scrollHeight;
 }
 
-function renderJobsSelect() {
-  jobsSelect.innerHTML = "";
-  const newOpt = document.createElement("option");
-  newOpt.value = "__new__";
-  newOpt.textContent = t.newWork;
-  jobsSelect.appendChild(newOpt);
+/**
+ * 载入预设剧集（调用后端 POST /preset/load）
+ */
+async function loadPresetProject(presetId, enterEditor = true) {
+  if (isBusy) return;
+  isBusy = true;
+  try {
+    const res = await apiRequest("/preset/load", "POST", { presetId });
+    if (res?.state) {
+      projectState = res.state;
+      selectedShotId = projectState.shots?.[0]?.shotId || "SHOT-001";
+      renderStudio();
+      if (enterEditor) {
+        setView("editor");
+        setMode("keyframe");
+      }
+      showNotice(`已载入示例剧集《${projectState.title}》（共 ${projectState.shots?.length || 0} 镜）`);
+    }
+  } catch (err) {
+    showNotice(`载入失败：${err.message}`);
+  } finally {
+    isBusy = false;
+  }
+}
 
-  if (appState) {
-    const epOpt = document.createElement("option");
-    epOpt.value = appState.projectId || "EP01";
-    const shotLen = (appState.shots || []).length;
-    const totalSec = (appState.shots || []).reduce(
-      (acc, s) => acc + (s.durationSec || 0),
-      0,
-    );
-    epOpt.textContent = `${appState.title} · ${appState.subtitle || "第一集"} (${shotLen}镜 · ${totalSec}s)`;
-    jobsSelect.appendChild(epOpt);
+/**
+ * 首页「使用 AI 创建」生成全新短剧剧本、角色设定与分镜
+ */
+async function handleCreateFromIdea(event) {
+  event?.preventDefault();
+  if (isBusy) return;
+  const promptEl = $("start-prompt");
+  const idea =
+    (promptEl?.value || "").trim() ||
+    "深夜末班地铁上，程序员收到一条来自10分钟后的自己的求救视频，警告他千万不要在下一站下车";
+  const genre = $("start-genre-select")?.value || "高能悬疑 / 反转短剧";
+  const shotCount = Number($("start-count-select")?.value || 6);
 
-    const resetOpt = document.createElement("option");
-    resetOpt.value = "__preset__";
-    resetOpt.textContent = t.presetReset;
-    jobsSelect.appendChild(resetOpt);
+  isBusy = true;
+  const btn = $("start-create-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "正在生成短剧…";
   }
 
-  jobsSelect.value = projectLoaded ? appState?.projectId || "EP01" : "__new__";
+  try {
+    const res = await apiRequest("/script/from-idea", "POST", {
+      idea,
+      genre,
+      visualStyle: "电影级高对比光影 (Cinematic)",
+      shotCount,
+    });
+    if (res?.state) {
+      projectState = res.state;
+      selectedShotId = projectState.shots?.[0]?.shotId || "SHOT-001";
+      talkHistory.push({
+        role: "ai",
+        text: `已使用 ${modelState.chat.modelId} 为你创作《${projectState.title}》，拆解为 ${projectState.shots.length} 个分镜，并使用 ${modelState.t2i.modelId} 生成首帧画面。`,
+      });
+      renderStudio();
+      setView("editor");
+      setMode("keyframe");
+      showNotice(`AI 已完成《${projectState.title}》剧本与 ${projectState.shots.length} 个分镜创建！`);
+    }
+  } catch (err) {
+    showNotice(`生成失败：${err.message}`);
+  } finally {
+    isBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "让 AI 生成";
+    }
+  }
 }
 
-// Render Left Character & Location Bible Editors
-function renderBiblePanels() {
-  const chars = appState?.characters || [];
-  const locs = appState?.locations || [];
+/**
+ * 重绘当前分镜首帧画面（调用后端 POST /shots/:shotId/generate-image）
+ */
+async function handleRegenerateKeyframe(customInstruction = "") {
+  const shot = getSelectedShot();
+  if (!shot || isBusy) return;
+  isBusy = true;
+  const btn = $("kf-regen-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "生图中…";
+  }
+  try {
+    const cameraShot = $("kf-camera-type-select")?.value || shot.cameraShot;
+    const instruction = customInstruction || `调整为${cameraShot}，强化电影光影层次与主体细节`;
+    const res = await apiRequest(`/shots/${encodeURIComponent(shot.shotId)}/generate-image`, "POST", {
+      instruction,
+      cameraShot,
+      videoPrompt: $("rail-prompt-input")?.value || shot.videoPrompt,
+    });
+    if (res?.state) {
+      projectState = res.state;
+      renderStudio();
+      showNotice(`已使用 ${modelState.t2i.modelId} 重绘 ${shot.shotId} 首帧画面`);
+    }
+  } catch (err) {
+    showNotice(`生图失败：${err.message}`);
+  } finally {
+    isBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "重绘本镜画面";
+    }
+  }
+}
 
-  tabBtnChars.textContent = `角色设定 (${projectLoaded ? chars.length : 0})`;
-  tabBtnLocs.textContent = `场景光影 (${projectLoaded ? locs.length : 0})`;
+/**
+ * 重新渲染当前单镜动态视频（调用后端 POST /shots/:shotId/rerender，其余镜头 SHA-256 锁定不变）
+ */
+async function handleRerenderShotVideo(customInstruction = "") {
+  const shot = getSelectedShot();
+  if (!shot || isBusy) return;
+  isBusy = true;
+  const btn = $("vid-rerender-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "渲染视频中…";
+  }
+  try {
+    const motionEffect = $("vid-motion-select")?.value || shot.motionEffect || "slow-push-in";
+    const visualGrade = $("vid-palette-select")?.value || shot.visualGrade || "cold-rain";
+    const subtitleText = $("rail-dialogue-input")?.value ?? shot.subtitleText;
+    const basePrompt = $("rail-prompt-input")?.value || shot.videoPrompt;
+    const videoPrompt = customInstruction ? `${basePrompt} (${customInstruction})` : basePrompt;
 
-  const roleMap = {
-    protagonist: "主角",
-    supporting: "配角",
-    cameo: "客串",
+    const res = await apiRequest(`/shots/${encodeURIComponent(shot.shotId)}/rerender`, "POST", {
+      videoPrompt,
+      subtitleText,
+      motionEffect,
+      visualGrade,
+    });
+    if (res?.state) {
+      projectState = res.state;
+      renderStudio();
+      const updated = getSelectedShot();
+      showNotice(
+        `已使用 ${modelState.t2v.modelId} 渲染 ${shot.shotId} (v${updated?.version || 2})，其余 ${projectState.shots.length - 1} 个镜头 100% 锁定未受影响`
+      );
+    }
+  } catch (err) {
+    showNotice(`渲染视频失败：${err.message}`);
+  } finally {
+    isBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "重新渲染本镜视频";
+    }
+  }
+}
+
+/**
+ * 打开全集母带放映弹窗（对应后端 GET /episode/download 与 POST /episode/export）
+ */
+function openPlayerDialog() {
+  const dialog = $("player-dialog");
+  if (!dialog || !projectState) return;
+  const shots = projectState.shots || [];
+  const totalDur = shots.reduce((acc, s) => acc + (Number(s.durationSec) || 5), 0);
+  const cleanTitle = String(projectState.title || "未命名短剧").replace(/^《|》$/g, "");
+  $("player-dialog-title").textContent = `《${cleanTitle}》· 全集母带预览`;
+  $("player-dialog-meta").textContent = `${shots.length} 镜已就绪 · 总时长 ${totalDur}s`;
+  const masterPlayer = $("master-video-player");
+  if (masterPlayer) {
+    if (shots[0]) {
+      masterPlayer.poster = buildShotKeyframeSvgDataUrl(shots[0], 0);
+    }
+    masterPlayer.onended = null;
+    masterPlayer.src = `../api/episode/download?t=${Date.now()}`;
+  }
+  dialog.showModal();
+}
+
+/**
+ * 绑定全部事件
+ */
+function bindEvents() {
+  // 首页与编辑器视图切换
+  $("start-enter-editor-btn")?.addEventListener("click", () => setView("editor"));
+  $("back-home-btn")?.addEventListener("click", () => setView("start"));
+  $("start-sample-btn")?.addEventListener("click", () => void loadPresetProject("cardboard-house", true));
+
+  // 首页模板卡片点击
+  for (const btn of document.querySelectorAll("#start-templates button[data-preset]")) {
+    btn.addEventListener("click", () => {
+      const preset = btn.dataset.preset;
+      if (preset === "cyber_subway") {
+        $("start-prompt").value =
+          "深夜末班地铁上，程序员收到一条来自10分钟后的自己的求救视频，视频里警告他千万不要在下一站下车";
+        $("start-prompt").focus();
+      } else {
+        void loadPresetProject(preset, true);
+      }
+    });
+  }
+
+  // 首页 AI 创建提交
+  $("start-ask")?.addEventListener("submit", (e) => void handleCreateFromIdea(e));
+
+  // 三大模型下拉选择器联动
+  for (const id of ["start-chat-model-select", "script-chat-model-select", "dialog-chat-model-select"]) {
+    $(id)?.addEventListener("change", (e) => void handleModelSelectChange("chat", e.target.value));
+  }
+  for (const id of ["start-t2i-model-select", "kf-t2i-model-select", "dialog-t2i-model-select"]) {
+    $(id)?.addEventListener("change", (e) => void handleModelSelectChange("t2i", e.target.value));
+  }
+  for (const id of ["start-t2v-model-select", "vid-t2v-model-select", "dialog-t2v-model-select"]) {
+    $(id)?.addEventListener("change", (e) => void handleModelSelectChange("t2v", e.target.value));
+  }
+
+  // 模型配置弹窗
+  const openModelsModal = () => $("models-dialog")?.showModal();
+  $("start-model-settings-btn")?.addEventListener("click", openModelsModal);
+  $("open-model-dialog-btn")?.addEventListener("click", openModelsModal);
+
+  $("dialog-pick-host-chat-btn")?.addEventListener("click", async () => {
+    const sdk = await loadSdk();
+    if (sdk?.chooseChatModel) {
+      try {
+        const picked = await sdk.chooseChatModel(modelState.chat);
+        if (picked?.provider && picked?.modelId) {
+          await handleModelSelectChange("chat", `${picked.provider}::${picked.modelId}`);
+        }
+      } catch {
+        // ignore
+      }
+    } else {
+      showNotice("已在下拉列表中展示当前项目全部可用模型");
+    }
+  });
+
+  $("dialog-open-host-settings-btn")?.addEventListener("click", async () => {
+    const sdk = await loadSdk();
+    if (sdk?.openModelSettings) {
+      try {
+        await sdk.openModelSettings();
+        await syncHostModels();
+        return;
+      } catch {
+        // ignore
+      }
+    }
+    showNotice("你可直接在本窗口的下拉菜单中切换剧本、生图与视频模型");
+  });
+
+  // 顶部三模式切换
+  for (const m of ["keyframe", "video", "script"]) {
+    $(`tab-mode-${m}`)?.addEventListener("click", () => setMode(m));
+  }
+  $("rail-script-btn")?.addEventListener("click", () => setMode("script"));
+
+  // 文件菜单
+  const fileBtn = $("file-menu-btn");
+  const fileMenu = $("file-menu");
+  if (fileBtn && fileMenu) {
+    fileBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = !fileMenu.hidden;
+      fileMenu.hidden = open;
+      fileBtn.setAttribute("aria-expanded", String(!open));
+    });
+    document.addEventListener("click", () => {
+      fileMenu.hidden = true;
+      fileBtn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  $("menu-new-idea")?.addEventListener("click", () => setView("start"));
+  $("menu-load-cardboard")?.addEventListener("click", () => void loadPresetProject("cardboard-house", true));
+  $("menu-load-rooftop")?.addEventListener("click", () => void loadPresetProject("rainy-rooftop", true));
+  $("menu-load-temple")?.addEventListener("click", () => void loadPresetProject("mountain-temple", true));
+  $("menu-export-json")?.addEventListener("click", () => {
+    if (!projectState) return;
+    const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${projectState.projectId || "short-drama"}-project.json`;
+    a.click();
+  });
+
+  // 切镜按钮
+  const stepShot = (delta) => {
+    if (!projectState?.shots?.length) return;
+    const idx = projectState.shots.findIndex((s) => s.shotId === selectedShotId);
+    const next = projectState.shots[idx + delta];
+    if (next) {
+      selectedShotId = next.shotId;
+      renderStudio();
+    }
   };
+  $("kf-prev-btn")?.addEventListener("click", () => stepShot(-1));
+  $("kf-next-btn")?.addEventListener("click", () => stepShot(1));
+  $("vid-prev-btn")?.addEventListener("click", () => stepShot(-1));
+  $("vid-next-btn")?.addEventListener("click", () => stepShot(1));
 
-  if (!projectLoaded || !chars.length) {
-    charsEmptyEl.hidden = false;
-    charsEditorEl.hidden = true;
-  } else {
-    charsEmptyEl.hidden = true;
-    charsEditorEl.hidden = false;
-    if (!chars.some((c) => c.characterId === selectedCharId)) {
-      selectedCharId = chars[0].characterId;
-    }
-    charSelectEl.innerHTML = chars
-      .map(
-        (c) =>
-          `<option value="${escapeHtml(c.characterId)}" ${
-            c.characterId === selectedCharId ? "selected" : ""
-          }>${escapeHtml(c.name)} (${escapeHtml(roleMap[c.roleType] || c.role || "主角")})</option>`,
-      )
-      .join("");
-    const activeChar =
-      chars.find((c) => c.characterId === selectedCharId) || chars[0];
-    charNameInput.value = activeChar.name || "";
-    charSpeciesInput.value =
-      activeChar.speciesOrAge || activeChar.ageOrSpecies || "";
-    charAnchorsInput.value =
-      activeChar.identityAnchors || activeChar.appearanceAnchors || "";
-    charCostumeInput.value =
-      activeChar.looks?.[0]?.costumeAnchors ||
-      activeChar.costumeAnchors ||
-      activeChar.summary ||
-      "";
-    charNegativeInput.value =
-      activeChar.negativePrompt || activeChar.negativeAnchors || "";
-  }
+  // 中央生图与视频主操作按钮
+  $("kf-regen-btn")?.addEventListener("click", () => void handleRegenerateKeyframe());
+  $("kf-to-video-btn")?.addEventListener("click", () => setMode("video"));
+  $("vid-rerender-btn")?.addEventListener("click", () => void handleRerenderShotVideo());
 
-  if (!projectLoaded || !locs.length) {
-    locsEmptyEl.hidden = false;
-    locsEditorEl.hidden = true;
-  } else {
-    locsEmptyEl.hidden = true;
-    locsEditorEl.hidden = false;
-    if (!locs.some((l) => l.locationId === selectedLocId)) {
-      selectedLocId = locs[0].locationId;
-    }
-    locSelectEl.innerHTML = locs
-      .map(
-        (l) =>
-          `<option value="${escapeHtml(l.locationId)}" ${
-            l.locationId === selectedLocId ? "selected" : ""
-          }>${escapeHtml(l.name)}</option>`,
-      )
-      .join("");
-    const activeLoc =
-      locs.find((l) => l.locationId === selectedLocId) || locs[0];
-    locNameInput.value = activeLoc.name || "";
-    locWeatherInput.value =
-      activeLoc.timeAndWeather ||
-      [activeLoc.timeOfDay, activeLoc.weather].filter(Boolean).join(" · ") ||
-      "";
-    locAnchorsInput.value = activeLoc.visualAnchors || "";
-    locLightingInput.value = activeLoc.lightingMood || "";
-  }
-}
-
-// Render Locked Consistency Bar at Top of Center Column
-function renderLockBar() {
-  if (!projectLoaded || !appState) {
-    lockBarEl.hidden = true;
-    return;
-  }
-  const chars = appState.characters || [];
-  const locs = appState.locations || [];
-  if (!chars.length && !locs.length) {
-    lockBarEl.hidden = true;
-    return;
-  }
-  lockBarEl.hidden = false;
-  lockChipsEl.innerHTML = "";
-
-  for (const c of chars) {
-    const chip = document.createElement("span");
-    chip.className = "lock-chip";
-    chip.title = `点击编辑角色锚点：${c.appearanceAnchors}`;
-    chip.innerHTML = `<strong>角色锁</strong> ${escapeHtml(c.name)}`;
-    chip.addEventListener("click", () => {
-      selectedCharId = c.characterId;
-      renderBiblePanels();
-      setLeftTab("chars");
-    });
-    lockChipsEl.appendChild(chip);
-  }
-
-  for (const l of locs) {
-    const chip = document.createElement("span");
-    chip.className = "lock-chip";
-    chip.title = `点击编辑场景光影：${l.lightingMood}`;
-    chip.innerHTML = `<strong>场景锁</strong> ${escapeHtml(l.name)}`;
-    chip.addEventListener("click", () => {
-      selectedLocId = l.locationId;
-      renderBiblePanels();
-      setLeftTab("locs");
-    });
-    lockChipsEl.appendChild(chip);
-  }
-}
-
-// Render Center Storyboard (both Gallery Grid and Production Slate Table)
-function renderCenterStoryboard() {
-  renderLockBar();
-
-  if (!projectLoaded || !appState || !(appState.shots || []).length) {
-    shotsSummaryEl.textContent = "新建创作 · 待拆解分镜";
-    boardEmptyEl.hidden = false;
-    shotsGridEl.hidden = true;
-    shotsTableWrapEl.hidden = true;
-    return;
-  }
-
-  const shots = appState.shots;
-  const totalSec = shots.reduce((acc, s) => acc + (s.durationSec || 0), 0);
-  shotsSummaryEl.textContent = `${appState.title} · 共 ${shots.length} 镜 / ${totalSec}s · 已锁定 ${appState.characters?.length || 0} 角色 ${appState.locations?.length || 0} 场景`;
-
-  setBoardMode(activeBoardMode);
-
-  // 1. Render Gallery Cards (#shots-grid)
-  shotsGridEl.innerHTML = "";
-  shots.forEach((shot, idx) => {
-    const card = document.createElement("article");
-    card.className = `shot-card${shot.shotId === selectedShotId ? " active" : ""}`;
-    const videoSrc = `${API_BASE}/videos/${encodeURIComponent(shot.shotId)}?v=${encodeURIComponent(
-      `${shot.version}-${shot.videoSha256?.slice(0, 8) || "0"}`,
-    )}`;
-    const gradeLabel = GRADE_LABELS[shot.visualGrade] || "原片色调";
-    const moveLabel = MOVE_LABELS[shot.cameraMovement] || shot.cameraMovement;
-
-    card.innerHTML = `
-      <div class="shot-thumb">
-        <video
-          src="${videoSrc}"
-          muted
-          playsinline
-          preload="metadata"
-        ></video>
-        <div class="shot-badge-row">
-          <span class="shot-code">S${String(shot.order).padStart(2, "0")} · ${escapeHtml(shot.shotId)}</span>
-          <span class="shot-ver${shot.version > 1 ? " rerendered" : ""}">${shot.durationSec}s · v${shot.version}</span>
-        </div>
-        <span class="shot-cam-tag">${escapeHtml(shot.cameraShot)} · ${escapeHtml(shot.cameraAngle)} · ${escapeHtml(moveLabel)}</span>
-      </div>
-      <div class="shot-card-title">${escapeHtml(shot.title)}</div>
-      <div class="shot-kf-row">
-        <div class="shot-kf-box" title="${escapeHtml(shot.startFrameDesc || "")}"><b>首帧</b>${escapeHtml(shot.startFrameDesc || "—")}</div>
-        <div class="shot-kf-box" title="${escapeHtml(shot.endFrameDesc || "")}"><b>尾帧</b>${escapeHtml(shot.endFrameDesc || "—")}</div>
-      </div>
-      <div class="shot-sub-line">「${escapeHtml(shot.subtitleText || "")}」</div>
-      <div class="shot-card-foot">
-        <span class="shot-anchor-tags">${escapeHtml(gradeLabel)} · #${escapeHtml((shot.videoSha256 || "").slice(0, 6))}</span>
-        <div style="display:flex;gap:4px">
-          <button type="button" class="btn-xs btn-card-compiled" data-shot="${escapeHtml(shot.shotId)}">Prompt</button>
-          <button type="button" class="btn-xs btn-card-rerender" data-shot="${escapeHtml(shot.shotId)}">重绘</button>
-        </div>
-      </div>
-    `;
-
-    const thumbVideo = card.querySelector("video");
-    if (thumbVideo) {
-      thumbVideo.addEventListener("loadeddata", () => {
-        if (thumbVideo.currentTime === 0) {
-          try {
-            thumbVideo.currentTime = 0.25;
-          } catch {}
-        }
-      });
-      card.addEventListener("mouseenter", () => {
-        thumbVideo.play().catch(() => {});
-      });
-      card.addEventListener("mouseleave", () => {
-        thumbVideo.pause();
-      });
-    }
-
-    card.addEventListener("click", (ev) => {
-      const target = ev.target;
-      if (target instanceof HTMLElement) {
-        if (target.classList.contains("btn-card-compiled")) {
-          ev.stopPropagation();
-          selectShot(shot.shotId, idx, false);
-          openCompiledModal();
-          return;
-        }
-        if (target.classList.contains("btn-card-rerender")) {
-          ev.stopPropagation();
-          selectShot(shot.shotId, idx, false);
-          rerenderSelectedShot();
-          return;
-        }
-      }
-      selectShot(shot.shotId, idx, true);
-    });
-
-    shotsGridEl.appendChild(card);
-  });
-
-  // 2. Render Production Slate Table (#shots-tbody)
-  shotsTbodyEl.innerHTML = "";
-  shots.forEach((shot, idx) => {
-    const tr = document.createElement("tr");
-    if (shot.shotId === selectedShotId) tr.classList.add("active");
-    const videoSrc = `${API_BASE}/videos/${encodeURIComponent(shot.shotId)}?v=${encodeURIComponent(
-      `${shot.version}-${shot.videoSha256?.slice(0, 8) || "0"}`,
-    )}`;
-    const moveLabel = MOVE_LABELS[shot.cameraMovement] || shot.cameraMovement;
-    const gradeLabel = GRADE_LABELS[shot.visualGrade] || "原片色调";
-
-    tr.innerHTML = `
-      <td>
-        <strong>S${String(shot.order).padStart(2, "0")}</strong>
-        <div class="slate-sub">${escapeHtml(shot.shotId)}</div>
-        <div class="slate-sub">${shot.durationSec}s · v${shot.version}</div>
-      </td>
-      <td>
-        <video class="slate-mini-vid" src="${videoSrc}" muted playsinline preload="metadata"></video>
-      </td>
-      <td>
-        <div><strong>${escapeHtml(shot.title)}</strong></div>
-        <div class="slate-sub" style="margin-top:3px">
-          ${escapeHtml(shot.cameraShot)} · ${escapeHtml(shot.cameraAngle)} · ${escapeHtml(moveLabel)} · ${escapeHtml(gradeLabel)}
-        </div>
-      </td>
-      <td>
-        <div><b>首帧：</b>${escapeHtml(shot.startFrameDesc || "—")}</div>
-        <div style="margin-top:3px"><b>尾帧：</b>${escapeHtml(shot.endFrameDesc || "—")}</div>
-      </td>
-      <td>
-        <div>「${escapeHtml(shot.subtitleText || "—")}」</div>
-        <div class="slate-sub" style="margin-top:3px">SFX: ${escapeHtml(shot.audioCue || "—")}</div>
-      </td>
-      <td>
-        <div class="slate-actions">
-          <button type="button" class="btn-xs btn-slate-Compile" data-shot="${escapeHtml(shot.shotId)}">编译词</button>
-          <button type="button" class="btn-xs btn-slate-Rerender" data-shot="${escapeHtml(shot.shotId)}">重绘</button>
-        </div>
-      </td>
-    `;
-
-    const v = tr.querySelector("video");
-    if (v) {
-      v.addEventListener("loadeddata", () => {
-        try {
-          v.currentTime = 0.25;
-        } catch {}
-      });
-    }
-
-    tr.addEventListener("click", (ev) => {
-      const target = ev.target;
-      if (target instanceof HTMLElement) {
-        if (target.classList.contains("btn-slate-Compile")) {
-          ev.stopPropagation();
-          selectShot(shot.shotId, idx, false);
-          openCompiledModal();
-          return;
-        }
-        if (target.classList.contains("btn-slate-Rerender")) {
-          ev.stopPropagation();
-          selectShot(shot.shotId, idx, false);
-          rerenderSelectedShot();
-          return;
-        }
-      }
-      selectShot(shot.shotId, idx, true);
-    });
-
-    shotsTbodyEl.appendChild(tr);
-  });
-}
-
-// Render Right Column Timeline Bar
-function renderTimelineBar() {
-  if (!projectLoaded || !appState || !(appState.shots || []).length) {
-    timelineBarEl.hidden = true;
-    return;
-  }
-  timelineBarEl.hidden = false;
-  const shots = appState.shots;
-  const totalSec = shots.reduce((acc, s) => acc + (s.durationSec || 0), 0);
-  timelineDurationEl.textContent = `全集 ${shots.length} 镜 · 共 ${totalSec}s`;
-
-  timelineTrackEl.innerHTML = "";
-  shots.forEach((shot, idx) => {
-    const seg = document.createElement("button");
-    seg.type = "button";
-    seg.className = `tl-seg${shot.shotId === selectedShotId ? " active" : ""}${
-      shot.version > 1 ? " rerendered" : ""
-    }`;
-    seg.title = `S${String(shot.order).padStart(2, "0")} ${shot.title} (${shot.durationSec}s · v${shot.version})`;
-    seg.textContent = `S${String(shot.order).padStart(2, "0")}`;
-    seg.addEventListener("click", () => {
-      selectShot(shot.shotId, idx, true);
-    });
-    timelineTrackEl.appendChild(seg);
-  });
-}
-
-// Render Right Column Video Player & Downloads
-function renderStagePlayer(autoPlay = false) {
-  if (!projectLoaded || !appState || !(appState.shots || []).length) {
-    stageToolsEl.hidden = true;
-    downloadsEl.innerHTML = "";
-    detailEl.hidden = true;
-    stageEl.innerHTML = `
-      <div class="placeholder" id="placeholder">
-        <div class="frame" aria-hidden="true">▧</div>
-        <p id="status" role="status">${escapeHtml(t.idle)}</p>
-      </div>
-    `;
-    return;
-  }
-
-  stageToolsEl.hidden = false;
-  for (const b of playModesEl.querySelectorAll("button[data-mode]")) {
-    b.classList.toggle("active", b.dataset.mode === playMode);
-  }
-
-  const shots = appState.shots;
-  const activeShot =
-    playMode === "episode"
-      ? shots[episodePlayIndex] || getSelectedShot() || shots[0]
-      : getSelectedShot() || shots[0];
-
-  let playerWrapEl = stageEl.querySelector(".stage-player");
-  let videoEl = stageEl.querySelector("video");
-  let captionEl = stageEl.querySelector(".stage-caption");
-
-  if (!videoEl || !playerWrapEl) {
-    stageEl.innerHTML = "";
-    playerWrapEl = document.createElement("div");
-    playerWrapEl.className = "stage-player";
-
-    videoEl = document.createElement("video");
-    videoEl.controls = true;
-    videoEl.playsInline = true;
-    videoEl.preload = "metadata";
-
-    captionEl = document.createElement("div");
-    captionEl.className = "stage-caption";
-    playerWrapEl.append(videoEl, captionEl);
-    stageEl.append(playerWrapEl);
-
-    videoEl.addEventListener("ended", () => {
-      if (playMode === "episode" && appState?.shots?.length) {
-        const nextIdx = (episodePlayIndex + 1) % appState.shots.length;
-        episodePlayIndex = nextIdx;
-        selectedShotId = appState.shots[nextIdx].shotId;
-        updateActiveHighlightOnly();
-        populateShotInspector();
-        renderStagePlayer(true);
-      }
-    });
-  }
-
-  const targetSrc = `${API_BASE}/videos/${encodeURIComponent(activeShot.shotId)}?v=${encodeURIComponent(
-    `${activeShot.version}-${activeShot.videoSha256?.slice(0, 8) || "0"}`,
-  )}`;
-
-  if (videoEl.getAttribute("data-src") !== targetSrc) {
-    videoEl.setAttribute("data-src", targetSrc);
-    videoEl.src = targetSrc;
-    videoEl.loop = playMode === "single";
-    videoEl.addEventListener(
-      "loadeddata",
-      () => {
-        if (!autoPlay && videoEl.currentTime === 0) {
-          try {
-            videoEl.currentTime = 0.25;
-          } catch {}
-        }
-      },
-      { once: true },
-    );
-    if (autoPlay) {
-      videoEl.play().catch(() => {});
-    }
-  } else {
-    videoEl.loop = playMode === "single";
-    if (autoPlay) {
-      videoEl.play().catch(() => {});
-    }
-  }
-
-  if (captionEl) {
-    const modePrefix =
-      playMode === "episode"
-        ? `全集连播 [${episodePlayIndex + 1}/${shots.length}]`
-        : `单镜审片 [${activeShot.shotId} · v${activeShot.version}]`;
-    captionEl.innerHTML = `
-      <span class="stage-caption-sub">「${escapeHtml(activeShot.subtitleText || "")}」</span>
-      <span class="stage-caption-meta">${escapeHtml(modePrefix)} · ${escapeHtml(activeShot.title)}</span>
-    `;
-  }
-
-  // Downloads bar
-  downloadsEl.innerHTML = "";
-  const shotDl = document.createElement("a");
-  shotDl.className = "download";
-  shotDl.href = `${API_BASE}/videos/${encodeURIComponent(activeShot.shotId)}?download=1`;
-  shotDl.download = `${activeShot.shotId}-v${activeShot.version}.mp4`;
-  shotDl.textContent = `${t.downloadShot} (${activeShot.shotId} · v${activeShot.version})`;
-  downloadsEl.appendChild(shotDl);
-
-  if (appState.mergedEpisodeFileName) {
-    const epDl = document.createElement("a");
-    epDl.className = "download";
-    epDl.href = `${API_BASE}/exports/episode.mp4?download=1&v=${encodeURIComponent(
-      appState.mergedEpisodeSha256?.slice(0, 8) || "1",
-    )}`;
-    epDl.download = `${appState.projectId || "episode"}-complete.mp4`;
-    epDl.textContent = `${t.downloadEpisode} (${appState.targetDurationSec || 50}s)`;
-    downloadsEl.appendChild(epDl);
-  }
-
-  detailEl.hidden = false;
-  detailEl.textContent = `${appState.title} · 当前镜头 ${activeShot.shotId} (${activeShot.cameraShot}/${activeShot.cameraAngle}/${MOVE_LABELS[activeShot.cameraMovement] || activeShot.cameraMovement}) · SHA256: ${(activeShot.videoSha256 || "").slice(0, 12)}`;
-}
-
-// Populate Right Column Shot Inspector
-function populateShotInspector() {
-  const shot = getSelectedShot();
-  if (!projectLoaded || !shot) {
-    inspectorBadgeEl.textContent = "未选定镜头";
-    inspectorAnchorsEl.textContent =
-      "拆解或加载剧集后，可在此微调任意单镜的景别、运镜、首尾帧、台词与画面提示词，并执行单镜无损重绘。";
-    inspectorFieldset.disabled = true;
-    shotTitleInput.value = "";
-    shotGradeSelect.value = "default";
-    shotSizeSelect.value = "MS";
-    shotAngleSelect.value = "Eye-level";
-    shotMoveSelect.value = "slow-push-in";
-    shotStartInput.value = "";
-    shotEndInput.value = "";
-    shotSubtitleInput.value = "";
-    shotAudioInput.value = "";
-    shotPromptInput.value = "";
-    return;
-  }
-
-  inspectorFieldset.disabled = busy;
-  inspectorBadgeEl.textContent = `${shot.shotId} · S${String(shot.order).padStart(2, "0")} · v${shot.version}`;
-
-  // Show locked character & location anchors bound to this shot
-  const boundChars = (appState.characters || []).filter((c) =>
-    (shot.characterIds || []).includes(c.characterId),
-  );
-  const boundLoc = (appState.locations || []).find(
-    (l) => l.locationId === shot.locationId,
-  );
-  const charNames = boundChars.length
-    ? boundChars.map((c) => `${c.name}`).join("、")
-    : "通用角色";
-  const locName = boundLoc
-    ? `${boundLoc.name} (${boundLoc.lightingMood.slice(0, 26)}…)`
-    : "默认场景";
-  inspectorAnchorsEl.innerHTML = `<strong>已自动注入设定锚点：</strong>角色【${escapeHtml(
-    charNames,
-  )}】 · 场景【${escapeHtml(locName)}】`;
-
-  shotTitleInput.value = shot.title || "";
-  shotGradeSelect.value = shot.visualGrade || "default";
-
-  // Ensure select has matching option or fallback
-  const sizeOptions = Array.from(shotSizeSelect.options).map((o) => o.value);
-  shotSizeSelect.value = sizeOptions.includes(shot.cameraShot)
-    ? shot.cameraShot
-    : "MS";
-
-  const angleOptions = Array.from(shotAngleSelect.options).map((o) => o.value);
-  shotAngleSelect.value = angleOptions.includes(shot.cameraAngle)
-    ? shot.cameraAngle
-    : "Eye-level";
-
-  const moveOptions = Array.from(shotMoveSelect.options).map((o) => o.value);
-  shotMoveSelect.value = moveOptions.includes(shot.cameraMovement)
-    ? shot.cameraMovement
-    : "slow-push-in";
-
-  shotStartInput.value = shot.startFrameDesc || "";
-  shotEndInput.value = shot.endFrameDesc || "";
-  shotSubtitleInput.value = shot.subtitleText || "";
-  shotAudioInput.value = shot.audioCue || "";
-  shotPromptInput.value = shot.videoPrompt || "";
-}
-
-function updateActiveHighlightOnly() {
-  const shots = appState?.shots || [];
-  const cards = shotsGridEl.querySelectorAll(".shot-card");
-  cards.forEach((c, i) => {
-    c.classList.toggle("active", shots[i]?.shotId === selectedShotId);
-  });
-  const rows = shotsTbodyEl.querySelectorAll("tr");
-  rows.forEach((r, i) => {
-    r.classList.toggle("active", shots[i]?.shotId === selectedShotId);
-  });
-  const segs = timelineTrackEl.querySelectorAll(".tl-seg");
-  segs.forEach((s, i) => {
-    s.classList.toggle("active", shots[i]?.shotId === selectedShotId);
-  });
-}
-
-function selectShot(shotId, idx, autoPlay = true) {
-  selectedShotId = shotId;
-  if (typeof idx === "number" && idx >= 0) {
-    episodePlayIndex = idx;
-  } else if (appState?.shots) {
-    const foundIdx = appState.shots.findIndex((s) => s.shotId === shotId);
-    if (foundIdx >= 0) episodePlayIndex = foundIdx;
-  }
-  updateActiveHighlightOnly();
-  populateShotInspector();
-  renderStagePlayer(autoPlay);
-}
-
-// Render All Sections
-function syncUI(autoPlay = false) {
-  renderJobsSelect();
-
-  if (projectLoaded && appState) {
-    dramaTitleInput.value = `${appState.title}${
-      appState.subtitle ? ` · ${appState.subtitle}` : ""
-    }`;
-    if (appState.scriptText) {
-      promptInput.value = appState.scriptText;
-    }
-    const shotLen = (appState.shots || []).length;
-    for (const btn of countsEl.querySelectorAll("button[data-count]")) {
-      btn.classList.toggle("active", Number(btn.dataset.count) === shotLen);
-    }
-  }
-
-  renderBiblePanels();
-  renderCenterStoryboard();
-  renderTimelineBar();
-  populateShotInspector();
-  renderStagePlayer(autoPlay);
-}
-
-// Activate Existing or Preset Project
-function activateLoadedProject(autoPlay = false) {
-  if (!appState) return;
-  projectLoaded = true;
-  if (
-    !selectedShotId ||
-    !(appState.shots || []).some((s) => s.shotId === selectedShotId)
-  ) {
-    selectedShotId = appState.shots?.[0]?.shotId || "SHOT-001";
-  }
-  episodePlayIndex = Math.max(
-    0,
-    (appState.shots || []).findIndex((s) => s.shotId === selectedShotId),
-  );
-  syncUI(autoPlay);
-}
-
-// Reset UI to Clean "New Episode" State
-function enterNewCreationMode() {
-  projectLoaded = false;
-  isolationBadgeEl.hidden = true;
-  dramaTitleInput.value = "";
-  promptInput.value = "";
-  showError("");
-  syncUI(false);
-}
-
-// Open Compiled Prompt & Audit Modal
-function openCompiledModal() {
-  const shot = getSelectedShot();
-  if (!shot || !appState) return;
-  compiledPromptBox.textContent =
-    shot.compiledPrompt || shot.videoPrompt || "暂无编译提示词";
-  const logs = appState.auditLog || [];
-  if (!logs.length) {
-    auditListEl.innerHTML = `<div class="audit-item">暂无渲染记录</div>`;
-  } else {
-    auditListEl.innerHTML = logs
-      .slice(0, 8)
-      .map(
-        (item) => `
-        <div class="audit-item">
-          <div><strong>[${escapeHtml(item.action)}]</strong> ${escapeHtml(item.summary)}</div>
-          <div class="slate-sub">${escapeHtml(item.timestamp)}</div>
-        </div>
-      `,
-      )
-      .join("");
-  }
-  if (typeof compiledDialog.showModal === "function") {
-    compiledDialog.showModal();
-  } else {
-    compiledDialog.setAttribute("open", "open");
-  }
-}
-
-// Single Shot Isolated Rerender
-async function rerenderSelectedShot() {
-  if (busy || !projectLoaded) return;
-  const shot = getSelectedShot();
-  if (!shot) return;
-  showError("");
-  setBusy(true, t.rerenderingShot);
-  rerenderBtn.textContent = t.rerenderingShot;
-  try {
-    const res = await apiRequest(
-      `/shots/${encodeURIComponent(shot.shotId)}/rerender`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          title: shotTitleInput.value.trim() || shot.title,
-          visualGrade: shotGradeSelect.value,
-          cameraShot: shotSizeSelect.value,
-          cameraAngle: shotAngleSelect.value,
-          cameraMovement: shotMoveSelect.value,
-          startFrameDesc: shotStartInput.value.trim() || shot.startFrameDesc,
-          endFrameDesc: shotEndInput.value.trim() || shot.endFrameDesc,
-          subtitleText: shotSubtitleInput.value.trim(),
-          audioCue: shotAudioInput.value.trim() || shot.audioCue,
-          videoPrompt: shotPromptInput.value.trim() || shot.videoPrompt,
-        }),
-      },
-    );
-    appState = res.state;
-    playMode = "single";
-    if (res.isolationReport) {
-      isolationBadgeEl.hidden = false;
-      isolationBadgeEl.textContent = `单镜隔离重绘验证通过：${res.isolationReport.targetShotId} v${res.isolationReport.previousVersion}→v${res.isolationReport.newVersion}（其余 ${res.isolationReport.untouchedShotIds.length} 镜 SHA256 未变）`;
-    }
-    syncUI(true);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : String(err));
-  } finally {
-    rerenderBtn.textContent = t.rerenderShot;
-    setBusy(false);
-  }
-}
-
-// Event Listeners: Topbar View Switcher
-viewTabsEl.addEventListener("click", (ev) => {
-  const btn = ev.target.closest("button[data-view]");
-  if (!btn) return;
-  setStudioView(btn.dataset.view);
-});
-
-// Event Listeners: Left Column Subtabs
-leftTabsEl.addEventListener("click", (ev) => {
-  const btn = ev.target.closest("button[data-left]");
-  if (!btn) return;
-  setLeftTab(btn.dataset.left);
-});
-
-// Event Listeners: Center Board Mode Toggle (Grid vs Table)
-boardModesEl.addEventListener("click", (ev) => {
-  const btn = ev.target.closest("button[data-board]");
-  if (!btn) return;
-  setBoardMode(btn.dataset.board);
-});
-
-openBibleBtn.addEventListener("click", () => {
-  setLeftTab("chars");
-});
-
-// Event Listeners: Target Shot Count Segmented Control
-countsEl.addEventListener("click", (ev) => {
-  const btn = ev.target.closest("button[data-count]");
-  if (!btn) return;
-  selectedShotCount = Number(btn.dataset.count) || 8;
-  for (const b of countsEl.querySelectorAll("button[data-count]")) {
-    b.classList.toggle("active", b === btn);
-  }
-});
-
-// Event Listeners: Quick Actions on Empty Board
-quickLoadPresetBtn.addEventListener("click", () => {
-  if (appState) {
-    activateLoadedProject(false);
-  }
-});
-
-quickFillScriptBtn.addEventListener("click", () => {
-  const firstIdea = ideaList[0];
-  if (firstIdea) {
-    dramaTitleInput.value = firstIdea.title;
-    dramaGenreSelect.value = firstIdea.genre;
-    promptInput.value = firstIdea.script;
-  }
-  briefForm.requestSubmit();
-});
-
-// Event Listeners: Project Dropdown
-jobsSelect.addEventListener("change", async () => {
-  const val = jobsSelect.value;
-  if (val === "__new__") {
-    enterNewCreationMode();
-    return;
-  }
-  if (val === "__preset__") {
-    setBusy(true, t.generating);
+  // 新增分镜
+  $("add-shot-btn")?.addEventListener("click", async () => {
+    if (!projectState || isBusy) return;
+    const nextNum = (projectState.shots?.length || 0) + 1;
+    const scriptText = `${projectState.scriptText || ""}\n${nextNum}. 【特写·高潮反转】主角眼神骤然坚定，环境光影剧烈交错。（字幕：真正的底牌，现在才刚刚揭晓。）`;
     try {
-      const res = await apiRequest("/preset/reset", {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
-      appState = res.state;
-      selectedShotId = appState.shots?.[0]?.shotId || "SHOT-001";
-      episodePlayIndex = 0;
-      isolationBadgeEl.hidden = true;
-      activateLoadedProject(false);
+      const res = await apiRequest("/script/breakdown", "POST", { scriptText });
+      if (res?.state) {
+        projectState = res.state;
+        selectedShotId = projectState.shots[projectState.shots.length - 1]?.shotId || selectedShotId;
+        renderStudio();
+        showNotice(`已新增第 ${projectState.shots.length} 镜 (${selectedShotId})`);
+      }
     } catch (err) {
-      showError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
+      showNotice(`新增分镜失败：${err.message}`);
     }
-    return;
-  }
-  if (appState) {
-    activateLoadedProject(false);
-  }
-});
+  });
 
-// Event Listeners: Script Breakdown Form Submit
-briefForm.addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  if (busy) return;
-  const rawScript = promptInput.value.trim();
-  if (!rawScript) {
-    promptInput.focus();
-    return;
-  }
-  showError("");
-  setBusy(true, t.generating);
-  try {
-    const titlePrefix = dramaTitleInput.value.trim();
-    const composedScript =
-      titlePrefix && !rawScript.includes("《")
-        ? `《${titlePrefix}》\n${rawScript}`
-        : rawScript;
-    const res = await apiRequest("/script/breakdown", {
-      method: "POST",
-      body: JSON.stringify({
-        scriptText: composedScript,
-        shotCount: selectedShotCount,
-      }),
+  // 剧本同步分镜
+  $("script-sync-shots-btn")?.addEventListener("click", async () => {
+    if (!projectState || isBusy) return;
+    const scriptText = $("script-editor-textarea")?.value || projectState.scriptText;
+    try {
+      const res = await apiRequest("/script/breakdown", "POST", { scriptText });
+      if (res?.state) {
+        projectState = res.state;
+        renderStudio();
+        showNotice(`已按剧本正文同步拆解为 ${projectState.shots.length} 个分镜`);
+      }
+    } catch (err) {
+      showNotice(`同步分镜失败：${err.message}`);
+    }
+  });
+
+  // 右侧栏显隐切换
+  $("rail-toggle-btn")?.addEventListener("click", () => {
+    const app = $("app");
+    const next = app.dataset.rail === "on" ? "off" : "on";
+    app.dataset.rail = next;
+    $("rail-toggle-btn").setAttribute("aria-pressed", String(next === "on"));
+  });
+
+  $("rail-reset-btn")?.addEventListener("click", () => {
+    talkHistory.length = 0;
+    renderTalkHistory();
+  });
+
+  $("ask-target-select")?.addEventListener("change", updateRailContext);
+
+  // 保存本镜文本参数（调用后端 PUT /shots/:shotId）
+  $("rail-save-shot-btn")?.addEventListener("click", async () => {
+    const shot = getSelectedShot();
+    if (!shot) return;
+    try {
+      const res = await apiRequest(`/shots/${encodeURIComponent(shot.shotId)}`, "PUT", {
+        subtitleText: $("rail-dialogue-input")?.value || "",
+        videoPrompt: $("rail-prompt-input")?.value || shot.videoPrompt,
+      });
+      if (res?.state) {
+        projectState = res.state;
+        renderStudio();
+        showNotice(`已保存 ${shot.shotId} 的台词与画面描述`);
+      }
+    } catch (err) {
+      showNotice(`保存失败：${err.message}`);
+    }
+  });
+
+  // 右侧 AI 自然语言修改表单
+  $("ask-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (isBusy) return;
+    const inputEl = $("ask-prompt");
+    const instruction = (inputEl?.value || "").trim();
+    if (!instruction) return;
+    inputEl.value = "";
+
+    const target = $("ask-target-select")?.value || activeMode;
+    const shot = getSelectedShot();
+    talkHistory.push({ role: "user", text: instruction });
+    renderTalkHistory();
+
+    try {
+      if (target === "script") {
+        const res = await apiRequest("/script/revise", "POST", {
+          instruction,
+          scriptText: $("script-editor-textarea")?.value || projectState?.scriptText,
+        });
+        if (res?.state) {
+          projectState = res.state;
+          talkHistory.push({
+            role: "ai",
+            text: `已按「${instruction}」修改剧本并同步更新分镜（模型：${modelState.chat.modelId}）。`,
+          });
+          setMode("script");
+          renderStudio();
+        }
+      } else if (target === "video") {
+        await handleRerenderShotVideo(instruction);
+        talkHistory.push({
+          role: "ai",
+          text: `已按「${instruction}」重绘 ${shot?.shotId} 视频（模型：${modelState.t2v.modelId}），其余镜头保持锁定。`,
+        });
+        setMode("video");
+        renderTalkHistory();
+      } else {
+        await handleRegenerateKeyframe(instruction);
+        talkHistory.push({
+          role: "ai",
+          text: `已按「${instruction}」重绘 ${shot?.shotId} 分镜画面（模型：${modelState.t2i.modelId}）。`,
+        });
+        setMode("keyframe");
+        renderTalkHistory();
+      }
+    } catch (err) {
+      showNotice(`AI 修改失败：${err.message}`);
+    }
+  });
+
+  // 放映与导出弹窗
+  $("present-episode-btn")?.addEventListener("click", openPlayerDialog);
+  $("player-close-btn")?.addEventListener("click", () => $("player-dialog")?.close());
+
+  $("player-compose-btn")?.addEventListener("click", async () => {
+    try {
+      const res = await apiRequest("/episode/export", "POST", {});
+      if (res?.state) {
+        projectState = res.state;
+        const masterPlayer = $("master-video-player");
+        if (masterPlayer) {
+          masterPlayer.onended = null;
+          masterPlayer.src = `../api/episode/download?t=${Date.now()}`;
+          masterPlayer.play().catch(() => {});
+        }
+        showNotice("全集 MP4 母带已重新合成就绪");
+      }
+    } catch (err) {
+      showNotice(`合成失败：${err.message}`);
+    }
+  });
+
+  $("player-play-all-btn")?.addEventListener("click", () => {
+    if (!projectState?.shots?.length) return;
+    const masterPlayer = $("master-video-player");
+    let idx = 0;
+    const playNext = () => {
+      if (idx >= projectState.shots.length) return;
+      const s = projectState.shots[idx++];
+      masterPlayer.src = `../api/videos/${encodeURIComponent(s.shotId)}?v=${s.version || 1}`;
+      masterPlayer.onended = playNext;
+      masterPlayer.play().catch(() => {});
+    };
+    playNext();
+  });
+
+  // 点击 dialog 背景关闭弹窗
+  for (const dialogId of ["models-dialog", "player-dialog"]) {
+    const dlg = $(dialogId);
+    dlg?.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
     });
-    appState = res.state;
-    selectedShotId = appState.shots?.[0]?.shotId || "SHOT-001";
-    episodePlayIndex = 0;
-    playMode = "episode";
-    isolationBadgeEl.hidden = true;
-    activateLoadedProject(false);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : String(err));
-  } finally {
-    setBusy(false);
-  }
-});
-
-// Event Listeners: Character & Location Bible Selection & Sync
-charSelectEl.addEventListener("change", () => {
-  selectedCharId = charSelectEl.value;
-  renderBiblePanels();
-});
-
-locSelectEl.addEventListener("change", () => {
-  selectedLocId = locSelectEl.value;
-  renderBiblePanels();
-});
-
-syncCharBtn.addEventListener("click", async () => {
-  if (busy || !projectLoaded || !appState) return;
-  const activeChar = (appState.characters || []).find(
-    (c) => c.characterId === selectedCharId,
-  );
-  if (!activeChar) return;
-  setBusy(true);
-  try {
-    const nextCostume = charCostumeInput.value.trim();
-    const updatedLooks =
-      Array.isArray(activeChar.looks) && activeChar.looks.length
-        ? activeChar.looks.map((lk, idx) =>
-            idx === 0
-              ? { ...lk, costumeAnchors: nextCostume || lk.costumeAnchors }
-              : lk,
-          )
-        : [
-            {
-              lookId: "LOOK-DEFAULT",
-              name: "默认造型",
-              description: nextCostume,
-              costumeAnchors: nextCostume,
-            },
-          ];
-    const res = await apiRequest("/consistency", {
-      method: "PUT",
-      body: JSON.stringify({
-        character: {
-          ...activeChar,
-          name: charNameInput.value.trim() || activeChar.name,
-          speciesOrAge:
-            charSpeciesInput.value.trim() || activeChar.speciesOrAge,
-          identityAnchors:
-            charAnchorsInput.value.trim() || activeChar.identityAnchors,
-          negativePrompt:
-            charNegativeInput.value.trim() || activeChar.negativePrompt,
-          looks: updatedLooks,
-        },
-      }),
-    });
-    appState = res.state;
-    isolationBadgeEl.hidden = false;
-    isolationBadgeEl.textContent = `已同步角色「${charNameInput.value.trim()}」外观锚点至全部 ${appState.shots.length} 个分镜`;
-    syncUI(false);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : String(err));
-  } finally {
-    setBusy(false);
-  }
-});
-
-syncLocBtn.addEventListener("click", async () => {
-  if (busy || !projectLoaded || !appState) return;
-  const activeLoc = (appState.locations || []).find(
-    (l) => l.locationId === selectedLocId,
-  );
-  if (!activeLoc) return;
-  setBusy(true);
-  try {
-    const rawWeather = locWeatherInput.value.trim();
-    const res = await apiRequest("/consistency", {
-      method: "PUT",
-      body: JSON.stringify({
-        location: {
-          ...activeLoc,
-          name: locNameInput.value.trim() || activeLoc.name,
-          timeOfDay: rawWeather || activeLoc.timeOfDay,
-          visualAnchors:
-            locAnchorsInput.value.trim() || activeLoc.visualAnchors,
-          lightingMood: locLightingInput.value.trim() || activeLoc.lightingMood,
-        },
-      }),
-    });
-    appState = res.state;
-    isolationBadgeEl.hidden = false;
-    isolationBadgeEl.textContent = `已同步场景「${locNameInput.value.trim()}」光影锚点至全部 ${appState.shots.length} 个分镜`;
-    syncUI(false);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : String(err));
-  } finally {
-    setBusy(false);
-  }
-});
-
-// Event Listeners: Right Stage Play Modes & Export MP4
-playModesEl.addEventListener("click", (ev) => {
-  const btn = ev.target.closest("button[data-mode]");
-  if (!btn) return;
-  playMode = btn.dataset.mode;
-  renderStagePlayer(true);
-});
-
-exportBtn.addEventListener("click", async () => {
-  if (busy || !projectLoaded) return;
-  showError("");
-  setBusy(true);
-  exportBtn.textContent = t.exportingMp4;
-  try {
-    const res = await apiRequest("/episode/export", {
-      method: "POST",
-      body: JSON.stringify({}),
-    });
-    appState = res.state;
-    renderStagePlayer(false);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : String(err));
-  } finally {
-    exportBtn.textContent = t.exportMp4;
-    setBusy(false);
-  }
-});
-
-// Event Listeners: Shot Inspector Actions
-rerenderBtn.addEventListener("click", () => {
-  rerenderSelectedShot();
-});
-
-viewCompiledBtn.addEventListener("click", () => {
-  openCompiledModal();
-});
-
-modalCloseBtn.addEventListener("click", () => {
-  if (typeof compiledDialog.close === "function") {
-    compiledDialog.close();
-  } else {
-    compiledDialog.removeAttribute("open");
-  }
-});
-
-// Initial Bootstrap: Fetch state in background, start in clean "New Episode" mode
-async function init() {
-  try {
-    const res = await apiRequest("/state");
-    appState = res.state;
-    selectedShotId = appState?.shots?.[0]?.shotId || "SHOT-001";
-    selectedCharId = appState?.characters?.[0]?.characterId || "";
-    selectedLocId = appState?.locations?.[0]?.locationId || "";
-    projectLoaded = false; // Start in clean New Creation mode like native workbenches
-    syncUI(false);
-  } catch (err) {
-    showError(err instanceof Error ? err.message : String(err));
   }
 }
 
-init();
+async function init() {
+  bindEvents();
+  renderModelSelectors();
+  try {
+    const data = await apiRequest("/state", "GET");
+    if (data?.state) {
+      projectState = data.state;
+      selectedShotId = projectState.shots?.[0]?.shotId || "SHOT-001";
+      renderStudio();
+    }
+  } catch (err) {
+    showNotice(`初始化失败：${err.message}`);
+  }
+  await syncHostModels();
+}
+
+void init();

@@ -297,4 +297,145 @@ describe("short-drama-studio workbench", () => {
     expect(minimaxPayload.model).toBe("MiniMax-Hailuo-02");
     expect(minimaxPayload.duration).toBe(6);
   });
+
+  it("synthesizes dedicated scene keyframes and distinct MP4 videos when breaking down a new script (never reusing cat videos)", async () => {
+    const main = createMainHandler();
+    const initialRes = await main.handle({
+      method: "GET",
+      path: "/state",
+      query: {},
+      headers: {},
+      body: null,
+    });
+    const catShot1Hash = (initialRes.body as { state: DramaProjectState }).state
+      .shots[0].videoSha256;
+
+    const breakdownRes = await main.handle({
+      method: "POST",
+      path: "/preset/load",
+      query: {},
+      headers: {},
+      body: { presetId: "rainy-rooftop" },
+    });
+    expect(breakdownRes.status ?? 200).toBe(200);
+    const rooftopState = (breakdownRes.body as { state: DramaProjectState })
+      .state;
+    expect(rooftopState.title).toContain("暴雨天台");
+    expect(rooftopState.shots.length).toBe(6);
+    expect(rooftopState.shots[0].keyframeDataUrl).toContain(
+      "data:image/svg+xml;base64,",
+    );
+    expect(rooftopState.shots[0].videoSha256).not.toBe(catShot1Hash);
+  });
+
+  it("executes AI Director natural-language shot revision and re-renders only the targeted shot", async () => {
+    const main = createMainHandler();
+    const initialRes = await main.handle({
+      method: "GET",
+      path: "/state",
+      query: {},
+      headers: {},
+      body: null,
+    });
+    const beforeState = (initialRes.body as { state: DramaProjectState }).state;
+    const shot2Before = beforeState.shots[1];
+    const shot1Before = beforeState.shots[0];
+
+    const directorRes = await main.handle({
+      method: "POST",
+      path: "/ai/director",
+      query: {},
+      headers: {},
+      body: {
+        shotId: "SHOT-002",
+        instruction: "把这个镜头改成特写缓慢推进，调成雨夜冷蓝电影感",
+      },
+    });
+    expect(directorRes.status ?? 200).toBe(200);
+    const afterBody = directorRes.body as {
+      state: DramaProjectState;
+      shot: DramaProjectState["shots"][number];
+    };
+    expect(afterBody.shot.shotId).toBe("SHOT-002");
+    expect(afterBody.shot.version).toBe(shot2Before.version + 1);
+    expect(afterBody.shot.cameraShot).toContain("特写");
+    expect(afterBody.shot.visualGrade).toBe("cold-rain");
+    expect(afterBody.shot.videoSha256).not.toBe(shot2Before.videoSha256);
+    expect(afterBody.state.shots[0].videoSha256).toBe(shot1Before.videoSha256);
+  });
+
+  it("supports the full progressive creator workflow: idea -> script revision -> keyframe generation -> video rendering", async () => {
+    const main = createMainHandler();
+
+    // Step 1: Generate script and storyboard from a user's creative idea
+    const ideaRes = await main.handle({
+      method: "POST",
+      path: "/script/from-idea",
+      query: {},
+      headers: {},
+      body: {
+        idea: "深夜24小时便利店，店员小陈发现每到零点进来的女孩都在重复同一句话，直到今晚收银机吐出一张来自未来的小票",
+        genre: "都市悬疑反转",
+        visualStyle: "电影级 35mm 胶片质感，高对比度光影",
+        shotCount: 4,
+      },
+    });
+    expect(ideaRes.status ?? 200).toBe(200);
+    const ideaState = (ideaRes.body as { state: DramaProjectState }).state;
+    expect(ideaState.shots.length).toBe(4);
+    expect(ideaState.scriptText).toContain("# 《");
+    const initialKeyframe = ideaState.shots[0].keyframeDataUrl;
+
+    // Step 1b: Interactively revise the script to add a plot twist shot
+    const reviseRes = await main.handle({
+      method: "POST",
+      path: "/script/revise",
+      query: {},
+      headers: {},
+      body: {
+        instruction: "在结尾增加一个意外反转镜头",
+      },
+    });
+    expect(reviseRes.status ?? 200).toBe(200);
+    const revisedState = (reviseRes.body as { state: DramaProjectState }).state;
+    expect(revisedState.shots.length).toBe(5);
+
+    // Step 3: Interactively revise & regenerate the keyframe image of SHOT-001
+    const kfRes = await main.handle({
+      method: "POST",
+      path: "/shots/SHOT-001/generate-image",
+      query: {},
+      headers: {},
+      body: {
+        cameraShot: "极特写 (ECU)",
+        visualGrade: "warm-amber",
+        firstFrameDesc: "极特写收银机吐出的未来小票，暖琥珀色灯光闪烁",
+      },
+    });
+    expect(kfRes.status ?? 200).toBe(200);
+    const kfBody = kfRes.body as {
+      state: DramaProjectState;
+      shot: DramaProjectState["shots"][number];
+    };
+    expect(kfBody.shot.cameraShot).toBe("极特写 (ECU)");
+    expect(kfBody.shot.keyframeDataUrl).not.toBe(initialKeyframe);
+
+    // Step 4: Render approved keyframe of SHOT-001 into dynamic MP4 video
+    const beforeVideoSha = kfBody.shot.videoSha256;
+    const renderRes = await main.handle({
+      method: "POST",
+      path: "/shots/SHOT-001/generate",
+      query: {},
+      headers: {},
+      body: {
+        motionEffect: "slow-push-in",
+      },
+    });
+    expect(renderRes.status ?? 200).toBe(200);
+    const renderBody = renderRes.body as { state: DramaProjectState };
+    const renderedShot1 = renderBody.state.shots.find(
+      (s) => s.shotId === "SHOT-001",
+    )!;
+    expect(renderedShot1.videoSha256).not.toBe(beforeVideoSha);
+  });
 });
