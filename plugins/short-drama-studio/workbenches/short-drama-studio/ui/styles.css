@@ -280,7 +280,8 @@ body {
 }
 
 .creation-parameters,
-.creation-submit {
+.creation-submit,
+.rail-submit {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -335,8 +336,38 @@ body {
   white-space: nowrap;
 }
 
-.creation-submit .model-trigger {
-  flex: 1 1 160px;
+.chat-control {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* Keep the model name readable in the smaller workbench composers. */
+.chat-control button > .truncate {
+  display: block;
+}
+
+.chat-control > button {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.creation-submit {
+  justify-content: flex-end;
+}
+
+.creation-submit .chat-control {
+  max-width: min(100%, 13rem);
+}
+
+.rail-submit {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.ask .chat-control {
+  max-width: 12rem;
 }
 
 .creation-submit .wb-primary {
@@ -358,7 +389,7 @@ body {
 }
 
 .ask-actions .wb-primary {
-  margin-inline-start: auto;
+  flex: none;
   border-radius: 999px;
   padding-inline: 16px;
   min-height: 34px;
@@ -1193,7 +1224,7 @@ dialog::backdrop {
   gap: 10px;
 }
 
-.model-chat-actions .model-trigger {
+.model-chat-actions .chat-control {
   flex: 0 1 250px;
   max-width: 100%;
 }

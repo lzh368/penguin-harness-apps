@@ -66,7 +66,7 @@ async function openStudio(t, options) {
       contentType: "text/javascript",
       body: `
         export async function getChatModel() {
-          return { provider: "example", modelId: "project-default", label: "项目默认模型示例" };
+          return { provider: "example", modelId: "project-default", label: "DeepSeek V4.1 Flash" };
         }
         export async function chooseChatModel(current) {
           window.lastPickerModel = current;
@@ -78,6 +78,19 @@ async function openStudio(t, options) {
   );
   let currentState = state;
   let chatModel = null;
+  const rows = [
+    {
+      provider: "example",
+      modelId: "project-default",
+      displayName: "DeepSeek V4.1 Flash",
+    },
+    { provider: "example", modelId: "alternate", displayName: "创作模型示例" },
+    { provider: "example", modelId: "writer", displayName: "Writer" },
+  ];
+  let catalog = { defaultModel: rows[0], models: rows };
+  await page.route(`${project}/models`, (route) =>
+    route.fulfill({ json: catalog }),
+  );
   await page.route(`${project}/models/tool-bindings`, (route) =>
     route.fulfill({
       json: {
@@ -190,7 +203,14 @@ async function openStudio(t, options) {
   await page.goto(entry);
   await page.getByRole("button", { name: "继续编辑" }).waitFor();
   await page.getByRole("button", { name: "《试镜》", exact: true }).waitFor();
-  return { page, errors, requests };
+  return {
+    page,
+    errors,
+    requests,
+    setCatalog(next) {
+      catalog = next;
+    },
+  };
 }
 
 test("validates empty input, confirms replacement and retains a failed imported script", async (t) => {
@@ -291,7 +311,7 @@ test("opens the host chat picker directly and keeps contextual model buttons in 
   const { page, errors, requests } = await openStudio(t);
   const start = page.locator("#start-ask");
   const current = start.getByRole("button", {
-    name: "剧本模型 · 项目默认模型示例",
+    name: "选择模型：DeepSeek V4.1 Flash",
   });
   await current.click();
   assert.equal(
@@ -316,19 +336,22 @@ test("opens the host chat picker directly and keeps contextual model buttons in 
     };
   });
   await current.click();
-  await start
-    .getByRole("button", { name: "剧本模型 · 创作模型示例" })
-    .waitFor();
+  await start.getByRole("button", { name: "选择模型：创作模型示例" }).waitFor();
 
   await page.getByRole("button", { name: "继续编辑" }).click();
   await page.getByRole("button", { name: "3. 剧本与角色锁" }).click();
-  await page.getByRole("button", { name: "剧本模型 · 创作模型示例" }).waitFor();
+  await page
+    .locator("#pane-script")
+    .getByRole("button", { name: "选择模型：创作模型示例" })
+    .waitFor();
 
   await page.getByRole("button", { name: "模型设置", exact: true }).click();
   const models = page.getByRole("dialog", { name: "模型设置" });
-  await models.getByRole("button", { name: "使用项目默认" }).click();
   await models
-    .getByRole("button", { name: "剧本模型 · 项目默认模型示例" })
+    .getByRole("button", { name: "跟随项目设置（DeepSeek V4.1 Flash）" })
+    .click();
+  await models
+    .getByRole("button", { name: "选择模型：DeepSeek V4.1 Flash" })
     .waitFor();
   await models.getByRole("button", { name: "完成" }).click();
 
@@ -348,4 +371,118 @@ test("opens the host chat picker directly and keeps contextual model buttons in 
   await models.getByRole("button", { name: "完成" }).click();
   await page.getByRole("button", { name: "视频模型 · Seedance" }).waitFor();
   assert.deepEqual(errors, []);
+});
+
+test("an empty project offers the chat picker and the script composer preserves its draft", async (t) => {
+  const { page, errors, setCatalog } = await openStudio(t);
+  setCatalog({
+    models: [{ provider: "example", modelId: "writer", displayName: "Writer" }],
+  });
+  await page.reload();
+  const start = page.locator("#start-ask");
+  await start.getByRole("button", { name: "选择模型", exact: true }).click();
+  assert.equal(await page.evaluate(() => window.lastPickerModel), null);
+  await page.getByRole("button", { name: "继续编辑" }).click();
+  if (!(await page.locator("#ask-form").isVisible()))
+    await page.getByRole("button", { name: "AI 改镜", exact: true }).click();
+  const rail = page.locator("#ask-form");
+  await rail.getByRole("combobox").selectOption("script");
+  await rail.getByRole("textbox").fill("让两人道别时少说一句");
+  await page.evaluate(() => {
+    window.nextModelChoice = {
+      provider: "example",
+      modelId: "writer",
+      label: "Writer",
+    };
+  });
+  await rail.getByRole("button", { name: "选择模型", exact: true }).click();
+  await rail.getByRole("button", { name: "选择模型：Writer" }).waitFor();
+  assert.equal(
+    await rail.getByRole("textbox").inputValue(),
+    "让两人道别时少说一句",
+  );
+  await rail.getByRole("combobox").selectOption("video");
+  assert.equal(await rail.getByRole("button", { name: /选择模型/ }).count(), 0);
+  await page.reload();
+  await start.getByRole("button", { name: "选择模型：Writer" }).waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("refreshes the inherited display name and submits the model shown by the composer", async (t) => {
+  const { page, setCatalog } = await openStudio(t);
+  const start = page.locator("#start-ask");
+  await start
+    .getByRole("button", { name: "选择模型：DeepSeek V4.1 Flash" })
+    .waitFor();
+  const ref = { provider: "other", modelId: "writer" };
+  setCatalog({
+    defaultModel: ref,
+    models: [{ ...ref, displayName: "Writer 2" }],
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await start.getByRole("button", { name: "选择模型：Writer 2" }).waitFor();
+  await start
+    .getByRole("combobox", { name: "创作方式" })
+    .selectOption("script");
+  await start.getByRole("textbox").fill("林舟推开灯塔的门。");
+  await start.getByRole("button", { name: "拆解剧本" }).click();
+  const request = page.waitForRequest((r) =>
+    r.url().endsWith("/script/breakdown"),
+  );
+  await page.getByRole("button", { name: "替换当前剧集" }).click();
+  assert.deepEqual((await request).postDataJSON().model, {
+    ...ref,
+    label: "Writer 2",
+  });
+
+  await page.getByText(/生成失败/).waitFor();
+  setCatalog({ defaultModel: ref, models: [{ ...ref, chatEligible: false }] });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await start.getByRole("button", { name: "选择模型", exact: true }).waitFor();
+});
+
+test("holds a saved choice until the reopened project's catalog has validated it", async (t) => {
+  const { page } = await openStudio(t);
+  const start = page.locator("#start-ask");
+  await page.evaluate(() => {
+    window.nextModelChoice = {
+      provider: "example",
+      modelId: "writer",
+      label: "Writer",
+    };
+  });
+  await start
+    .getByRole("button", { name: "选择模型：DeepSeek V4.1 Flash" })
+    .click();
+  await start.getByRole("button", { name: "选择模型：Writer" }).waitFor();
+
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const ref = { provider: "other", modelId: "new" };
+  await page.route(`${project}/models`, async (route) => {
+    await gate;
+    await route.fulfill({
+      json: {
+        defaultModel: ref,
+        models: [{ ...ref, displayName: "New writer" }],
+      },
+    });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "《试镜》", exact: true }).waitFor();
+  assert.equal(
+    await start.getByRole("button", { name: "生成剧本与分镜" }).isDisabled(),
+    true,
+  );
+  assert.equal(await start.getByText("Writer", { exact: true }).count(), 0);
+  release();
+  const current = start.getByRole("button", { name: "选择模型：New writer" });
+  await current.waitFor();
+  await current.click();
+  assert.equal(
+    await page.evaluate(() => window.lastPickerModel.modelId),
+    "new",
+  );
 });

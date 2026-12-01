@@ -122,16 +122,10 @@
                   </select>
                 </div>
                 <div class="creation-submit">
-                  <button
-                    class="model-trigger"
-                    type="button"
-                    data-model-kind="chat"
-                    aria-haspopup="dialog"
-                  >
-                    <span class="model-value">项目默认</span>
-                  </button>
+                  <span class="chat-control"></span>
                   <button
                     id="start-create-btn"
+                    disabled
                     type="submit"
                     class="wb-primary"
                   >
@@ -435,14 +429,7 @@
                   </p>
                 </div>
                 <div class="script-sheet-actions">
-                  <button
-                    class="model-trigger"
-                    type="button"
-                    data-model-kind="chat"
-                    aria-haspopup="dialog"
-                  >
-                    <span class="model-value">项目默认</span>
-                  </button>
+                  <span class="chat-control"></span>
                   <button
                     id="script-sync-shots-btn"
                     type="button"
@@ -558,9 +545,12 @@
                 <option value="video">AI 改本镜视频</option>
                 <option value="script">AI 改全剧剧本</option>
               </select>
-              <button id="ask-send-btn" type="submit" class="wb-primary">
-                发送
-              </button>
+              <div class="rail-submit">
+                <span class="chat-control" id="ask-chat-control" hidden></span>
+                <button id="ask-send-btn" type="submit" class="wb-primary">
+                  发送
+                </button>
+              </div>
             </div>
           </form>
         </aside>
@@ -594,16 +584,9 @@
           >
             <h3 id="model-chat-title">剧本模型</h3>
             <div class="model-chat-actions">
-              <button
-                class="model-trigger"
-                type="button"
-                data-model-kind="chat"
-                aria-haspopup="dialog"
-              >
-                <span class="model-value">项目默认</span>
-              </button>
+              <span class="chat-control"></span>
               <button id="model-use-default" class="link" type="button" hidden>
-                使用项目默认
+                清除选择
               </button>
             </div>
             <p class="model-detail" id="model-chat-detail"></p>

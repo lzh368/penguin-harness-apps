@@ -92,22 +92,30 @@ export interface AiRuntimeState {
 
 const aiRuntimeByDir = new Map<string, AiRuntimeState>();
 
-function activeModelLabel(
-  runtime: AiRuntimeState,
-  usedLiveSession = true,
-): string {
-  if (!usedLiveSession) {
-    return runtime.activeModel
-      ? `${runtime.activeModel.modelId} (未连通 · 已使用本地规则引擎)`
-      : "本地规则引擎 (未配置大模型)";
-  }
-  if (runtime.activeModel?.modelId) {
-    return (
-      runtime.activeModel.label ||
-      `${runtime.activeModel.provider}/${runtime.activeModel.modelId}`
-    );
-  }
-  return "宿主默认会话模型";
+type ChatModel = NonNullable<AiRuntimeState["activeModel"]>;
+
+function readChatModel(value: unknown): ChatModel | null {
+  const { provider, modelId, label } = asRecord(value);
+  if (
+    typeof provider !== "string" ||
+    !provider.trim() ||
+    typeof modelId !== "string" ||
+    !modelId.trim()
+  )
+    return null;
+  return {
+    provider: provider.trim(),
+    modelId: modelId.trim(),
+    label:
+      typeof label === "string" && label.trim() ? label.trim() : modelId.trim(),
+  };
+}
+
+function modelUsageLabel(
+  model: ChatModel | null | undefined,
+  usedModelOutput: boolean,
+) {
+  return usedModelOutput ? model?.label || "对话模型" : "本地规则";
 }
 
 function getOrCreateAiRuntime(dataDir: string): AiRuntimeState {
@@ -145,6 +153,7 @@ async function runHostAiTask(options: {
   runtime: AiRuntimeState;
   taskType: "breakdown" | "director" | "polish";
   taskLabel: string;
+  model?: ChatModel | null;
   prompt: string;
   fallbackThinking: string;
   fallbackText: string;
@@ -158,6 +167,7 @@ async function runHostAiTask(options: {
   const {
     host,
     runtime,
+    model,
     taskType,
     taskLabel,
     prompt,
@@ -166,6 +176,7 @@ async function runHostAiTask(options: {
     timeoutMs = 22000,
   } = options;
 
+  runtime.activeSessionId = null;
   runtime.status = "running";
   runtime.taskType = taskType;
   runtime.taskLabel = taskLabel;
@@ -174,6 +185,7 @@ async function runHostAiTask(options: {
   runtime.lastUpdatedAt = new Date().toISOString();
 
   if (
+    model === null ||
     typeof host.createSession !== "function" ||
     typeof host.run !== "function"
   ) {
@@ -195,10 +207,10 @@ async function runHostAiTask(options: {
     const createOpts: Record<string, unknown> = {
       approvalMode: "deny-all",
     };
-    if (runtime.activeModel?.provider && runtime.activeModel?.modelId) {
+    if (model) {
       createOpts.model = {
-        provider: runtime.activeModel.provider,
-        modelId: runtime.activeModel.modelId,
+        provider: model.provider,
+        modelId: model.modelId,
       };
     }
     const created = await host.createSession(
@@ -305,9 +317,7 @@ async function runHostAiTask(options: {
       sessionId,
       thinking: finalThinking,
       text: finalText,
-      usedLiveSession: Boolean(
-        collectedText.trim() || collectedThinking.trim(),
-      ),
+      usedLiveSession: Boolean(collectedText.trim()),
     };
   } catch (err) {
     host.log?.(
@@ -779,7 +789,8 @@ async function dispatchStudioRequest(
       : rawPath;
 
   const state = await loadOrInitializeState(dataDir);
-  const aiRuntime = getOrCreateAiRuntime(dataDir);
+  const runtime = getOrCreateAiRuntime(dataDir);
+  const aiRuntime = method === "GET" ? { ...runtime } : runtime;
   aiRuntime.activeModel = state.chatModel ?? null;
 
   // 1. GET /state
@@ -803,33 +814,20 @@ async function dispatchStudioRequest(
   // 1c. POST /ai/model
   if (method === "POST" && routePath === "/ai/model") {
     const body = asRecord(req.body);
-    const requestedModelId = String(body.modelId || "").trim();
-    const requestedProvider = String(body.provider || "").trim();
-    const requestedLabel = String(body.label || "").trim();
-
-    if (!requestedModelId) {
-      aiRuntime.activeModel = null;
-      aiRuntime.taskLabel =
-        "当前未选择大模型 · 由内置结构化拆镜与 FFmpeg 合成引擎驱动";
-    } else {
-      const label =
-        requestedLabel ||
-        (requestedProvider
-          ? `${requestedProvider} / ${requestedModelId}`
-          : requestedModelId);
-      aiRuntime.activeModel = {
-        provider: requestedProvider || "default",
-        modelId: requestedModelId,
-        label,
-      };
-      aiRuntime.taskLabel = `已同步项目模型：${label}`;
+    const selection = readChatModel(body);
+    if ((body.modelId || body.provider) && !selection) {
+      return json({ error: "请选择包含服务商和模型名称的对话模型。" }, 400);
     }
+    aiRuntime.activeModel = selection;
+    aiRuntime.taskLabel = selection
+      ? `已选择剧本模型：${selection.label}`
+      : "已清除剧本模型选择";
     aiRuntime.lastUpdatedAt = new Date().toISOString();
-    state.chatModel = aiRuntime.activeModel;
+    state.chatModel = selection;
     await saveState(dataDir, state);
 
     return json({
-      aiRuntime,
+      aiRuntime: { ...aiRuntime, activeModel: selection },
       capabilities: getRuntimeCapabilities(aiRuntime),
     });
   }
@@ -919,6 +917,22 @@ async function dispatchStudioRequest(
     });
   }
 
+  // The composer sends the model shown in that tab, including null for local
+  // rules. Existing API clients can omit the field to inherit the saved choice.
+  const requestedModel = asRecord(req.body).model;
+  const scriptSelection =
+    requestedModel === undefined
+      ? (state.chatModel ?? undefined)
+      : readChatModel(requestedModel);
+  if (
+    method === "POST" &&
+    routePath.startsWith("/script/") &&
+    requestedModel != null &&
+    !scriptSelection
+  ) {
+    return json({ error: "请选择包含服务商和模型名称的对话模型。" }, 400);
+  }
+
   // 3. POST /script/breakdown (AI-powered script breakdown + custom scene video synthesis)
   if (method === "POST" && routePath === "/script/breakdown") {
     const body = asRecord(req.body);
@@ -928,7 +942,7 @@ async function dispatchStudioRequest(
         : state.scriptText;
 
     let parsed = breakdownScriptDeterministic(scriptText, state);
-    const initialModelTag = aiRuntime.activeModel?.modelId || "本地拆镜引擎";
+    const initialModelTag = scriptSelection?.label;
 
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
@@ -957,6 +971,7 @@ async function dispatchStudioRequest(
     const aiRes = await runHostAiTask({
       host,
       runtime: aiRuntime,
+      model: scriptSelection,
       taskType: "breakdown",
       taskLabel: `正在拆解剧本《${parsed.title}》并合成专属场景分镜视频...`,
       prompt: aiPrompt,
@@ -967,7 +982,7 @@ async function dispatchStudioRequest(
       ? readScriptDraft(aiRes.text)
       : null;
     if (modelDraft) parsed = breakdownScriptDeterministic(modelDraft, state);
-    const usedModelTag = activeModelLabel(aiRuntime, Boolean(modelDraft));
+    const usedModelTag = modelUsageLabel(scriptSelection, Boolean(modelDraft));
 
     const videosDir = videosDirPath(dataDir);
     const hydratedShots = await ensurePresetShotVideosCopied({
@@ -1043,8 +1058,7 @@ async function dispatchStudioRequest(
       shotCount,
     });
     const localDraft = breakdownScriptDeterministic(localScript, state);
-    const initialModelTag =
-      aiRuntime.activeModel?.modelId || "本地创意编剧引擎";
+    const initialModelTag = scriptSelection?.label;
 
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
@@ -1067,6 +1081,7 @@ async function dispatchStudioRequest(
     const aiRes = await runHostAiTask({
       host,
       runtime: aiRuntime,
+      model: scriptSelection,
       taskType: "breakdown",
       taskLabel: `正在根据创意生成《${localDraft.title}》剧本与 ${localDraft.shots.length} 镜分镜表...`,
       prompt: [
@@ -1084,7 +1099,7 @@ async function dispatchStudioRequest(
     const parsed = modelDraft
       ? breakdownScriptDeterministic(modelDraft, state)
       : localDraft;
-    const usedModelTag = activeModelLabel(aiRuntime, Boolean(modelDraft));
+    const usedModelTag = modelUsageLabel(scriptSelection, Boolean(modelDraft));
 
     const videosDir = videosDirPath(dataDir);
     const hydratedShots = await ensurePresetShotVideosCopied({
@@ -1156,6 +1171,7 @@ async function dispatchStudioRequest(
     const model = await runHostAiTask({
       host,
       runtime: aiRuntime,
+      model: scriptSelection,
       taskType: "breakdown",
       taskLabel: "正在修订剧本",
       prompt: [
@@ -1170,7 +1186,7 @@ async function dispatchStudioRequest(
     const draft = model.usedLiveSession ? readScriptDraft(model.text) : null;
     const updatedScript = draft ?? local.updatedScript;
     const summary = draft
-      ? "已由宿主对话模型修订剧本并更新分镜。"
+      ? `已使用${modelUsageLabel(scriptSelection, true)}修订剧本并更新分镜。`
       : local.summary;
     const parsed = breakdownScriptDeterministic(updatedScript, state);
     const videosDir = videosDirPath(dataDir);
@@ -1194,7 +1210,7 @@ async function dispatchStudioRequest(
     );
     state.updatedAt = new Date().toISOString();
 
-    const usedModelTag = activeModelLabel(aiRuntime, Boolean(draft));
+    const usedModelTag = modelUsageLabel(scriptSelection, Boolean(draft));
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
       role: "user",
@@ -1384,7 +1400,7 @@ async function dispatchStudioRequest(
     state.shots[shotIndex] = nextShot;
     state.updatedAt = new Date().toISOString();
 
-    const usedModelTag = activeModelLabel(aiRuntime, false);
+    const usedModelTag = "本地 SVG 画稿";
     const msgTitle = instruction
       ? `🎨 ${nextShot.shotId} 互动改图完成`
       : `🖼️ ${nextShot.shotId} 分镜首帧生图完成`;
@@ -1482,7 +1498,7 @@ async function dispatchStudioRequest(
         0,
       );
       state.updatedAt = new Date().toISOString();
-      const usedModelTag = activeModelLabel(aiRuntime, false);
+      const usedModelTag = "本地规则";
       const assistantMsg: AiChatMessage = {
         id: `msg-ai-${Date.now()}`,
         role: "assistant",
@@ -1541,7 +1557,7 @@ async function dispatchStudioRequest(
       if (actualIdx >= 0) state.shots[actualIdx] = nextShot;
       state.updatedAt = new Date().toISOString();
 
-      const usedModelTag = activeModelLabel(aiRuntime, false);
+      const usedModelTag = "本地 SVG 画稿";
       const userMsg: AiChatMessage = {
         id: `msg-user-${Date.now()}`,
         role: "user",
@@ -1588,7 +1604,7 @@ async function dispatchStudioRequest(
     if (!confirmedVideoRender(state.providerConfig, body)) {
       return json({ error: "请先确认此镜头使用当前视频服务生成。" }, 409);
     }
-    const initialModelTag = aiRuntime.activeModel?.modelId || "本地改镜引擎";
+    const initialModelTag = aiRuntime.activeModel?.label;
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
       role: "user",
@@ -1615,16 +1631,18 @@ async function dispatchStudioRequest(
 
     const fallbackReply = `已按导演指令对 **${currentShot.shotId}《${currentShot.title}》** 完成镜头语言重构：强化了画面景深与光影反差，将你的导演意图「${instruction}」合入跨镜头一致性编译提示词，并单独重绘了该镜头的 1280×720 H.264 视频流（其余 ${state.shots.length - 1} 个镜头保持原样）。`;
 
+    const selection = state.chatModel ?? undefined;
     const aiRes = await runHostAiTask({
       host,
       runtime: aiRuntime,
+      model: selection,
       taskType: "director",
       taskLabel: `正在调整 ${currentShot.shotId} 并重绘分镜视频...`,
       prompt: directorPrompt,
       fallbackThinking,
       fallbackText: fallbackReply,
     });
-    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
+    const usedModelTag = modelUsageLabel(selection, aiRes.usedLiveSession);
 
     const { updatedShot, changesSummary } = applyDirectorInstructionToShot(
       currentShot,
@@ -1737,16 +1755,18 @@ async function dispatchStudioRequest(
     const fallbackThinking = `分析 ${currentShot.shotId}《${currentShot.title}》的景别（${currentShot.cameraShot}）与运镜（${currentShot.cameraMovement}），补充 35mm 变形宽银幕镜头焦段、环境体积光散射与表面微观材质细节。`;
     const fallbackPolished = `${currentShot.videoPrompt.trim()} | Masterpiece 35mm anamorphic cinema lens, volumetric atmospheric lighting, intricate surface micro-textures, expressive character micro-movements, 24fps film grain, ARRI Alexa Mini LF dynamic range.`;
 
+    const selection = state.chatModel ?? undefined;
     const aiRes = await runHostAiTask({
       host,
       runtime: aiRuntime,
+      model: selection,
       taskType: "polish",
       taskLabel: `正在精修 ${currentShot.shotId} 视频生成提示词...`,
       prompt: polishPrompt,
       fallbackThinking,
       fallbackText: fallbackPolished,
     });
-    const usedModelTag = activeModelLabel(aiRuntime, aiRes.usedLiveSession);
+    const usedModelTag = modelUsageLabel(selection, aiRes.usedLiveSession);
 
     const polishedPrompt = aiRes.usedLiveSession
       ? `${currentShot.videoPrompt.trim()} [AI Polished: ${aiRes.text.replace(/\s+/g, " ").slice(0, 260)}]`

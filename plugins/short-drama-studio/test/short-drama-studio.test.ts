@@ -29,12 +29,19 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     }
   });
 
+  const createSession = vi.fn(
+    async (_options?: { model?: { provider: string; modelId: string } }) => ({
+      sessionId: "sess-1",
+    }),
+  );
+
   function createMainHandler(modelOutput = "") {
+    createSession.mockClear();
     const mod = workbench.modules.Workbench.create({
       use: {
         host: {
           listAgents: () => [{ agentId: "default_agent" }],
-          createSession: async () => ({ sessionId: "sess-1" }),
+          createSession,
           run: async () => ({ sessionId: "sess-1", queued: false }),
           sessionStatus: () => "completed",
           sessionTitle: () => "short-drama",
@@ -547,6 +554,37 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
       expect(renderedShot1.videoSha256).not.toBe(beforeVideoSha);
     },
   );
+  it("uses local rules without opening a session when the composer has no model", async () => {
+    const main = createMainHandler();
+    await main.handle({
+      method: "POST",
+      path: "/ai/model",
+      query: {},
+      headers: {},
+      body: { provider: "other", modelId: "other-tab" },
+    });
+    const invalid = await main.handle({
+      method: "POST",
+      path: "/script/from-idea",
+      query: {},
+      headers: {},
+      body: { idea: "海上救援", model: { modelId: "unknown-provider" } },
+    });
+    expect(invalid.status).toBe(400);
+    const result = await main.handle({
+      method: "POST",
+      path: "/script/from-idea",
+      query: {},
+      headers: {},
+      body: { idea: "海上救援", shotCount: 3, model: null },
+    });
+    expect(result.status).toBe(200);
+    expect(createSession).not.toHaveBeenCalled();
+    expect(result.body).toMatchObject({
+      aiRuntime: { taskLabel: expect.stringContaining("本地规则") },
+    });
+  });
+
   it("uses the host model's structured script to build the storyboard", async () => {
     const modelOutput = [
       "# 《海潮灯塔》 EP001 《归航》",
@@ -565,16 +603,41 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
       "中景，林舟用灯光为小船指路。",
     ].join("\n");
     const main = createMainHandler(modelOutput);
+    const model = {
+      provider: "example",
+      modelId: "writer",
+      label: "Example Writer",
+    };
+    const otherTab = {
+      provider: "example",
+      modelId: "another",
+      label: "Another",
+    };
+    await main.handle({
+      method: "POST",
+      path: "/ai/model",
+      query: {},
+      headers: {},
+      body: otherTab,
+    });
     const result = await main.handle({
       method: "POST",
       path: "/script/from-idea",
       query: {},
       headers: {},
-      body: { idea: "海上救援", shotCount: 3 },
+      body: { idea: "海上救援", shotCount: 3, model },
     });
 
     expect(result.status).toBe(200);
     const { state } = result.body as { state: DramaProjectState };
+    expect(createSession).toHaveBeenCalledWith({
+      approvalMode: "deny-all",
+      model: { provider: "example", modelId: "writer" },
+    });
+    expect(state.chatModel).toEqual(otherTab);
+    expect(result.body).toMatchObject({
+      aiRuntime: { taskLabel: expect.stringContaining("Example Writer") },
+    });
     expect(state.title).toContain("海潮灯塔");
     expect(state.scriptText).toBe(modelOutput);
     expect(state.characters[0].identityAnchors).toContain("蓝色防水外套");
