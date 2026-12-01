@@ -17,8 +17,13 @@
           <header class="file-header">
             <h1 id="start-title">AI 短剧工作台</h1>
             <div class="file-header-actions">
-              <button id="start-model-settings-btn" type="button">
-                模型配置…
+              <button
+                id="start-model-settings-btn"
+                type="button"
+                data-model-open="all"
+                aria-haspopup="dialog"
+              >
+                模型设置
               </button>
               <button
                 id="start-enter-editor-btn"
@@ -94,50 +99,45 @@
                 placeholder="这部短剧讲什么？例如：深夜末班地铁上，程序员收到一条来自10分钟后的自己的求救视频"
               ></textarea>
 
-              <!-- 直观明确的三大模型三列选择栏 -->
-              <div class="model-bar" aria-label="创作模型选择">
-                <label
-                  class="model-pill"
-                  title="负责剧本创作与分镜拆解的对话模型"
-                >
-                  <span class="model-pill-tag">剧本模型</span>
-                  <select
-                    id="start-chat-model-select"
-                    aria-label="选择剧本模型"
-                  ></select>
-                </label>
-                <label class="model-pill" title="单镜视频引擎">
-                  <span class="model-pill-tag">视频引擎</span>
-                  <select
-                    id="start-t2v-model-select"
-                    aria-label="选择视频引擎"
-                  ></select>
-                </label>
-              </div>
-
               <div class="ask-actions">
-                <select
-                  id="start-genre-select"
-                  aria-label="短剧题材"
-                  title="短剧题材"
-                >
-                  <option value="高能悬疑 / 反转短剧">悬疑反转</option>
-                  <option value="赛博科幻 / 都市奇幻">赛博奇幻</option>
-                  <option value="治愈萌宠 / 温情日常">治愈温情</option>
-                  <option value="古风仙侠 / 宿命对决">古风仙侠</option>
-                </select>
-                <select
-                  id="start-count-select"
-                  aria-label="分镜数量"
-                  title="分镜数量"
-                >
-                  <option value="6">6 镜</option>
-                  <option value="4">4 镜</option>
-                  <option value="8">8 镜</option>
-                </select>
-                <button id="start-create-btn" type="submit" class="wb-primary">
-                  生成剧本与分镜
-                </button>
+                <div class="creation-parameters">
+                  <select
+                    id="start-genre-select"
+                    aria-label="短剧题材"
+                    title="短剧题材"
+                  >
+                    <option value="高能悬疑 / 反转短剧">悬疑反转</option>
+                    <option value="赛博科幻 / 都市奇幻">赛博奇幻</option>
+                    <option value="治愈萌宠 / 温情日常">治愈温情</option>
+                    <option value="古风仙侠 / 宿命对决">古风仙侠</option>
+                  </select>
+                  <select
+                    id="start-count-select"
+                    aria-label="分镜数量"
+                    title="分镜数量"
+                  >
+                    <option value="6">6 镜</option>
+                    <option value="4">4 镜</option>
+                    <option value="8">8 镜</option>
+                  </select>
+                </div>
+                <div class="creation-submit">
+                  <button
+                    class="model-trigger"
+                    type="button"
+                    data-model-kind="chat"
+                    aria-haspopup="dialog"
+                  >
+                    <span class="model-value">项目默认</span>
+                  </button>
+                  <button
+                    id="start-create-btn"
+                    type="submit"
+                    class="wb-primary"
+                  >
+                    生成剧本与分镜
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -247,9 +247,10 @@
             id="open-model-dialog-btn"
             type="button"
             class="quiet-command"
-            title="查看或切换剧本、生图、视频模型"
+            data-model-open="all"
+            aria-haspopup="dialog"
           >
-            <span id="bar-model-summary">模型配置</span>
+            模型设置
           </button>
           <button
             id="rail-toggle-btn"
@@ -320,10 +321,15 @@
 
             <!-- 画布正下方聚焦操作与生图模型选择条 -->
             <div class="canvas-action-bar">
-              <label class="model-pill">
-                <span class="model-pill-tag">首帧引擎</span>
-                <select id="kf-t2i-model-select" aria-label="首帧引擎"></select>
-              </label>
+              <button
+                class="model-trigger"
+                type="button"
+                data-model-kind="image"
+                data-model-open="image"
+                aria-haspopup="dialog"
+              >
+                <span class="model-value">本地 SVG 画稿</span>
+              </button>
               <select
                 id="kf-camera-type-select"
                 aria-label="镜头景别"
@@ -378,13 +384,15 @@
 
             <!-- 视频画布正下方聚焦操作与视频引擎选择条 -->
             <div class="canvas-action-bar">
-              <label class="model-pill" title="单镜视频引擎">
-                <span class="model-pill-tag">视频引擎</span>
-                <select
-                  id="vid-t2v-model-select"
-                  aria-label="视频引擎选择"
-                ></select>
-              </label>
+              <button
+                class="model-trigger"
+                type="button"
+                data-model-kind="video"
+                data-model-open="video"
+                aria-haspopup="dialog"
+              >
+                <span class="model-value">本地 FFmpeg</span>
+              </button>
               <select
                 id="vid-motion-select"
                 aria-label="运镜方式"
@@ -427,13 +435,14 @@
                   </p>
                 </div>
                 <div class="script-sheet-actions">
-                  <label class="model-pill" title="当前使用的剧本对话模型">
-                    <span class="model-pill-tag">剧本模型</span>
-                    <select
-                      id="script-chat-model-select"
-                      aria-label="剧本模型选择"
-                    ></select>
-                  </label>
+                  <button
+                    class="model-trigger"
+                    type="button"
+                    data-model-kind="chat"
+                    aria-haspopup="dialog"
+                  >
+                    <span class="model-value">项目默认</span>
+                  </button>
                   <button
                     id="script-sync-shots-btn"
                     type="button"
@@ -557,7 +566,6 @@
         </aside>
       </main>
 
-      <!-- ==================== 弹窗 1：模型配置中心（三大模型一目了然、可直接切换） ==================== -->
       <dialog id="confirm-dialog" aria-labelledby="confirm-message">
         <form method="dialog" class="dialog-box">
           <p id="confirm-message"></p>
@@ -574,65 +582,68 @@
       </dialog>
 
       <dialog id="models-dialog" aria-labelledby="models-dialog-title">
-        <form method="dialog" class="dialog-box">
+        <form method="dialog" class="dialog-box model-dialog-box">
           <header class="dialog-header">
-            <div>
-              <h2 id="models-dialog-title">模型配置</h2>
-            </div>
+            <h2 id="models-dialog-title">模型设置</h2>
           </header>
 
-          <div class="model-config-list">
-            <div class="model-config-item">
-              <div class="model-config-info">
-                <strong>剧本与分镜拆解</strong>
-                <span
-                  >使用宿主对话模型创作或拆解剧本，模型不可用时使用本地规则。</span
-                >
-              </div>
-              <div class="model-config-control">
-                <select
-                  id="dialog-chat-model-select"
-                  aria-label="剧本对话模型"
-                ></select>
-                <button id="dialog-pick-host-chat-btn" type="button">
-                  宿主选择器…
-                </button>
-              </div>
+          <section
+            class="model-section"
+            data-model-section="chat"
+            aria-labelledby="model-chat-title"
+          >
+            <h3 id="model-chat-title">剧本模型</h3>
+            <div class="model-chat-actions">
+              <button
+                class="model-trigger"
+                type="button"
+                data-model-kind="chat"
+                aria-haspopup="dialog"
+              >
+                <span class="model-value">项目默认</span>
+              </button>
+              <button id="model-use-default" class="link" type="button" hidden>
+                使用项目默认
+              </button>
             </div>
+            <p class="model-detail" id="model-chat-detail"></p>
+          </section>
 
-            <div class="model-config-item">
-              <div class="model-config-info">
-                <strong>分镜首帧</strong>
-                <span>使用本地 SVG 画稿，或选择当前项目绑定的图像模型。</span>
-              </div>
-              <div class="model-config-control">
-                <select
-                  id="dialog-t2i-model-select"
-                  aria-label="首帧图像模型"
-                ></select>
-              </div>
-            </div>
+          <fieldset class="model-section" data-model-section="image">
+            <legend>首帧模型</legend>
+            <label class="model-option">
+              <input type="radio" name="image-model" value="local" checked />
+              <span>本地 SVG 画稿 <small>构图与镜头预览</small></span>
+            </label>
+            <label class="model-option">
+              <input
+                type="radio"
+                name="image-model"
+                value="host"
+                disabled
+                aria-describedby="model-image-detail"
+              />
+              <span
+                ><span id="model-image-label">项目图像模型</span>
+                <small id="model-image-detail"></small
+              ></span>
+            </label>
+          </fieldset>
 
-            <div class="model-config-item">
-              <div class="model-config-info">
-                <strong>单镜视频引擎</strong>
-                <span
-                  >本地 FFmpeg
-                  用于运镜预览。已配置密钥的视频服务可用于逐镜生成。</span
-                >
-              </div>
-              <div class="model-config-control">
-                <select
-                  id="dialog-t2v-model-select"
-                  aria-label="视频渲染引擎"
-                ></select>
-              </div>
-            </div>
-          </div>
+          <fieldset class="model-section" data-model-section="video">
+            <legend>视频模型</legend>
+            <div id="model-video-options" class="model-options"></div>
+          </fieldset>
 
-          <div class="dialog-actions">
+          <p
+            id="model-settings-error"
+            class="model-error"
+            role="alert"
+            hidden
+          ></p>
+          <div class="dialog-actions model-dialog-actions">
             <button id="dialog-open-host-settings-btn" type="button">
-              打开宿主模型设置页
+              打开项目模型设置
             </button>
             <button type="submit" value="close" class="wb-primary">完成</button>
           </div>

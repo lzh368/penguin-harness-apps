@@ -118,6 +118,29 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     expect(shot7.compiledPrompt).toContain("tiny red knitted scarf");
   });
 
+  it("keeps the selected chat and video models when opening Cardboard House", async () => {
+    const main = createMainHandler();
+    const model = { provider: "fixture", modelId: "writer", label: "Writer" };
+    const request = { method: "POST", query: {}, headers: {} };
+    await main.handle({ ...request, path: "/ai/model", body: model });
+    await main.handle({
+      ...request,
+      method: "PUT",
+      path: "/provider",
+      body: { mode: "seedance" },
+    });
+
+    const preset = await main.handle({
+      ...request,
+      path: "/preset/load",
+      body: { presetId: "cardboard-house" },
+    });
+    expect(preset.status).toBe(200);
+    expect(preset.body).toMatchObject({
+      state: { chatModel: model, providerConfig: { mode: "seedance" } },
+    });
+  });
+
   it.skipIf(!resolveFfmpegBinary())(
     "re-renders a single shot (SHOT-007) non-destructively while keeping all other 7 shots 100% intact",
     async () => {

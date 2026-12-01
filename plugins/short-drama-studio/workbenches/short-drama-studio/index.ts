@@ -497,6 +497,8 @@ function getRuntimeCapabilities(runtime?: AiRuntimeState) {
     ffmpegAvailable,
     ffmpegPath: ffmpegAvailable ? "detected" : "unavailable",
     seedanceKeyConfigured: Boolean(process.env.ARK_API_KEY),
+    seedanceModelId:
+      process.env.SEEDANCE_MODEL || DEFAULT_PROVIDER_CONFIG.seedanceModel,
     minimaxKeyConfigured: Boolean(process.env.MINIMAX_API_KEY),
     activeAiModel: runtime?.activeModel?.modelId || null,
   };
@@ -848,6 +850,8 @@ async function dispatchStudioRequest(
 
     if (presetId === "cardboard-house") {
       const fresh = createCardboardHousePreset();
+      fresh.chatModel = state.chatModel;
+      fresh.providerConfig = state.providerConfig;
       fresh.shots = await ensurePresetShotVideosCopied({
         shots: fresh.shots.map(withFreshVideoFile),
         presetAssetsDir,

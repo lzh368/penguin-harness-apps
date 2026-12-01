@@ -279,77 +279,68 @@ body {
   border-radius: 10px;
 }
 
-/* 直观明确的模型选择器栏 */
-.model-bar {
+.creation-parameters,
+.creation-submit {
   display: flex;
-  flex-direction: column;
   gap: 6px;
-}
-
-.start-ask .model-pill {
-  display: flex;
-  flex-direction: row;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 4px 10px 4px 12px;
-  border: 1px solid var(--wb-border, #d8dee4);
-  border-radius: 10px;
-  background: var(--wb-surface, #f6f8fa);
-  min-height: 32px;
-  width: 100%;
-}
-
-.start-ask .model-pill .model-pill-tag {
-  min-width: 84px;
-  font-size: 11.5px;
-}
-
-.start-ask .model-pill select {
-  flex: 1;
   min-width: 0;
-  width: 100%;
-  max-width: 100%;
-  text-align: right;
-  padding: 2px 22px 2px 4px !important;
 }
 
-.model-pill {
+.creation-submit {
+  flex: 1 1 auto;
+}
+
+.model-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px 2px 9px;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  max-width: min(220px, 100%);
+  min-height: 34px;
+  padding: 4px 10px;
   border: 1px solid var(--wb-border, #d8dee4);
-  border-radius: 999px;
-  background: var(--wb-surface, #f6f8fa);
-  font-size: 12px;
-  min-height: 30px;
-  max-width: 100%;
+  border-radius: 8px;
+  background: var(--wb-canvas, #ffffff);
+  color: var(--wb-fg, #1f2328);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: start;
 }
 
-.model-pill-tag {
+.model-trigger:enabled {
+  cursor: pointer;
+}
+
+.model-trigger:hover:enabled {
+  background: var(--wb-hover, #f3f4f6);
+}
+
+.model-trigger::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline: 2px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
   color: var(--wb-muted, #656d76);
-  font-weight: 600;
-  font-size: 11px;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.model-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.model-pill select {
-  border: 0 !important;
-  background: transparent !important;
-  padding: 2px 18px 2px 2px !important;
-  min-height: 24px !important;
-  font-size: 12px !important;
-  font-weight: 600;
-  color: var(--wb-fg, #1f2328);
-  max-width: 215px;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  box-shadow: none !important;
+.creation-submit .model-trigger {
+  flex: 1 1 160px;
 }
 
-.model-pill select:focus-visible {
-  outline: none;
+.creation-submit .wb-primary {
+  flex: none;
 }
 
 .ask-actions {
@@ -847,10 +838,6 @@ body {
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.04);
 }
 
-.canvas-action-bar .model-pill select {
-  max-width: 175px;
-}
-
 .canvas-action-bar select {
   min-height: 32px;
   font-size: 12px;
@@ -865,6 +852,10 @@ body {
   border-radius: 999px;
   padding-inline: 12px;
   white-space: nowrap;
+}
+
+.canvas-action-bar .model-trigger {
+  border-radius: 8px;
 }
 
 .button-link {
@@ -1173,47 +1164,103 @@ dialog::backdrop {
   font-size: 18px;
 }
 
-.model-config-list {
+.model-dialog-box {
+  width: min(520px, calc(100vw - 34px));
+  max-height: min(760px, 90dvh);
+  overflow-y: auto;
+  gap: 16px;
+}
+
+.model-section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.model-section h3,
+.model-section legend {
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.model-chat-actions {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.model-config-item {
-  padding: 12px 14px;
-  border: 1px solid var(--wb-border, #e2e4e9);
-  border-radius: 10px;
-  background: var(--wb-surface, #f6f8fa);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.model-chat-actions .model-trigger {
+  flex: 0 1 250px;
+  max-width: 100%;
 }
 
-.model-config-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.model-config-info strong {
-  font-size: 13.5px;
-}
-
-.model-config-info span {
+.model-detail,
+.model-option small,
+.model-error {
   font-size: 12px;
+  line-height: 1.4;
+}
+
+.model-detail {
+  margin: 4px 0 0;
   color: var(--wb-muted, #656d76);
 }
 
-.model-config-control {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.model-error {
+  margin: 0;
+  color: var(--wb-tone-danger-fg, #b42318);
 }
 
-.model-config-control select {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600;
+.model-options,
+fieldset.model-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.model-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  min-height: 42px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.model-option input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--wb-fg, #1f2328);
+}
+
+.model-option small {
+  display: block;
+  color: var(--wb-muted, #656d76);
+  font-weight: 400;
+}
+
+.model-option:has(input:checked),
+.model-option:hover:has(input:enabled) {
+  background: var(--wb-surface, #f6f8fa);
+  border-color: var(--wb-border, #d8dee4);
+}
+
+.model-option:has(input:disabled) {
+  color: var(--wb-muted, #656d76);
+  cursor: default;
+}
+
+.model-dialog-actions #dialog-open-host-settings-btn {
+  margin-inline-end: auto;
 }
 
 .dialog-actions {
@@ -1320,6 +1367,14 @@ dialog::backdrop {
 }
 
 @media (max-width: 520px) {
+  .creation-submit {
+    flex-basis: 100%;
+  }
+
+  .model-dialog-box {
+    padding: 16px;
+  }
+
   .file-header,
   .player-header {
     flex-direction: column;

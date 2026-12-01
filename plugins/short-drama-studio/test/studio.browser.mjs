@@ -61,10 +61,38 @@ async function openStudio(t, options) {
       ),
     }),
   );
+  await page.route(`${workbench}/sdk/workbench.js`, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `
+        export async function getChatModel() {
+          return { provider: "example", modelId: "project-default", label: "项目默认模型示例" };
+        }
+        export async function chooseChatModel(current) {
+          window.lastPickerModel = current;
+          return window.nextModelChoice ?? null;
+        }
+        export async function openModelSettings() {}
+      `,
+    }),
+  );
+  let currentState = state;
+  let chatModel = null;
   await page.route(`${project}/models/tool-bindings`, (route) =>
     route.fulfill({
       json: {
-        bindings: [{ key: "t2i", model: { modelId: "studio-fixture-image" } }],
+        bindings: [
+          {
+            key: "t2i",
+            package: "another-tool",
+            model: { modelId: "ignore-this-binding" },
+          },
+          {
+            key: "t2i",
+            package: "@penguinharness/multimodal-tools",
+            model: { provider: "example", modelId: "studio-fixture-image" },
+          },
+        ],
       },
     }),
   );
@@ -86,8 +114,28 @@ async function openStudio(t, options) {
     requests.push([route.request().method(), path]);
     if (path === "/state") {
       return route.fulfill({
-        json: { state, capabilities: { ffmpegAvailable: true } },
+        json: {
+          state: currentState,
+          aiRuntime: { activeModel: chatModel },
+          capabilities: {
+            ffmpegAvailable: true,
+            seedanceKeyConfigured: true,
+            seedanceModelId: "studio-fixture-video",
+          },
+        },
       });
+    }
+    if (path === "/ai/model") {
+      const body = route.request().postDataJSON();
+      chatModel = body.modelId ? body : null;
+      return route.fulfill({ json: { aiRuntime: { activeModel: chatModel } } });
+    }
+    if (path === "/provider") {
+      currentState = {
+        ...currentState,
+        providerConfig: { mode: route.request().postDataJSON().mode },
+      };
+      return route.fulfill({ json: { state: currentState } });
     }
     if (path === "/shots/SHOT-001/host-image") {
       if (route.request().method() === "POST") {
@@ -221,8 +269,13 @@ test("preserves per-shot drafts and custom framing and saves an explicitly gener
   );
   await page.locator(".shot-thumb-btn").first().click();
   assert.equal(await prompt.inputValue(), "尚未保存的分镜提示词");
-  const imageEngine = page.locator("#kf-t2i-model-select");
-  await imageEngine.selectOption("host");
+  await page.getByRole("button", { name: "首帧模型 · 本地 SVG 画稿" }).click();
+  const models = page.getByRole("dialog", { name: "模型设置" });
+  await models.getByRole("radio", { name: /studio-fixture-image/ }).check();
+  await models.getByRole("button", { name: "完成" }).click();
+  await page
+    .getByRole("button", { name: "首帧模型 · studio-fixture-image" })
+    .waitFor();
   await page.locator("#kf-regen-btn").click();
   await page
     .getByText(/已使用 studio-fixture-image 生成 SHOT-001 首帧/)
@@ -231,5 +284,68 @@ test("preserves per-shot drafts and custom framing and saves an explicitly gener
     await page.locator("#kf-preview-img").getAttribute("src"),
     /host-image\?h=test\.png/,
   );
+  assert.deepEqual(errors, []);
+});
+
+test("opens the host chat picker directly and keeps contextual model buttons in sync", async (t) => {
+  const { page, errors, requests } = await openStudio(t);
+  const start = page.locator("#start-ask");
+  const current = start.getByRole("button", {
+    name: "剧本模型 · 项目默认模型示例",
+  });
+  await current.click();
+  assert.equal(
+    await page.evaluate(() => window.lastPickerModel.modelId),
+    "project-default",
+  );
+  assert.equal(
+    requests.some(
+      ([method, path]) => method === "POST" && path === "/ai/model",
+    ),
+    false,
+  );
+  assert.equal(
+    await start.getByRole("button", { name: /视频模型/ }).count(),
+    0,
+  );
+  await page.evaluate(() => {
+    window.nextModelChoice = {
+      provider: "example",
+      modelId: "alternate",
+      label: "创作模型示例",
+    };
+  });
+  await current.click();
+  await start
+    .getByRole("button", { name: "剧本模型 · 创作模型示例" })
+    .waitFor();
+
+  await page.getByRole("button", { name: "继续编辑" }).click();
+  await page.getByRole("button", { name: "3. 剧本与角色锁" }).click();
+  await page.getByRole("button", { name: "剧本模型 · 创作模型示例" }).waitFor();
+
+  await page.getByRole("button", { name: "模型设置", exact: true }).click();
+  const models = page.getByRole("dialog", { name: "模型设置" });
+  await models.getByRole("button", { name: "使用项目默认" }).click();
+  await models
+    .getByRole("button", { name: "剧本模型 · 项目默认模型示例" })
+    .waitFor();
+  await models.getByRole("button", { name: "完成" }).click();
+
+  await page.getByRole("button", { name: "2. 视频生成" }).click();
+  await page.getByRole("button", { name: /视频模型 · 本地 FFmpeg/ }).click();
+  assert.equal(
+    await models.getByRole("heading", { name: "剧本模型" }).isVisible(),
+    false,
+  );
+  const miniMax = models.getByRole("radio", {
+    name: /MiniMax H3.*未配置 API 密钥/,
+  });
+  assert.equal(await miniMax.isDisabled(), true);
+  await models
+    .getByRole("radio", { name: /Seedance.*studio-fixture-video/ })
+    .check();
+  await models.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("button", { name: "视频模型 · Seedance" }).waitFor();
   assert.deepEqual(errors, []);
 });

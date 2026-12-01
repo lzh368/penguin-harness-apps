@@ -1,10 +1,4 @@
-/**
- * AI 短剧分镜与视频工作台 — 前端交互逻辑
- * 视觉与交互范式对齐 Penguin 官方「AI PPT (slides)」与「图像工作室 (images)」：
- *   1. 启动页 (data-view="start")：新建模板卡片 + 使用 AI 创建（直观三大模型胶囊下拉 + 让 AI 生成）+ 最近编辑剧集列表
- *   2. 编辑器页 (data-view="editor")：顶部单行工具栏 + 左侧 16:9 分镜缩略图轨 + 中央 16:9 唯一视觉焦点画布 + 右侧 AI 对话精修栏
- */
-
+// Project model choices and the short drama editor.
 const $ = (id) => document.getElementById(id);
 
 let projectState = null;
@@ -15,9 +9,12 @@ let hostSdk = null;
 
 let capabilities = {};
 let chatModel = null;
-let defaultChatModel = null;
+let defaultChatModel;
 let hostImageModel = null;
 let imageEngine = "local";
+let imageBindingDetail = "正在读取项目绑定…";
+let projectModelsRevision = 0;
+let modelPending = null;
 const talkHistory = [];
 const shotDrafts = new Map();
 const inspectorFields = {
@@ -55,13 +52,22 @@ const videoEngines = [
   {
     mode: "studio-ffmpeg",
     label: "本地 FFmpeg",
+    description: "运镜预览",
     capability: "ffmpegAvailable",
   },
-  { mode: "seedance", label: "Seedance", capability: "seedanceKeyConfigured" },
+  {
+    mode: "seedance",
+    label: "Seedance",
+    description: "火山方舟",
+    capability: "seedanceKeyConfigured",
+    keyName: "ARK_API_KEY",
+  },
   {
     mode: "minimax",
     label: "MiniMax H3",
+    description: "MiniMax",
     capability: "minimaxKeyConfigured",
+    keyName: "MINIMAX_API_KEY",
   },
 ];
 
@@ -104,7 +110,6 @@ function setMode(mode) {
   if (mode !== "video") $("vid-preview-player").pause();
   const askTarget = $("ask-target-select");
   if (askTarget) askTarget.value = mode;
-  updateBarModelSummary();
   updateRailContext();
 }
 
@@ -147,19 +152,32 @@ function projectApi(path) {
   return new URL(`../../../../../${path}`, import.meta.url);
 }
 
-async function syncHostImageModel() {
-  try {
-    const response = await fetch(projectApi("models/tool-bindings"));
-    const data = response.ok ? await response.json() : null;
-    const binding = data?.bindings?.find(
-      (entry) => entry.key === "t2i" || entry.key?.endsWith(":t2i"),
-    );
-    hostImageModel = binding?.model ?? null;
-  } catch {
-    hostImageModel = null;
-  }
+async function refreshProjectModels() {
+  const revision = ++projectModelsRevision;
+  const chat = hostSdk?.getChatModel?.().catch(() => undefined);
+  const image = fetch(projectApi("models/tool-bindings"))
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+  const [model, bindings] = await Promise.all([chat, image]);
+  if (revision !== projectModelsRevision) return;
+  defaultChatModel = model;
+  const imageBindings = bindings?.bindings?.filter(
+    (entry) => entry.key === "t2i" || entry.key?.endsWith(":t2i"),
+  );
+  const binding =
+    imageBindings?.find(
+      (entry) => entry.package === "@penguinharness/multimodal-tools",
+    ) ?? imageBindings?.find((entry) => !entry.package);
+  hostImageModel = binding?.model ?? null;
   if (!hostImageModel?.modelId) imageEngine = "local";
-  renderModelSelectors();
+  imageBindingDetail = hostImageModel?.modelId
+    ? [hostImageModel.provider, "项目绑定"].filter(Boolean).join(" · ")
+    : !bindings
+      ? "暂时无法读取项目绑定"
+      : binding
+        ? "项目尚未绑定图像模型"
+        : "项目尚未启用图像工具";
+  renderModelControls();
 }
 
 async function generateHostImage(shot, instruction) {
@@ -215,107 +233,109 @@ function currentVideoEngine() {
   return videoEngines.find((engine) => engine.mode === mode) ?? videoEngines[0];
 }
 
-function updateBarModelSummary() {
-  const label =
-    activeMode === "video"
-      ? currentVideoEngine().label
-      : activeMode === "script"
-        ? chatModel?.modelId || "宿主默认模型"
-        : imageEngine === "host"
-          ? hostImageModel.modelId
-          : "本地分镜画稿";
-  $("bar-model-summary").textContent = label;
+function modelName(model, fallback) {
+  return model?.label || model?.modelId || fallback;
 }
 
-function renderModelSelectors() {
-  for (const id of [
-    "start-chat-model-select",
-    "script-chat-model-select",
-    "dialog-chat-model-select",
-  ]) {
-    const select = $(id);
-    select.replaceChildren(
-      new Option(
-        defaultChatModel?.label
-          ? `宿主默认 · ${defaultChatModel.label}`
-          : "宿主默认模型",
-        "default",
-        false,
-        !chatModel,
+function videoAvailability(engine) {
+  if (capabilities.ffmpegAvailable === undefined) return "正在读取服务器状态";
+  if (!capabilities.ffmpegAvailable) return "服务器未安装 FFmpeg";
+  if (!capabilities[engine.capability])
+    return `服务器未配置 API 密钥（${engine.keyName}）`;
+  return "";
+}
+
+function renderModelControls() {
+  const effectiveChat = chatModel ?? defaultChatModel;
+  const video = currentVideoEngine();
+  const activeImage = imageEngine === "host" ? hostImageModel : null;
+  const labels = {
+    chat: [
+      "剧本模型",
+      modelName(
+        effectiveChat,
+        defaultChatModel === null ? "本地规则" : "项目默认",
       ),
-    );
-    if (chatModel) {
-      select.add(
-        new Option(
-          chatModel.label || `${chatModel.modelId} (${chatModel.provider})`,
-          "selected",
-          false,
-          true,
-        ),
-      );
+    ],
+    image: ["首帧模型", modelName(activeImage, "本地 SVG 画稿")],
+    video: ["视频模型", video.label],
+  };
+
+  for (const button of document.querySelectorAll("[data-model-kind]")) {
+    const kind = button.dataset.modelKind;
+    const [role, name] = labels[kind];
+    const unavailable = kind === "video" && videoAvailability(video);
+    const label = unavailable ? `${name} · 不可用` : name;
+    button.querySelector(".model-value").textContent = label;
+    button.title = `${role} · ${label}`;
+    button.setAttribute("aria-label", button.title);
+    if (kind === "chat") {
+      button.disabled = !hostSdk?.chooseChatModel || modelPending !== null;
+      button.setAttribute("aria-expanded", String(modelPending === "chat"));
     }
-    if (hostSdk?.chooseChatModel)
-      select.add(new Option("选择宿主模型…", "picker"));
   }
 
-  for (const id of [
-    "start-t2v-model-select",
-    "vid-t2v-model-select",
-    "dialog-t2v-model-select",
-  ]) {
-    const select = $(id);
-    const current = currentVideoEngine();
-    select.replaceChildren();
-    for (const engine of videoEngines) {
-      const available = Boolean(capabilities[engine.capability]);
-      const suffix = available
-        ? ""
-        : engine.mode === "studio-ffmpeg"
-          ? "（未安装）"
-          : "（未配置）";
-      const option = new Option(
-        engine.label + suffix,
-        engine.mode,
-        false,
-        engine.mode === current.mode,
-      );
-      option.disabled = !available;
-      select.add(option);
-    }
+  $("model-chat-detail").textContent = chatModel
+    ? [chatModel.provider, "本工作台指定"].filter(Boolean).join(" · ")
+    : defaultChatModel
+      ? [defaultChatModel.provider, "项目默认"].filter(Boolean).join(" · ")
+      : defaultChatModel === null
+        ? "项目尚无默认模型，创作时使用本地规则。"
+        : "跟随项目默认设置。";
+  $("model-use-default").hidden = !chatModel;
+  $("model-use-default").disabled = modelPending !== null;
+  $("model-image-label").textContent = modelName(
+    hostImageModel,
+    "项目图像模型",
+  );
+  $("model-image-detail").textContent = imageBindingDetail;
+
+  for (const input of document.querySelectorAll('[name="image-model"]')) {
+    input.checked = imageEngine === input.value;
+    input.disabled =
+      modelPending !== null ||
+      (input.value === "host" && !hostImageModel?.modelId);
   }
-  for (const id of ["kf-t2i-model-select", "dialog-t2i-model-select"]) {
-    const select = $(id);
-    select.replaceChildren(
-      new Option("本地 SVG 画稿", "local", false, imageEngine === "local"),
-    );
-    if (hostImageModel?.modelId) {
-      select.add(
-        new Option(
-          hostImageModel.modelId,
-          "host",
-          false,
-          imageEngine === "host",
-        ),
-      );
-    }
+
+  for (const input of document.querySelectorAll('[name="video-model"]')) {
+    const engine = videoEngines.find((option) => option.mode === input.value);
+    const unavailable = videoAvailability(engine);
+    const provider =
+      engine.mode === "seedance"
+        ? capabilities.seedanceModelId || engine.description
+        : engine.description;
+    const detail =
+      engine.mode === "studio-ffmpeg" ? provider : `云端生成 · ${provider}`;
+    input.checked = engine.mode === video.mode;
+    input.disabled = Boolean(unavailable) || modelPending !== null;
+    input.parentElement.querySelector("small").textContent =
+      unavailable || detail;
   }
-  $("dialog-pick-host-chat-btn").hidden = !hostSdk?.chooseChatModel;
-  $("dialog-open-host-settings-btn").hidden = !hostSdk?.openModelSettings;
-  updateBarModelSummary();
+
+  $("dialog-open-host-settings-btn").hidden =
+    !hostSdk?.openModelSettings || $("models-dialog").dataset.scope === "video";
 }
 
-async function setChatModel(value) {
-  if (isBusy) {
-    renderModelSelectors();
-    return;
+function showModelError(message) {
+  if ($("models-dialog").open) {
+    $("model-settings-error").textContent = message;
+    $("model-settings-error").hidden = false;
+  } else {
+    showNotice(message);
   }
+}
+
+async function setChatModel(pick) {
+  if (isBusy || modelPending || (pick && !hostSdk?.chooseChatModel)) return;
   isBusy = true;
+  modelPending = pick ? "chat" : "reset";
+  $("model-settings-error").hidden = true;
+  renderModelControls();
   try {
-    const next =
-      value === "picker"
-        ? await hostSdk?.chooseChatModel(chatModel ?? undefined)
-        : null;
-    if (value === "picker" && !next?.modelId) return;
+    const next = pick
+      ? await hostSdk.chooseChatModel(chatModel ?? defaultChatModel)
+      : null;
+    if (pick && !next?.modelId) return;
     const response = await apiRequest(
       "/ai/model",
       "POST",
@@ -325,28 +345,104 @@ async function setChatModel(value) {
     );
     chatModel = response.aiRuntime?.activeModel ?? null;
   } catch (err) {
-    showNotice(`切换剧本模型失败：${err.message}`);
+    showModelError(`切换剧本模型失败：${err.message}`);
   } finally {
     isBusy = false;
-    renderModelSelectors();
+    modelPending = null;
+    renderModelControls();
   }
 }
 
 async function setVideoEngine(mode) {
-  if (isBusy) {
-    renderModelSelectors();
+  const engine = videoEngines.find((option) => option.mode === mode);
+  if (isBusy || modelPending || !engine || videoAvailability(engine)) {
+    renderModelControls();
     return;
   }
   isBusy = true;
+  modelPending = "video";
+  $("model-settings-error").hidden = true;
+  renderModelControls();
   try {
     applyResponse(await apiRequest("/provider", "PUT", { mode }));
-    updateRailContext();
   } catch (err) {
-    showNotice(`切换视频引擎失败：${err.message}`);
+    showModelError(`切换视频模型失败：${err.message}`);
   } finally {
     isBusy = false;
-    renderModelSelectors();
+    modelPending = null;
+    renderModelControls();
   }
+}
+
+function bindModelControls() {
+  const dialog = $("models-dialog");
+  let dialogOpener = null;
+  dialog.addEventListener("close", () => {
+    dialogOpener?.setAttribute("aria-expanded", "false");
+    dialogOpener = null;
+  });
+  for (const engine of videoEngines) {
+    const row = document.createElement("label");
+    row.className = "model-option";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "video-model";
+    input.value = engine.mode;
+    const text = document.createElement("span");
+    const detail = document.createElement("small");
+    text.append(engine.label, " ", detail);
+    row.append(input, text);
+    $("model-video-options").append(row);
+    input.addEventListener("change", () => void setVideoEngine(input.value));
+  }
+
+  for (const input of document.querySelectorAll('[name="image-model"]')) {
+    input.addEventListener("change", () => {
+      if (!isBusy) imageEngine = input.value;
+      renderModelControls();
+    });
+  }
+  for (const button of document.querySelectorAll('[data-model-kind="chat"]')) {
+    button.addEventListener("click", async () => {
+      await setChatModel(true);
+      if (button.getClientRects().length) button.focus();
+    });
+  }
+  $("model-use-default").addEventListener(
+    "click",
+    () => void setChatModel(false),
+  );
+
+  for (const button of document.querySelectorAll("[data-model-open]")) {
+    button.setAttribute("aria-controls", dialog.id);
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("click", () => {
+      const scope = button.dataset.modelOpen;
+      dialog.dataset.scope = scope;
+      dialogOpener = button;
+      button.setAttribute("aria-expanded", "true");
+      for (const section of dialog.querySelectorAll("[data-model-section]")) {
+        section.hidden =
+          scope !== "all" && section.dataset.modelSection !== scope;
+      }
+      $("model-settings-error").hidden = true;
+      renderModelControls();
+      dialog.showModal();
+      if (scope !== "video") void refreshProjectModels();
+    });
+  }
+  $("dialog-open-host-settings-btn").addEventListener("click", async () => {
+    $("model-settings-error").hidden = true;
+    try {
+      await hostSdk?.openModelSettings?.();
+      void refreshProjectModels();
+    } catch (err) {
+      showModelError(`打开项目模型设置失败：${err.message}`);
+    }
+  });
+  window.addEventListener("focus", () => {
+    if (!isBusy && !document.hidden) void refreshProjectModels();
+  });
 }
 
 /**
@@ -641,7 +737,6 @@ function renderStudio() {
     scriptArea.value = projectState.scriptText || "";
   }
   renderLocksSection();
-  updateBarModelSummary();
   updateRailContext();
   renderTalkHistory();
   renderRecentEpisodes();
@@ -784,7 +879,7 @@ async function loadPresetProject(presetId, enterEditor = true) {
     const res = await apiRequest("/preset/load", "POST", { presetId });
     if (res?.state) {
       applyReplacement(res);
-      renderModelSelectors();
+      renderModelControls();
       selectedShotId = projectState.shots?.[0]?.shotId || "SHOT-001";
       renderStudio();
       if (enterEditor) {
@@ -941,8 +1036,9 @@ async function handleRerenderShotVideo(customInstruction = "") {
   const shot = getSelectedShot();
   if (!shot || isBusy) return;
   const engine = currentVideoEngine();
-  if (!capabilities[engine.capability]) {
-    showNotice(`${engine.label} 当前不可用，请在模型配置中检查视频引擎。`);
+  const unavailable = videoAvailability(engine);
+  if (unavailable) {
+    showNotice(`${engine.label} 当前不可用。 ${unavailable}。`);
     return;
   }
   if (
@@ -1076,49 +1172,7 @@ function bindEvents() {
   }
   $("start-source-select").addEventListener("change", setCreationSource);
   $("start-ask").addEventListener("submit", handleCreateFromIdea);
-  for (const id of [
-    "start-chat-model-select",
-    "script-chat-model-select",
-    "dialog-chat-model-select",
-  ]) {
-    $(id).addEventListener(
-      "change",
-      (event) => void setChatModel(event.target.value),
-    );
-  }
-  for (const id of [
-    "start-t2v-model-select",
-    "vid-t2v-model-select",
-    "dialog-t2v-model-select",
-  ]) {
-    $(id).addEventListener(
-      "change",
-      (event) => void setVideoEngine(event.target.value),
-    );
-  }
-  for (const id of ["kf-t2i-model-select", "dialog-t2i-model-select"]) {
-    $(id).addEventListener("change", (event) => {
-      imageEngine = event.target.value;
-      renderModelSelectors();
-    });
-  }
-  const openModels = () => {
-    $("models-dialog").showModal();
-    void syncHostImageModel();
-  };
-  $("start-model-settings-btn").addEventListener("click", openModels);
-  $("open-model-dialog-btn").addEventListener("click", openModels);
-  $("dialog-pick-host-chat-btn").addEventListener(
-    "click",
-    () => void setChatModel("picker"),
-  );
-  $("dialog-open-host-settings-btn").addEventListener("click", async () => {
-    try {
-      await hostSdk?.openModelSettings?.();
-    } catch (err) {
-      showNotice(`打开宿主模型设置失败：${err.message}`);
-    }
-  });
+  bindModelControls();
 
   for (const mode of ["keyframe", "video", "script"]) {
     $(`tab-mode-${mode}`).addEventListener("click", () => setMode(mode));
@@ -1413,7 +1467,7 @@ async function init() {
   bindEvents();
   setCreationSource();
   setMode("keyframe");
-  renderModelSelectors();
+  renderModelControls();
   try {
     const data = await apiRequest("/state");
     applyResponse(data);
@@ -1421,17 +1475,13 @@ async function init() {
     selectedShotId = projectState.shots[0]?.shotId || "SHOT-001";
     $("start-enter-editor-btn").disabled = false;
     renderStudio();
+    renderModelControls();
   } catch (err) {
     showNotice(`初始化失败：${err.message}`);
   }
   await loadSdk();
-  void syncHostImageModel();
-  try {
-    defaultChatModel = await hostSdk?.getChatModel?.();
-  } catch {
-    /* Standalone preview has no parent picker. */
-  }
-  renderModelSelectors();
+  renderModelControls();
+  await refreshProjectModels();
 }
 
 void init();
