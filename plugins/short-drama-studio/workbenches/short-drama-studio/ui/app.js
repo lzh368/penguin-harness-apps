@@ -17,7 +17,7 @@ let chatRead;
 const chatControls = new Map();
 let hostImageModel = null;
 let imageEngine = "local";
-let imageBindingDetail = "正在读取项目绑定…";
+let imageBindingDetail = "正在读取图像模型…";
 let projectModelsRevision = 0;
 let pickingChatSlot = null;
 let pendingVideoMode = null;
@@ -231,12 +231,12 @@ async function refreshImageBinding(revision) {
   hostImageModel = binding?.model ?? null;
   if (!hostImageModel?.modelId) imageEngine = "local";
   imageBindingDetail = hostImageModel?.modelId
-    ? [hostImageModel.provider, "项目绑定"].filter(Boolean).join(" · ")
+    ? hostImageModel.provider || ""
     : !bindings
-      ? "暂时无法读取项目绑定"
+      ? "暂时无法读取图像模型设置。"
       : binding
-        ? "项目尚未绑定图像模型"
-        : "项目尚未启用图像工具";
+        ? "请先在项目模型设置中选择图像模型。"
+        : "请先在项目中启用多模态工具插件。";
   renderModelControls();
 }
 

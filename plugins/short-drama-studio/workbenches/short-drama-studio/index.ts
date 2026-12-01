@@ -127,10 +127,8 @@ function getOrCreateAiRuntime(dataDir: string): AiRuntimeState {
       availableModels: [],
       status: "idle",
       taskType: "idle",
-      taskLabel:
-        "等待指令 · 请在上方选择项目已配置的对话模型（未配置时由本地规则与 FFmpeg 引擎驱动）",
-      thinkingText:
-        "尚未发起大模型会话。若已在 PenguinHarness「模型设置」中配置对话模型，点击拆镜或发送改镜指令将创建真实 Session 并流式回传思考链；未配置模型时自动使用本地结构化拆镜与 FFmpeg 渲染管线。",
+      taskLabel: "等待创作",
+      thinkingText: "",
       streamingText: "",
       lastUpdatedAt: new Date().toISOString(),
       history: [],
@@ -1270,7 +1268,13 @@ async function dispatchStudioRequest(
     }
     if (method === "POST") {
       if (!host.createSession)
-        return json({ error: "此宿主不支持图像会话。" }, 503);
+        return json(
+          {
+            error:
+              "当前无法调用图像模型。可在「首帧模型」中选择「本地 SVG 画稿」后重试。",
+          },
+          503,
+        );
       const session = await host.createSession({ approvalMode: "deny-all" });
       return json({
         sessionId: session.sessionId,

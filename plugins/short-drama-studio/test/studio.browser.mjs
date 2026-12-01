@@ -373,6 +373,36 @@ test("opens the host chat picker directly and keeps contextual model buttons in 
   assert.deepEqual(errors, []);
 });
 
+test("points to project model settings when no image model is selected", async (t) => {
+  const { page } = await openStudio(t);
+  await page.route(`${project}/models/tool-bindings`, (route) =>
+    route.fulfill({
+      json: {
+        bindings: [
+          {
+            key: "t2i",
+            package: "@penguinharness/multimodal-tools",
+            model: null,
+          },
+        ],
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "模型设置", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "模型设置" });
+  await settings.getByText("请先在项目模型设置中选择图像模型。").waitFor();
+  assert.equal(
+    await settings.getByRole("radio", { name: /项目图像模型/ }).isDisabled(),
+    true,
+  );
+  assert.equal(
+    await settings
+      .getByRole("button", { name: "打开项目模型设置" })
+      .isEnabled(),
+    true,
+  );
+});
+
 test("an empty project offers the chat picker and the script composer preserves its draft", async (t) => {
   const { page, errors, setCatalog } = await openStudio(t);
   setCatalog({

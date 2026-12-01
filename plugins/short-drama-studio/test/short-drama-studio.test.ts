@@ -3,7 +3,9 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import workbench from "../workbenches/short-drama-studio/index.ts";
+import workbench, {
+  handleStudioRequest,
+} from "../workbenches/short-drama-studio/index.ts";
 import type { DramaProjectState } from "../workbenches/short-drama-studio/preset.ts";
 import {
   compileMinimaxPayload,
@@ -66,6 +68,31 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     });
     return mod.api.main;
   }
+
+  it("offers the local drawing option when image sessions are unavailable", async () => {
+    const result = await handleStudioRequest(
+      {
+        method: "POST",
+        path: "/shots/SHOT-001/host-image",
+        query: {},
+        headers: {},
+        body: {},
+      },
+      {
+        dataPaths: () => ({
+          dataDir: tempDir,
+          stateDir: tempDir,
+          cacheDir: tempDir,
+        }),
+        log: () => {},
+      },
+    );
+    expect(result.status).toBe(503);
+    expect(result.body).toMatchObject({
+      error:
+        "当前无法调用图像模型。可在「首帧模型」中选择「本地 SVG 画稿」后重试。",
+    });
+  });
 
   it("initializes with the Cardboard House EP001 preset, consistency cards, and 8 playable MP4 shots", async () => {
     const main = createMainHandler();
