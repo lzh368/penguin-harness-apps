@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 短剧工作台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app" id="app" data-view="start" data-rail="off">
+      <!-- 顶部单行通知条 -->
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <!-- ==================== 视图 1：短剧首页（完全对齐 AI PPT / 演示文稿 启动页） ==================== -->
+      <section class="start" id="start-view" aria-labelledby="start-title">
+        <div class="file-home">
+          <header class="file-header">
+            <h1 id="start-title">AI 短剧工作台</h1>
+            <div class="file-header-actions">
+              <button
+                id="start-model-settings-btn"
+                type="button"
+                data-model-open="all"
+                aria-haspopup="dialog"
+              >
+                模型设置
+              </button>
+              <button
+                id="start-enter-editor-btn"
+                type="button"
+                class="wb-primary"
+                disabled
+              >
+                继续编辑
+              </button>
+            </div>
+          </header>
+
+          <div class="file-launch">
+            <!-- 左栏：新建 / 剧集模板卡片（16:9） -->
+            <section class="new-presentations" aria-labelledby="new-heading">
+              <div class="templates-heading">
+                <h2 id="new-heading">示例短剧</h2>
+              </div>
+              <div class="file-templates" id="start-templates">
+                <button type="button" data-preset="cardboard-house">
+                  <span
+                    class="template-sheet preview-card-dark"
+                    aria-hidden="true"
+                  >
+                    <small>治愈萌宠 · 8 镜</small>
+                    <strong>纸箱小屋</strong>
+                    <em>雨夜街头被救助的小橘猫与温暖新家</em>
+                  </span>
+                  <span class="template-label">纸箱小屋（8 镜示例）</span>
+                </button>
+                <button type="button" data-preset="rainy-rooftop">
+                  <span
+                    class="template-sheet preview-card-warm"
+                    aria-hidden="true"
+                  >
+                    <small>悬疑反转 · 6 镜</small>
+                    <strong>暴雨天台的交易</strong>
+                    <em>被调包的黑色手提箱与天台底牌对峙</em>
+                  </span>
+                  <span class="template-label">暴雨天台（6 镜示例）</span>
+                </button>
+                <button type="button" data-preset="mountain-temple">
+                  <span
+                    class="template-sheet preview-card-temple"
+                    aria-hidden="true"
+                  >
+                    <small>古风武侠 · 6 镜</small>
+                    <strong>山寺夜灯</strong>
+                    <em>竹林深处，一盏风灯照见剑影</em>
+                  </span>
+                  <span class="template-label">山寺夜灯（6 镜示例）</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- 右栏：使用 AI 创建（含直观明确的模型选择器 + 让 AI 生成） -->
+            <form id="start-ask" class="start-ask">
+              <div class="creation-heading">
+                <h2>
+                  <label id="start-prompt-label" for="start-prompt"
+                    >从短剧创意开始</label
+                  >
+                </h2>
+                <select id="start-source-select" aria-label="创作方式">
+                  <option value="idea">一句话创意</option>
+                  <option value="script">已有单集剧本</option>
+                </select>
+              </div>
+              <textarea
+                id="start-prompt"
+                rows="3"
+                maxlength="16000"
+                placeholder="这部短剧讲什么？例如：深夜末班地铁上，程序员收到一条来自10分钟后的自己的求救视频"
+              ></textarea>
+
+              <div class="ask-actions">
+                <div class="creation-parameters">
+                  <select
+                    id="start-genre-select"
+                    aria-label="短剧题材"
+                    title="短剧题材"
+                  >
+                    <option value="高能悬疑 / 反转短剧">悬疑反转</option>
+                    <option value="赛博科幻 / 都市奇幻">赛博奇幻</option>
+                    <option value="治愈萌宠 / 温情日常">治愈温情</option>
+                    <option value="古风仙侠 / 宿命对决">古风仙侠</option>
+                  </select>
+                  <select
+                    id="start-count-select"
+                    aria-label="分镜数量"
+                    title="分镜数量"
+                  >
+                    <option value="6">6 镜</option>
+                    <option value="4">4 镜</option>
+                    <option value="8">8 镜</option>
+                  </select>
+                </div>
+                <div class="creation-submit">
+                  <span class="chat-control"></span>
+                  <button
+                    id="start-create-btn"
+                    disabled
+                    type="submit"
+                    class="wb-primary"
+                  >
+                    生成剧本与分镜
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- 最近编辑剧集列表 -->
+          <h2 id="recent-heading">当前剧集</h2>
+          <div class="file-head" aria-hidden="true">
+            <span>短剧名称</span>
+            <span>镜数与时长</span>
+            <span>画风与一致性</span>
+          </div>
+          <ul
+            class="file-rows"
+            id="recent-episodes"
+            aria-labelledby="recent-heading"
+          ></ul>
+        </div>
+      </section>
+
+      <!-- ==================== 视图 2：聚焦式分镜与视频编辑器（完全对齐 AI PPT 编辑器布局） ==================== -->
+      <header class="bar" id="editor-bar">
+        <button
+          id="back-home-btn"
+          class="back-link"
+          type="button"
+          title="返回短剧首页"
+          aria-label="返回短剧首页"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6M9 12h12" />
+          </svg>
+        </button>
+
+        <div class="document-info">
+          <h1 id="project-title" class="deck-title">《纸箱小屋》</h1>
+          <span id="project-sync-meta" class="sync" role="status"
+            >已就绪 · 8 个镜头</span
+          >
+        </div>
+
+        <div class="file-picker">
+          <button
+            id="file-menu-btn"
+            class="quiet-command"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+          >
+            <span>文件</span>
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          <div id="file-menu" class="file-menu" role="menu" hidden>
+            <button id="menu-new-idea" type="button" role="menuitem">
+              新建 AI 短剧…
+            </button>
+            <button id="menu-load-cardboard" type="button" role="menuitem">
+              打开示例：《纸箱小屋》
+            </button>
+            <button id="menu-load-rooftop" type="button" role="menuitem">
+              打开示例：《暴雨天台的交易》
+            </button>
+            <button id="menu-load-temple" type="button" role="menuitem">
+              打开示例：《山寺夜灯》
+            </button>
+            <hr role="separator" />
+            <button id="menu-export-json" type="button" role="menuitem">
+              导出分镜工程 (.json)
+            </button>
+            <button id="menu-download-mp4" type="button" role="menuitem">
+              放映与导出 MP4
+            </button>
+          </div>
+        </div>
+
+        <!-- 居中三阶段聚焦切换（不堆砌信息，每次只看一个核心工作面） -->
+        <nav class="mode-tabs" aria-label="创作视图切换">
+          <button
+            type="button"
+            class="mode-tab active"
+            data-mode="keyframe"
+            id="tab-mode-keyframe"
+          >
+            1. 分镜生图
+          </button>
+          <button
+            type="button"
+            class="mode-tab"
+            data-mode="video"
+            id="tab-mode-video"
+          >
+            2. 视频生成
+          </button>
+          <button
+            type="button"
+            class="mode-tab"
+            data-mode="script"
+            id="tab-mode-script"
+          >
+            3. 剧本与角色锁
+          </button>
+        </nav>
+
+        <div class="editor-actions">
+          <button
+            id="open-model-dialog-btn"
+            type="button"
+            class="quiet-command"
+            data-model-open="all"
+            aria-haspopup="dialog"
+          >
+            模型设置
+          </button>
+          <button
+            id="rail-toggle-btn"
+            type="button"
+            class="quiet-command"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5h16v14H4zM14 5v14" />
+            </svg>
+            <span>AI 改镜</span>
+          </button>
+          <button id="present-episode-btn" type="button" class="wb-primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4l13 8-13 8z" />
+            </svg>
+            <span>放映与导出</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage" id="editor-stage">
+        <!-- 左侧：16:9 分镜缩略图导航轨（对齐 AI PPT 左侧幻灯片缩略图轨） -->
+        <aside class="shot-rail" aria-label="分镜列表">
+          <div class="shot-rail-head">
+            <span id="shot-rail-count">共 8 镜</span>
+            <button id="rail-script-btn" type="button" class="link">
+              剧本与设定
+            </button>
+          </div>
+          <ol class="shot-thumbs" id="shot-thumbs-list"></ol>
+          <button id="add-shot-btn" type="button" class="add-shot-btn">
+            + 新增分镜
+          </button>
+        </aside>
+
+        <!-- 中央：唯一视觉焦点画布（16:9 分镜画面 / 16:9 动态视频 / 剧本与角色设定单页） -->
+        <section class="canvas-area" aria-label="当前工作区">
+          <!-- 焦点工作面 A：16:9 分镜生图画布 -->
+          <div class="canvas-pane" id="pane-keyframe">
+            <div class="canvas-top-meta">
+              <div class="canvas-shot-title">
+                <span class="shot-pill" id="kf-shot-badge">第 1 镜</span>
+                <strong id="kf-shot-title">雨夜街头·纸箱微颤</strong>
+                <span class="shot-sub" id="kf-shot-meta"
+                  >中景 · 平视视角 · 6s</span
+                >
+              </div>
+              <div class="canvas-nav-btns">
+                <button id="kf-prev-btn" type="button" class="quiet-btn">
+                  ← 上一镜
+                </button>
+                <button id="kf-next-btn" type="button" class="quiet-btn">
+                  下一镜 →
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-frame">
+              <img
+                id="kf-preview-img"
+                class="hero-media"
+                alt="当前分镜首帧画面"
+              />
+            </div>
+
+            <p class="hero-dialogue" id="kf-dialogue-preview"></p>
+
+            <!-- 画布正下方聚焦操作与生图模型选择条 -->
+            <div class="canvas-action-bar">
+              <button
+                class="model-trigger"
+                type="button"
+                data-model-kind="image"
+                data-model-open="image"
+                aria-haspopup="dialog"
+              >
+                <span class="model-value">本地 SVG 画稿</span>
+              </button>
+              <select
+                id="kf-camera-type-select"
+                aria-label="镜头景别"
+                title="镜头景别"
+              >
+                <option value="特写 (Close-Up)">特写镜头</option>
+                <option value="近景 (Medium Close-Up)">近景镜头</option>
+                <option value="中景 (Medium Shot)">中景镜头</option>
+                <option value="全景 (Wide Shot)">全景镜头</option>
+                <option value="远景 (Extreme Wide)">远景镜头</option>
+              </select>
+              <button id="kf-regen-btn" type="button" class="wb-primary">
+                重绘本镜画面
+              </button>
+              <button id="kf-to-video-btn" type="button">
+                去生成本镜视频 →
+              </button>
+            </div>
+          </div>
+
+          <!-- 焦点工作面 B：16:9 视频生成与预览画布 -->
+          <div class="canvas-pane" id="pane-video" hidden>
+            <div class="canvas-top-meta">
+              <div class="canvas-shot-title">
+                <span class="shot-pill" id="vid-shot-badge">第 1 镜</span>
+                <strong id="vid-shot-title">雨夜街头·纸箱微颤</strong>
+                <span class="shot-sub" id="vid-shot-meta"
+                  >v1 · 6s · SHA-256 已锁定</span
+                >
+              </div>
+              <div class="canvas-nav-btns">
+                <button id="vid-prev-btn" type="button" class="quiet-btn">
+                  ← 上一镜
+                </button>
+                <button id="vid-next-btn" type="button" class="quiet-btn">
+                  下一镜 →
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-frame">
+              <video
+                id="vid-preview-player"
+                class="hero-media"
+                controls
+                playsinline
+                preload="metadata"
+              ></video>
+            </div>
+
+            <p class="hero-dialogue" id="vid-dialogue-preview"></p>
+
+            <!-- 视频画布正下方聚焦操作与视频引擎选择条 -->
+            <div class="canvas-action-bar">
+              <button
+                class="model-trigger"
+                type="button"
+                data-model-kind="video"
+                data-model-open="video"
+                aria-haspopup="dialog"
+              >
+                <span class="model-value">本地 FFmpeg</span>
+              </button>
+              <select
+                id="vid-motion-select"
+                aria-label="运镜方式"
+                title="动态运镜"
+              >
+                <option value="slow-push-in">缓慢情绪推进</option>
+                <option value="gentle-pull-back">平稳拉远运镜</option>
+                <option value="pan-right">水平横摇跟拍</option>
+                <option value="micro-handheld">手持呼吸感</option>
+                <option value="default">标准稳定运镜</option>
+              </select>
+              <select
+                id="vid-palette-select"
+                aria-label="画面调色"
+                title="电影调色"
+              >
+                <option value="cold-rain">冷峻雨夜蓝</option>
+                <option value="warm-amber">琥珀暖金光</option>
+                <option value="cinema-contrast">银幕高反差</option>
+                <option value="dream-soft">柔焦电影感</option>
+                <option value="default">标准自然影调</option>
+              </select>
+              <button id="vid-rerender-btn" type="button" class="wb-primary">
+                重新渲染本镜视频
+              </button>
+              <a id="vid-download-link" class="button-link" href="#" download
+                >下载本镜 MP4</a
+              >
+            </div>
+          </div>
+
+          <!-- 焦点工作面 C：剧本正文与角色/场景一致性锁（清爽单页文档） -->
+          <div class="canvas-pane" id="pane-script" hidden>
+            <div class="script-sheet">
+              <div class="script-sheet-head">
+                <div>
+                  <h2>剧本正文与角色设定</h2>
+                  <p class="muted-note">
+                    修改剧本后可同步更新分镜；开启角色与场景锁可确保跨镜头人物长相、服装与环境一致。
+                  </p>
+                </div>
+                <div class="script-sheet-actions">
+                  <span class="chat-control"></span>
+                  <button
+                    id="script-sync-shots-btn"
+                    type="button"
+                    class="wb-primary"
+                  >
+                    按剧本同步分镜
+                  </button>
+                </div>
+              </div>
+
+              <label class="field-block">
+                <span>分集剧本正文</span>
+                <textarea id="script-editor-textarea" rows="10"></textarea>
+              </label>
+
+              <div class="locks-columns">
+                <div>
+                  <div class="locks-head">
+                    <h3>角色造型锁</h3>
+                    <span class="muted-note" id="char-lock-summary"
+                      >2 位主角已锁定</span
+                    >
+                  </div>
+                  <div id="character-locks-list" class="locks-list"></div>
+                </div>
+                <div>
+                  <div class="locks-head">
+                    <h3>场景光影锁</h3>
+                    <span class="muted-note" id="loc-lock-summary"
+                      >2 处场景已锁定</span
+                    >
+                  </div>
+                  <div id="location-locks-list" class="locks-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右侧：AI 对话改镜与当前镜头精修栏（对齐 AI PPT 右侧 Ask AI 栏） -->
+        <aside id="rail" class="rail" aria-labelledby="rail-title">
+          <header class="rail-head">
+            <h2 id="rail-title">AI 修改与参数</h2>
+            <button id="rail-reset-btn" type="button" class="link">
+              清空记录
+            </button>
+          </header>
+
+          <!-- 当前选中镜头的精简核心字段（不堆砌） -->
+          <div class="rail-inspector">
+            <label class="rail-field">
+              <span>本镜台词 / 旁白字幕</span>
+              <input
+                id="rail-dialogue-input"
+                type="text"
+                placeholder="输入本镜台词或旁白…"
+              />
+            </label>
+            <label class="rail-field">
+              <span>画面与动作描述 (Prompt)</span>
+              <textarea
+                id="rail-prompt-input"
+                rows="4"
+                placeholder="描述本镜画面构图、人物动作与光影…"
+              ></textarea>
+            </label>
+            <details class="shot-details">
+              <summary>角色、场景与镜头参数</summary>
+              <fieldset id="shot-cast"><legend>出场角色</legend></fieldset>
+              <label class="rail-field"
+                >所属场景<select id="shot-location"></select
+              ></label>
+              <label class="rail-field"
+                >景别<input id="shot-framing" type="text"
+              /></label>
+              <label class="rail-field"
+                >机位<input id="shot-angle" type="text"
+              /></label>
+              <label class="rail-field"
+                >运镜<input id="shot-movement" type="text"
+              /></label>
+              <label class="rail-field"
+                >动作（每行一条）<textarea
+                  id="shot-actions"
+                  rows="3"
+                ></textarea>
+              </label>
+            </details>
+            <div class="rail-inspector-actions">
+              <span class="muted-note" id="rail-isolation-note"
+                >其余镜头 SHA-256 锁定</span
+              >
+              <button id="rail-save-shot-btn" type="button" class="quiet-btn">
+                保存分镜
+              </button>
+            </div>
+          </div>
+
+          <ol id="talk" class="talk" aria-label="AI 修改记录"></ol>
+
+          <form id="ask-form" class="ask">
+            <p id="ask-context" class="context">当前选中：第 1 镜 · 雨夜街头</p>
+            <textarea
+              id="ask-prompt"
+              rows="3"
+              maxlength="4000"
+              placeholder="用自然语言让 AI 修改，例如：把这镜改成特写镜头、增加雨夜霓虹反射，或修改剧本结尾…"
+              required
+            ></textarea>
+            <div class="ask-actions">
+              <select id="ask-target-select" aria-label="AI 修改目标">
+                <option value="keyframe">AI 改本镜画面</option>
+                <option value="video">AI 改本镜视频</option>
+                <option value="script">AI 改全剧剧本</option>
+              </select>
+              <div class="rail-submit">
+                <span class="chat-control" id="ask-chat-control" hidden></span>
+                <button id="ask-send-btn" type="submit" class="wb-primary">
+                  发送
+                </button>
+              </div>
+            </div>
+          </form>
+        </aside>
+      </main>
+
+      <dialog id="confirm-dialog" aria-labelledby="confirm-message">
+        <form method="dialog" class="dialog-box">
+          <p id="confirm-message"></p>
+          <div class="dialog-actions">
+            <button type="submit" value="cancel" autofocus>取消</button>
+            <button
+              id="confirm-submit-btn"
+              type="submit"
+              value="confirm"
+              class="wb-primary"
+            ></button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="models-dialog" aria-labelledby="models-dialog-title">
+        <form method="dialog" class="dialog-box model-dialog-box">
+          <header class="dialog-header">
+            <h2 id="models-dialog-title">模型设置</h2>
+          </header>
+
+          <section
+            class="model-section"
+            data-model-section="chat"
+            aria-labelledby="model-chat-title"
+          >
+            <h3 id="model-chat-title">剧本模型</h3>
+            <div class="model-chat-actions">
+              <span class="chat-control"></span>
+              <button id="model-use-default" class="link" type="button" hidden>
+                清除选择
+              </button>
+            </div>
+            <p class="model-detail" id="model-chat-detail"></p>
+          </section>
+
+          <fieldset class="model-section" data-model-section="image">
+            <legend>首帧模型</legend>
+            <label class="model-option">
+              <input type="radio" name="image-model" value="local" checked />
+              <span>本地 SVG 画稿 <small>构图与镜头预览</small></span>
+            </label>
+            <label class="model-option">
+              <input
+                type="radio"
+                name="image-model"
+                value="host"
+                disabled
+                aria-describedby="model-image-detail"
+              />
+              <span
+                ><span id="model-image-label">项目图像模型</span>
+                <small id="model-image-detail"></small
+              ></span>
+            </label>
+          </fieldset>
+
+          <fieldset class="model-section" data-model-section="video">
+            <legend>视频模型</legend>
+            <div id="model-video-options" class="model-options"></div>
+          </fieldset>
+
+          <p
+            id="model-settings-error"
+            class="model-error"
+            role="alert"
+            hidden
+          ></p>
+          <div class="dialog-actions model-dialog-actions">
+            <button id="dialog-open-host-settings-btn" type="button">
+              打开项目模型设置
+            </button>
+            <button type="submit" value="close" class="wb-primary">完成</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- ==================== 弹窗 2：全集连续放映与导出成片（对齐 AI PPT 放映模式） ==================== -->
+      <dialog id="player-dialog" aria-labelledby="player-dialog-title">
+        <div class="player-box">
+          <header class="player-header">
+            <div>
+              <strong id="player-dialog-title">放映与导出</strong>
+              <span
+                id="player-dialog-meta"
+                class="muted-note"
+                role="status"
+              ></span>
+            </div>
+            <div class="player-header-actions">
+              <button id="player-play-all-btn" type="button">按顺序放映</button>
+              <button id="player-compose-btn" type="button">合成 MP4</button>
+              <a id="player-download-mp4" class="button-link wb-primary" hidden>
+                下载 MP4
+              </a>
+              <button id="player-close-btn" type="button">返回编辑</button>
+            </div>
+          </header>
+          <div class="player-stage">
+            <video
+              id="master-video-player"
+              controls
+              playsinline
+              preload="metadata"
+            ></video>
+          </div>
+        </div>
+      </dialog>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
