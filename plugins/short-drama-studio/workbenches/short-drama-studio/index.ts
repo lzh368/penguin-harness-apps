@@ -18,6 +18,7 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  type BreakdownResult,
   breakdownScriptDeterministic,
   generateScriptFromIdea,
   parseSceneBlocksFromScript,
@@ -40,6 +41,7 @@ import {
   compileShotPromptWithAnchors,
   createCardboardHousePreset,
 } from "./preset.js";
+import { handleShotMedia } from "./media-routes.js";
 import { generateShotKeyframeSvgDataUrl } from "./scene-synthesizer.js";
 import {
   computeFileSha256,
@@ -371,6 +373,34 @@ function readScriptDraft(
     : null;
 }
 
+function applyScriptDraft(
+  state: DramaProjectState,
+  scriptText: string,
+  parsed: BreakdownResult,
+  newProject = false,
+) {
+  if (!newProject && state.scriptText === scriptText) return;
+  state.episodeGeneration = randomUUID();
+  state.scriptText = scriptText;
+  state.scriptConfirmed = false;
+  state.title = parsed.title;
+  state.subtitle = parsed.subtitle;
+  state.genre = parsed.genre;
+  state.visualStyle =
+    scriptText.match(/(?:^|[|｜])\s*画风[:：]\s*([^|｜\n]+)/m)?.[1].trim() ||
+    (newProject ? "" : state.visualStyle);
+  state.characters = parsed.characters;
+  state.locations = parsed.locations;
+  state.shots = parsed.shots;
+  state.targetDurationSec = parsed.shots.reduce(
+    (sum, shot) => sum + shot.durationSec,
+    0,
+  );
+  delete state.lastExport;
+  delete state.directorNotes;
+  state.updatedAt = new Date().toISOString();
+}
+
 function json(body: unknown, status = 200): WorkbenchResponse {
   return {
     status,
@@ -469,6 +499,7 @@ async function saveState(
 
 async function loadOrInitializeState(
   dataDir: string,
+  startingScript: boolean,
 ): Promise<DramaProjectState> {
   const file = stateFilePath(dataDir);
   try {
@@ -489,6 +520,16 @@ async function loadOrInitializeState(
   }
 
   const state = createCardboardHousePreset();
+  state.episodeGeneration = randomUUID();
+  if (startingScript) {
+    return {
+      ...state,
+      scriptText: "",
+      scriptConfirmed: false,
+      shots: [],
+      auditLog: [],
+    };
+  }
   state.shots = await ensurePresetShotVideosCopied({
     shots: state.shots,
     presetAssetsDir,
@@ -786,7 +827,46 @@ async function dispatchStudioRequest(
       ? "/"
       : rawPath;
 
-  const state = await loadOrInitializeState(dataDir);
+  const startingScript =
+    method === "POST" &&
+    (routePath === "/script/from-idea" ||
+      (routePath === "/script/breakdown" &&
+        typeof asRecord(req.body).scriptText === "string"));
+  const state = await loadOrInitializeState(dataDir, startingScript);
+  const changesDraft =
+    (method === "PUT" &&
+      (routePath === "/consistency" ||
+        /^\/shots\/SHOT-\d{3}$/.test(routePath))) ||
+    (method === "POST" &&
+      [
+        "/script/breakdown",
+        "/script/revise",
+        "/script/from-idea",
+        "/preset/load",
+        "/shots",
+      ].includes(routePath));
+  if (changesDraft) {
+    const { projectUpdatedAt, updatedAt } = asRecord(req.body);
+    const shotId = routePath.split("/")[2];
+    if (
+      (projectUpdatedAt !== undefined &&
+        projectUpdatedAt !== state.updatedAt) ||
+      (updatedAt !== undefined &&
+        method === "PUT" &&
+        routePath.startsWith("/shots/") &&
+        state.shots.find((shot) => shot.shotId === shotId)?.updatedAt !==
+          updatedAt)
+    ) {
+      return json(
+        {
+          error:
+            "剧集已在其他页面更新。请核对最新内容，再决定是否保留当前改动。",
+          state,
+        },
+        409,
+      );
+    }
+  }
   const runtime = getOrCreateAiRuntime(dataDir);
   const aiRuntime = method === "GET" ? { ...runtime } : runtime;
   aiRuntime.activeModel = state.chatModel ?? null;
@@ -846,6 +926,7 @@ async function dispatchStudioRequest(
 
     if (presetId === "cardboard-house") {
       const fresh = createCardboardHousePreset();
+      fresh.episodeGeneration = randomUUID();
       fresh.chatModel = state.chatModel;
       fresh.providerConfig = state.providerConfig;
       fresh.shots = await ensurePresetShotVideosCopied({
@@ -855,13 +936,11 @@ async function dispatchStudioRequest(
         projectTitle: fresh.title,
         overwrite: true,
       });
-      fresh.directorNotes =
-        "【导演阐述 · 《纸箱小屋》】全片共 8 镜（40s），采用毛毡微缩实拍质感与琥珀暖光 vs 雨夜冷蓝的双色温叙事对比，通过小橘猫米粒与蓝领巾小狗豆豆的动作节拍传递治愈情绪。";
+      fresh.directorNotes = `全片共 ${fresh.shots.length} 镜，预计 ${fresh.targetDurationSec} 秒。便利店里的暖光与街头的冷雨交替出现，串起店员与小橘猫的相遇。`;
       fresh.updatedAt = new Date().toISOString();
       await saveState(dataDir, fresh);
 
-      aiRuntime.taskLabel =
-        "已加载精选剧集《纸箱小屋》EP001（8 镜毛毡治愈萌宠）";
+      aiRuntime.taskLabel = "已加载《纸箱小屋》EP001（8 镜）";
       aiRuntime.lastUpdatedAt = new Date().toISOString();
 
       return json({
@@ -876,7 +955,7 @@ async function dispatchStudioRequest(
         ? MOUNTAIN_TEMPLE_SCRIPT
         : RAINY_ROOFTOP_SCRIPT;
 
-    const parsed = breakdownScriptDeterministic(targetScript, state);
+    const parsed = breakdownScriptDeterministic(targetScript);
     const hydratedShots = await ensurePresetShotVideosCopied({
       shots: parsed.shots.map(withFreshVideoFile),
       presetAssetsDir,
@@ -885,7 +964,10 @@ async function dispatchStudioRequest(
       overwrite: true,
     });
 
+    state.episodeGeneration = randomUUID();
     state.scriptText = targetScript;
+    state.scriptConfirmed = true;
+    delete state.lastExport;
     state.title = parsed.title;
     state.subtitle = parsed.subtitle;
     state.genre = parsed.genre;
@@ -898,13 +980,13 @@ async function dispatchStudioRequest(
     );
     state.directorNotes =
       presetId === "mountain-temple"
-        ? "【导演阐述 · 《山寺夜灯》】全片共 6 镜（30s），采用东方禅意武侠影调，以满月冷辉、古寺暖黄风灯与竹林飞萤构成三层景深，突出青衣侠女叶知秋与白眉老僧的静水深流对峙。"
-        : "【导演阐述 · 《暴雨天台》】全片共 6 镜（30s），采用新黑色电影（Neo-Noir）雨夜冷蓝与霓虹青橙反差影调，围绕沈星河与陆沉舟手中的蓝光加密密钥展开高张力推拉运镜。";
+        ? "竹林里的月光与古寺檐下的油灯，串起沈青归还故人遗剑的六个镜头。"
+        : "在冷蓝雨夜和霓虹招牌的反光中，林深与周岚围绕加密 U 盘展开对峙。";
     state.updatedAt = new Date().toISOString();
 
     appendAudit(state, {
       action: "breakdown-script",
-      summary: `已加载并渲染剧集《${state.title}》：生成 ${state.characters.length} 张角色设定卡、${state.locations.length} 张场景设定卡与 ${state.shots.length} 个专属场景 MP4 分镜（总时长 ${state.targetDurationSec}s）。`,
+      summary: `已加载并渲染剧集${state.title}：生成 ${state.characters.length} 张角色设定卡、${state.locations.length} 张场景设定卡与 ${state.shots.length} 个专属场景 MP4 分镜（总时长 ${state.targetDurationSec}s）。`,
     });
 
     await saveState(dataDir, state);
@@ -913,6 +995,52 @@ async function dispatchStudioRequest(
       aiRuntime,
       capabilities: getRuntimeCapabilities(aiRuntime),
     });
+  }
+
+  if (method === "POST" && routePath === "/script/confirm") {
+    const { scriptText, projectUpdatedAt } = asRecord(req.body);
+    if (
+      typeof scriptText !== "string" ||
+      !scriptText.trim() ||
+      !state.shots.length
+    )
+      return json({ error: "请先保存剧本并生成分镜清单。" }, 400);
+    if (scriptText !== state.scriptText)
+      return json(
+        { error: "剧本与当前保存的版本不同，请先保存正文并核对分镜。" },
+        409,
+      );
+    if (state.scriptConfirmed === false) {
+      if (
+        projectUpdatedAt !== undefined &&
+        projectUpdatedAt !== state.updatedAt
+      )
+        return json({ error: "分镜清单已更新，请刷新后核对当前版本。" }, 409);
+      state.scriptConfirmed = true;
+      state.updatedAt = new Date().toISOString();
+      appendAudit(state, {
+        action: "confirm-script",
+        summary: `已确认${state.title}剧本与 ${state.shots.length} 镜分镜清单。`,
+      });
+      await saveState(dataDir, state);
+    }
+    return json({ state, aiRuntime });
+  }
+
+  if (
+    state.scriptConfirmed === false &&
+    (method === "POST" || method === "PUT") &&
+    (routePath === "/episode/export" ||
+      routePath === "/shots/generate-all-images" ||
+      (routePath === "/ai/director" && asRecord(req.body).stage !== "script") ||
+      /^\/shots\/SHOT-\d{3}\/(?:reference-image|host-video|image-to-video|image-preview|host-image|generate-image|rerender|generate|retry)$/.test(
+        routePath,
+      ))
+  ) {
+    return json(
+      { error: "请先在「剧本与分镜」中确认当前剧本和分镜清单，再开始制作。" },
+      409,
+    );
   }
 
   // The composer sends the model shown in that tab, including null for local
@@ -931,22 +1059,29 @@ async function dispatchStudioRequest(
     return json({ error: "请选择包含服务商和模型名称的对话模型。" }, 400);
   }
 
-  // 3. POST /script/breakdown (AI-powered script breakdown + custom scene video synthesis)
+  // 3. POST /script/breakdown
   if (method === "POST" && routePath === "/script/breakdown") {
     const body = asRecord(req.body);
     const scriptText =
-      typeof body.scriptText === "string" && body.scriptText.trim()
-        ? body.scriptText
-        : state.scriptText;
+      body.scriptText === undefined ? state.scriptText : body.scriptText;
+    if (typeof scriptText !== "string" || !scriptText.trim())
+      return json({ error: "请输入需要拆解的剧本正文。" }, 400);
+    const newProject = body.newProject === true || !state.scriptText;
+    if (!newProject && scriptText === state.scriptText && state.shots.length)
+      return json({
+        state,
+        aiRuntime,
+        capabilities: getRuntimeCapabilities(aiRuntime),
+      });
 
-    let parsed = breakdownScriptDeterministic(scriptText, state);
+    let parsed = breakdownScriptDeterministic(scriptText);
     const initialModelTag = scriptSelection?.label;
 
     const userMsg: AiChatMessage = {
       id: `msg-user-${Date.now()}`,
       role: "user",
-      title: `拆解剧本《${parsed.title}》`,
-      content: `对剧本《${parsed.title}》（${parsed.genre}）进行分镜拆解，提取角色与场景一致性锁，并为每个镜头制定景别、机位、运镜与视觉提示词。`,
+      title: `拆解剧本${parsed.title}`,
+      content: `对剧本${parsed.title}（${parsed.genre}）进行分镜拆解，整理角色外观和场景设定，并为每个镜头制定景别、机位、运镜与视觉提示词。`,
       modelId: initialModelTag,
       createdAt: new Date().toISOString(),
     };
@@ -959,19 +1094,19 @@ async function dispatchStudioRequest(
     ].join("\n\n");
 
     const fallbackThinking = [
-      `1. 解析剧本结构：识别剧名《${parsed.title}》（${parsed.subtitle}），题材风格为「${parsed.genre}」；`,
-      `2. 提取视觉锚点：锁定 ${parsed.characters.map((c) => c.name).join("、")} 共 ${parsed.characters.length} 位核心角色外观特征与 ${parsed.locations.map((l) => l.name).join("、")} 场景光影锚点；`,
-      `3. 规划镜头调度：拆解为 ${parsed.shots.length} 个连续分镜（总时长 ${parsed.shots.reduce((a, b) => a + b.durationSec, 0)}s），建立首尾帧视觉连贯锁与专属动态分镜画面。`,
+      `1. 解析剧本结构：识别剧名${parsed.title}（${parsed.subtitle}），题材风格为「${parsed.genre}」；`,
+      `2. 整理角色外观（${parsed.characters.map((c) => c.name).join("、")}）和场景布光（${parsed.locations.map((l) => l.name).join("、")}）。`,
+      `3. 规划镜头调度：拆解为 ${parsed.shots.length} 个连续分镜（总时长 ${parsed.shots.reduce((a, b) => a + b.durationSec, 0)}s），整理景别、运镜、动作和台词。`,
     ].join("\n");
 
-    const fallbackDirectorNotes = `【导演阐述 · 《${parsed.title}》】本集采用「${parsed.genre}」电影级视听语言，围绕 ${parsed.characters.map((c) => c.name).join(" 与 ")} 在「${parsed.locations[0]?.name || "核心场景"}」的戏剧冲突展开。全片拆解为 ${parsed.shots.length} 个高密度镜头，通过远景建立空间压迫感、中景交代人物关系、特写捕捉眼神与关键道具细节，并将角色与场景一致性锚点自动编译至每一镜的视频生成提示词中。`;
+    const fallbackDirectorNotes = `本集共 ${parsed.shots.length} 镜。角色包括${parsed.characters.map((c) => c.name).join("、")}，场景包括${parsed.locations.map((l) => l.name).join("、")}。`;
 
     const aiRes = await runHostAiTask({
       host,
       runtime: aiRuntime,
       model: scriptSelection,
       taskType: "breakdown",
-      taskLabel: `正在拆解剧本《${parsed.title}》并合成专属场景分镜视频...`,
+      taskLabel: `正在拆解剧本${parsed.title}并整理分镜清单…`,
       prompt: aiPrompt,
       fallbackThinking,
       fallbackText: fallbackDirectorNotes,
@@ -979,39 +1114,24 @@ async function dispatchStudioRequest(
     const modelDraft = aiRes.usedLiveSession
       ? readScriptDraft(aiRes.text)
       : null;
-    if (modelDraft) parsed = breakdownScriptDeterministic(modelDraft, state);
+    if (modelDraft) parsed = breakdownScriptDeterministic(modelDraft);
     const usedModelTag = modelUsageLabel(scriptSelection, Boolean(modelDraft));
 
-    const videosDir = videosDirPath(dataDir);
-    const hydratedShots = await ensurePresetShotVideosCopied({
-      shots: parsed.shots.map(withFreshVideoFile),
-      presetAssetsDir,
-      targetVideosDir: videosDir,
-      projectTitle: parsed.title,
-      overwrite: true,
-    });
-
-    state.scriptText = scriptText;
-    state.title = parsed.title;
-    state.subtitle = parsed.subtitle;
-    state.genre = parsed.genre;
-    state.characters = parsed.characters;
-    state.locations = parsed.locations;
-    state.shots = hydratedShots;
+    if (!parsed.shots.length)
+      return json(
+        { error: "未找到分镜内容，请补充动作、台词或分场描述。" },
+        400,
+      );
+    applyScriptDraft(state, modelDraft ?? scriptText, parsed, newProject);
     state.directorNotes = modelDraft
       ? `已从剧本拆解 ${parsed.shots.length} 镜。`
       : fallbackDirectorNotes;
-    state.targetDurationSec = hydratedShots.reduce(
-      (acc, s) => acc + s.durationSec,
-      0,
-    );
-    state.updatedAt = new Date().toISOString();
 
     const assistantMsg: AiChatMessage = {
       id: `msg-ai-${Date.now()}`,
       role: "assistant",
-      title: `已完成《${state.title}》${state.shots.length} 镜拆解与视频生成`,
-      content: `${state.directorNotes}\n\n 已生成 ${state.characters.length} 张角色设定锁、${state.locations.length} 张场景光影锁，并为 ${state.shots.map((s) => s.shotId).join(" ~ ")} 渲染了专属场景关键帧与 1280×720 MP4 预览视频。`,
+      title: `已完成${state.title}${state.shots.length} 镜剧本拆解`,
+      content: `${state.directorNotes}\n\n请在「剧本与分镜」核对每一镜的动作、台词和时长，然后确认剧本。`,
       thinking: aiRes.thinking,
       modelId: usedModelTag,
       sessionId: aiRes.sessionId || undefined,
@@ -1019,12 +1139,12 @@ async function dispatchStudioRequest(
       modifiedShots: state.shots.map((s) => s.shotId),
     };
     aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
-    aiRuntime.taskLabel = `《${state.title}》拆镜完成（${state.shots.length} 镜 · ${state.targetDurationSec}s · ${usedModelTag}）`;
+    aiRuntime.taskLabel = `${state.title}拆镜完成（${state.shots.length} 镜 · ${state.targetDurationSec}s · ${usedModelTag}）`;
 
     appendAudit(state, {
       action: "breakdown-script",
       providerUsed: usedModelTag,
-      summary: `已完成《${state.title}》剧本拆解（${usedModelTag}）：生成 ${state.characters.length} 张角色设定卡、${state.locations.length} 张场景设定卡与 ${state.shots.length} 个结构化分镜视频（总时长 ${state.targetDurationSec}s）。`,
+      summary: `已完成${state.title}剧本拆解（${usedModelTag}）：生成 ${state.characters.length} 张角色设定卡、${state.locations.length} 张场景设定卡与 ${state.shots.length} 个分镜脚本（预计总时长 ${state.targetDurationSec}s）。`,
     });
 
     await saveState(dataDir, state);
@@ -1036,7 +1156,7 @@ async function dispatchStudioRequest(
     });
   }
 
-  // 3a-1. POST /script/from-idea (Expand a 1-sentence creative idea into a full script + breakdown + keyframes)
+  // 3a-1. POST /script/from-idea
   if (method === "POST" && routePath === "/script/from-idea") {
     const body = asRecord(req.body);
     const idea = String(body.idea || "").trim();
@@ -1055,7 +1175,7 @@ async function dispatchStudioRequest(
       visualStyle,
       shotCount,
     });
-    const localDraft = breakdownScriptDeterministic(localScript, state);
+    const localDraft = breakdownScriptDeterministic(localScript);
     const initialModelTag = scriptSelection?.label;
 
     const userMsg: AiChatMessage = {
@@ -1070,18 +1190,18 @@ async function dispatchStudioRequest(
 
     const fallbackThinking = [
       `1. 提炼核心创意冲突：「${idea.slice(0, 48)}」，确立题材「${genre}」与视觉画风「${visualStyle}」；`,
-      `2. 构建角色与场景圣经：设计 ${localDraft.characters.map((c) => c.name).join("、")} 的造型一致性锚点与「${localDraft.locations.map((l) => l.name).join("、")}」的主光源色温；`,
-      `3. 编写 ${localDraft.shots.length} 镜结构化分镜脚本（起承转合），并为每一镜生成首帧分镜图与预览视频。`,
+      `2. 设定${localDraft.characters.map((c) => c.name).join("、")}的造型，以及${localDraft.locations.map((l) => l.name).join("、")}的环境与布光。`,
+      `3. 编写 ${localDraft.shots.length} 镜结构化分镜脚本（起承转合），逐镜列出动作、台词和时长。`,
     ].join("\n");
 
-    const fallbackNotes = `【AI 编剧与导演阐述 · ${localDraft.title}】基于你的创意「${idea.slice(0, 42)}」，全片采用「${visualStyle}」风格，规划为 ${localDraft.shots.length} 个递进式镜头（共 ${localDraft.shots.reduce((a, b) => a + b.durationSec, 0)}s）。你可在当前页直接微调剧本或分镜表，随后进入「③ 分镜生图」互动精修每镜画面，最终在「④ 视频渲染」生成动态成片。`;
+    const fallbackNotes = `根据「${idea.slice(0, 42)}」写成 ${localDraft.shots.length} 镜，预计 ${localDraft.shots.reduce((a, b) => a + b.durationSec, 0)} 秒，画风为「${visualStyle}」。`;
 
     const aiRes = await runHostAiTask({
       host,
       runtime: aiRuntime,
       model: scriptSelection,
       taskType: "breakdown",
-      taskLabel: `正在根据创意生成《${localDraft.title}》剧本与 ${localDraft.shots.length} 镜分镜表...`,
+      taskLabel: `正在根据创意生成${localDraft.title}剧本与 ${localDraft.shots.length} 镜分镜表...`,
       prompt: [
         `根据这条创意写一集短剧，共 ${shotCount} 镜。题材：${genre}，画风：${visualStyle}。`,
         scriptFormat,
@@ -1095,40 +1215,22 @@ async function dispatchStudioRequest(
       : null;
     const generatedScript = modelDraft ?? localScript;
     const parsed = modelDraft
-      ? breakdownScriptDeterministic(modelDraft, state)
+      ? breakdownScriptDeterministic(modelDraft)
       : localDraft;
     const usedModelTag = modelUsageLabel(scriptSelection, Boolean(modelDraft));
 
-    const videosDir = videosDirPath(dataDir);
-    const hydratedShots = await ensurePresetShotVideosCopied({
-      shots: parsed.shots.map(withFreshVideoFile),
-      presetAssetsDir,
-      targetVideosDir: videosDir,
-      projectTitle: parsed.title,
-      overwrite: true,
-    });
-
-    state.scriptText = generatedScript;
-    state.title = parsed.title;
-    state.subtitle = parsed.subtitle;
+    applyScriptDraft(state, generatedScript, parsed, true);
     state.genre = genre;
-    state.characters = parsed.characters;
-    state.locations = parsed.locations;
-    state.shots = hydratedShots;
+    state.visualStyle = visualStyle;
     state.directorNotes = modelDraft
       ? `已根据创意创作 ${parsed.shots.length} 镜。`
       : fallbackNotes;
-    state.targetDurationSec = hydratedShots.reduce(
-      (acc, s) => acc + s.durationSec,
-      0,
-    );
-    state.updatedAt = new Date().toISOString();
 
     const assistantMsg: AiChatMessage = {
       id: `msg-ai-${Date.now()}`,
       role: "assistant",
-      title: `✨ 已从创意生成《${state.title}》剧本与 ${state.shots.length} 镜分镜表`,
-      content: `${state.directorNotes}\n\n📝 **下一步建议**：你可以继续发消息互动修改剧本/分镜脚本，或点击进入 **「③ 分镜生图」** 逐镜互动调整首帧构图，再进入 **「④ 视频渲染」** 生成最终视频。`,
+      title: `✨ 已从创意生成${state.title}剧本与 ${state.shots.length} 镜分镜表`,
+      content: `${state.directorNotes}\n\n可直接编辑正文，也可以发送修改意见。确认剧本与分镜后，可为每一镜配图或生成视频。`,
       thinking: aiRes.thinking,
       modelId: usedModelTag,
       sessionId: aiRes.sessionId || undefined,
@@ -1136,12 +1238,12 @@ async function dispatchStudioRequest(
       modifiedShots: state.shots.map((s) => s.shotId),
     };
     aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
-    aiRuntime.taskLabel = `已根据创意生成《${state.title}》（${state.shots.length} 镜 · ${usedModelTag}）`;
+    aiRuntime.taskLabel = `已根据创意生成${state.title}（${state.shots.length} 镜 · ${usedModelTag}）`;
 
     appendAudit(state, {
       action: "breakdown-script",
       providerUsed: usedModelTag,
-      summary: `已从用户创意生成短剧《${state.title}》：自动编写剧本、提取 ${state.characters.length} 位角色与 ${state.locations.length} 个场景设定，并生成 ${state.shots.length} 个分镜脚本与首帧画面。`,
+      summary: `已从用户创意生成短剧${state.title}：自动编写剧本、提取 ${state.characters.length} 位角色与 ${state.locations.length} 个场景设定，并生成 ${state.shots.length} 个分镜脚本。`,
     });
 
     await saveState(dataDir, state);
@@ -1186,27 +1288,8 @@ async function dispatchStudioRequest(
     const summary = draft
       ? `已使用${modelUsageLabel(scriptSelection, true)}修订剧本并更新分镜。`
       : local.summary;
-    const parsed = breakdownScriptDeterministic(updatedScript, state);
-    const videosDir = videosDirPath(dataDir);
-    const hydratedShots = await ensurePresetShotVideosCopied({
-      shots: parsed.shots.map(withFreshVideoFile),
-      presetAssetsDir,
-      targetVideosDir: videosDir,
-      projectTitle: parsed.title,
-      overwrite: true,
-    });
-
-    state.scriptText = updatedScript;
-    state.title = parsed.title;
-    state.subtitle = parsed.subtitle;
-    state.characters = parsed.characters;
-    state.locations = parsed.locations;
-    state.shots = hydratedShots;
-    state.targetDurationSec = hydratedShots.reduce(
-      (acc, s) => acc + s.durationSec,
-      0,
-    );
-    state.updatedAt = new Date().toISOString();
+    const parsed = breakdownScriptDeterministic(updatedScript);
+    applyScriptDraft(state, updatedScript, parsed);
 
     const usedModelTag = modelUsageLabel(scriptSelection, Boolean(draft));
     const userMsg: AiChatMessage = {
@@ -1221,7 +1304,7 @@ async function dispatchStudioRequest(
       id: `msg-ai-${Date.now() + 1}`,
       role: "assistant",
       title: `已完成剧本互动修改（当前共 ${state.shots.length} 镜）`,
-      content: `${summary}\n\n✅ 已同步更新左侧剧本正文与中部 ${state.shots.length} 个分镜脚本条目。`,
+      content: `${summary}\n\n请核对更新后的正文和 ${state.shots.length} 镜分镜清单。`,
       thinking: `解析剧本修改意图：「${instruction}」 → 更新分场戏剧动作与台词 → 重新拆解生成 ${state.shots.length} 个分镜结构表。`,
       modelId: usedModelTag,
       createdAt: new Date().toISOString(),
@@ -1248,6 +1331,24 @@ async function dispatchStudioRequest(
     });
   }
 
+  const shotMedia = routePath.match(
+    /^\/shots\/(SHOT-\d{3})\/(host-video|image-to-video|image-preview)$/,
+  );
+  if (shotMedia) {
+    const shot = state.shots.find((entry) => entry.shotId === shotMedia[1]);
+    if (!shot) return json({ error: "分镜已不存在。" }, 404);
+    return handleShotMedia({
+      action: shotMedia[2],
+      req,
+      state,
+      shot,
+      dataDir,
+      host,
+      saveState,
+      appendAudit,
+    });
+  }
+
   const hostImage = routePath.match(/^\/shots\/(SHOT-\d{3})\/host-image$/);
   if (hostImage) {
     const shot = state.shots.find((entry) => entry.shotId === hostImage[1]);
@@ -1255,7 +1356,11 @@ async function dispatchStudioRequest(
     const directory = path.join(dataDir, "keyframes");
     if (method === "GET" && shot.keyframeFileName) {
       const file = path.join(directory, shot.keyframeFileName);
-      if (!existsSync(file)) return json({ error: "首帧文件不存在。" }, 404);
+      if (!existsSync(file))
+        return json(
+          { error: "分镜图片文件不存在，请重新上传或生成图片。" },
+          404,
+        );
       const extension = shot.keyframeFileName.split(".").at(-1);
       return {
         headers: {
@@ -1267,17 +1372,19 @@ async function dispatchStudioRequest(
       };
     }
     if (method === "POST") {
-      if (!host.createSession)
+      const needsSession = asRecord(req.body).needsSession !== false;
+      if (needsSession && !host.createSession)
         return json(
           {
-            error:
-              "当前无法调用图像模型。可在「首帧模型」中选择「本地 SVG 画稿」后重试。",
+            error: "生图模型暂不可用。可以在「分镜配图」中上传参考图。",
           },
           503,
         );
-      const session = await host.createSession({ approvalMode: "deny-all" });
+      const session = needsSession
+        ? await host.createSession!({ approvalMode: "deny-all" })
+        : undefined;
       return json({
-        sessionId: session.sessionId,
+        sessionId: session?.sessionId,
         updatedAt: shot.updatedAt,
         projectUpdatedAt: state.updatedAt,
       });
@@ -1286,7 +1393,9 @@ async function dispatchStudioRequest(
       const body = asRecord(req.body);
       if (
         shot.updatedAt !== body.updatedAt ||
-        state.updatedAt !== body.projectUpdatedAt
+        (body.episodeGeneration === undefined
+          ? state.updatedAt !== body.projectUpdatedAt
+          : (state.episodeGeneration ?? null) !== body.episodeGeneration)
       ) {
         return json(
           { error: "生成期间剧集或分镜已更新，请重新选择分镜。" },
@@ -1299,7 +1408,7 @@ async function dispatchStudioRequest(
         encoded.length > 6 * 1024 * 1024 ||
         !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
       ) {
-        return json({ error: "首帧文件过大或格式无效。" }, 400);
+        return json({ error: "分镜图片过大或格式有误。" }, 400);
       }
       const bytes = Buffer.from(encoded, "base64");
       const extension = bytes
@@ -1313,7 +1422,7 @@ async function dispatchStudioRequest(
             ? "webp"
             : null;
       if (!extension)
-        return json({ error: "图像服务须返回 PNG、JPEG 或 WebP。" }, 415);
+        return json({ error: "请选择 PNG、JPEG 或 WebP 图片。" }, 415);
       const fileName = `${createHash("sha256").update(bytes).digest("hex")}.${extension}`;
       await mkdir(directory, { recursive: true });
       await writeFile(path.join(directory, fileName), bytes);
@@ -1404,28 +1513,28 @@ async function dispatchStudioRequest(
     state.shots[shotIndex] = nextShot;
     state.updatedAt = new Date().toISOString();
 
-    const usedModelTag = "本地 SVG 画稿";
+    const usedModelTag = "本地构图示意";
     const msgTitle = instruction
-      ? `🎨 ${nextShot.shotId} 互动改图完成`
-      : `🖼️ ${nextShot.shotId} 分镜首帧生图完成`;
+      ? `${nextShot.shotId} 构图示意已更新`
+      : `${nextShot.shotId} 构图示意已生成`;
     const assistantMsg: AiChatMessage = {
       id: `msg-ai-${Date.now()}`,
       role: "assistant",
       title: msgTitle,
-      content: `已重新生成 **${nextShot.shotId}《${nextShot.title}》** 的 16:9 分镜首帧画面（${changesSummary.join(" ｜ ")}）。\n\n💡 画面确认无误后，可点击 **「🎬 将本镜渲染为视频」** 进入图生视频（I2V）环节。`,
-      thinking: `融合角色造型锁与场景光影锚点，按构图参数（${changesSummary.join("，")}）生成 ${nextShot.shotId} 专属分镜首帧图，未触发视频重渲染以节省算力。`,
+      content: `已更新${nextShot.shotId}《${nextShot.title}》的构图示意（${changesSummary.join("、")}）。需要分镜图片时，可在「分镜配图」生成图片或上传参考图。`,
+      thinking: `根据角色造型、场景布光和景别绘制这一镜的构图示意。`,
       modelId: usedModelTag,
       createdAt: new Date().toISOString(),
       modifiedShots: [nextShot.shotId],
     };
     aiRuntime.history = [assistantMsg, ...aiRuntime.history].slice(0, 30);
-    aiRuntime.taskLabel = `${msgTitle}（其余分镜画面与视频均保持锁定）`;
+    aiRuntime.taskLabel = msgTitle;
 
     appendAudit(state, {
       action: "ai-polish",
       targetShotId: nextShot.shotId,
       providerUsed: usedModelTag,
-      summary: `${msgTitle}：${changesSummary.join("，")}（仅更新首帧分镜图，其余镜头 100% 锁定）。`,
+      summary: `${msgTitle}（${changesSummary.join("、")}）。`,
     });
 
     await saveState(dataDir, state);
@@ -1458,7 +1567,7 @@ async function dispatchStudioRequest(
     state.updatedAt = new Date().toISOString();
     appendAudit(state, {
       action: "sync-anchors",
-      summary: `已批量生成/刷新全集 ${state.shots.length} 个分镜的 16:9 首帧分镜图。`,
+      summary: `已更新全集 ${state.shots.length} 镜的构图示意。`,
     });
     await saveState(dataDir, state);
     return json({
@@ -1482,26 +1591,8 @@ async function dispatchStudioRequest(
         state.scriptText,
         instruction,
       );
-      const parsed = breakdownScriptDeterministic(updatedScript, state);
-      const videosDir = videosDirPath(dataDir);
-      const hydratedShots = await ensurePresetShotVideosCopied({
-        shots: parsed.shots.map(withFreshVideoFile),
-        presetAssetsDir,
-        targetVideosDir: videosDir,
-        projectTitle: parsed.title,
-        overwrite: true,
-      });
-      state.scriptText = updatedScript;
-      state.title = parsed.title;
-      state.subtitle = parsed.subtitle;
-      state.characters = parsed.characters;
-      state.locations = parsed.locations;
-      state.shots = hydratedShots;
-      state.targetDurationSec = hydratedShots.reduce(
-        (acc, s) => acc + s.durationSec,
-        0,
-      );
-      state.updatedAt = new Date().toISOString();
+      const parsed = breakdownScriptDeterministic(updatedScript);
+      applyScriptDraft(state, updatedScript, parsed);
       const usedModelTag = "本地规则";
       const assistantMsg: AiChatMessage = {
         id: `msg-ai-${Date.now()}`,
@@ -1561,7 +1652,7 @@ async function dispatchStudioRequest(
       if (actualIdx >= 0) state.shots[actualIdx] = nextShot;
       state.updatedAt = new Date().toISOString();
 
-      const usedModelTag = "本地 SVG 画稿";
+      const usedModelTag = "本地构图示意";
       const userMsg: AiChatMessage = {
         id: `msg-user-${Date.now()}`,
         role: "user",
@@ -1574,9 +1665,9 @@ async function dispatchStudioRequest(
       const assistantMsg: AiChatMessage = {
         id: `msg-ai-${Date.now() + 1}`,
         role: "assistant",
-        title: `🎨 ${nextShot.shotId} 分镜画面改图完成`,
-        content: `已按你的改图指令「${instruction}」调整 **${nextShot.shotId}《${nextShot.title}》** 的首帧构图与光影（${changesSummary.join(" ｜ ")}），并重新生成了分镜首帧图。\n\n💡 满意当前画面后，点击 **「🎬 渲染本镜视频」** 即可将此画面渲染为动态 MP4 视频。`,
-        thinking: `解析分镜改图指令：「${instruction}」 → 更新景别/机位/光影描述 → 重新合成 ${nextShot.shotId} 16:9 分镜首帧画面。`,
+        title: `${nextShot.shotId} 构图示意已更新`,
+        content: `已按「${instruction}」调整${nextShot.shotId}《${nextShot.title}》的构图示意（${changesSummary.join("、")}）。`,
+        thinking: `根据修改意见调整景别、机位和光影描述，更新构图示意。`,
         modelId: usedModelTag,
         createdAt: new Date().toISOString(),
         modifiedShots: [nextShot.shotId],
@@ -1585,7 +1676,7 @@ async function dispatchStudioRequest(
         0,
         30,
       );
-      aiRuntime.taskLabel = `${nextShot.shotId} 分镜首帧图已按指令重绘`;
+      aiRuntime.taskLabel = `${nextShot.shotId} 构图示意已更新`;
       await saveState(dataDir, state);
       return json({
         state,
@@ -1606,7 +1697,7 @@ async function dispatchStudioRequest(
     }
 
     if (!confirmedVideoRender(state.providerConfig, body)) {
-      return json({ error: "请先确认此镜头使用当前视频服务生成。" }, 409);
+      return json({ error: "请先确认使用所选视频服务生成这一镜。" }, 409);
     }
     const initialModelTag = aiRuntime.activeModel?.label;
     const userMsg: AiChatMessage = {
@@ -1621,7 +1712,7 @@ async function dispatchStudioRequest(
     aiRuntime.history = [userMsg, ...aiRuntime.history].slice(0, 30);
 
     const directorPrompt = [
-      `你是 AI 短剧分镜导演。用户正在精修剧集《${state.title}》的第 ${currentShot.order} 镜（${currentShot.shotId}《${currentShot.title}》）。`,
+      `你是 AI 短剧分镜导演。用户正在精修剧集${state.title}的第 ${currentShot.order} 镜（${currentShot.shotId}《${currentShot.title}》）。`,
       `当前镜头参数：景别=${currentShot.cameraShot}，机位=${currentShot.cameraAngle}，运镜=${currentShot.cameraMovement}，调色=${currentShot.visualGrade}，画面描述=${currentShot.startFrameDesc}，台词=${currentShot.subtitleText}。`,
       `用户的导演指令是：「${instruction}」`,
       `请直接用 2~3 句专业中文回复你的改镜方案（说明如何调整景别、运镜、光影调色与视频生成提示词，不要调用任何工具）。`,
@@ -1630,10 +1721,10 @@ async function dispatchStudioRequest(
     const fallbackThinking = [
       `1. 锁定目标分镜：${currentShot.shotId}《${currentShot.title}》（当前版本 v${currentShot.version}）；`,
       `2. 解析导演意图：「${instruction}」 -> 提取景别、机位、动态运镜与色彩分级修正量；`,
-      `3. 保持角色（${state.characters.map((c) => c.name).join("/")}）与场景（${state.locations[0]?.name || "主场景"}）一致性锚点不变，重新编译镜头 Prompt 并触发单镜 FFmpeg 无损重绘。`,
+      `3. 在视频提示词中保留角色造型和场景设定，调整这一镜的画面。`,
     ].join("\n");
 
-    const fallbackReply = `已按导演指令对 **${currentShot.shotId}《${currentShot.title}》** 完成镜头语言重构：强化了画面景深与光影反差，将你的导演意图「${instruction}」合入跨镜头一致性编译提示词，并单独重绘了该镜头的 1280×720 H.264 视频流（其余 ${state.shots.length - 1} 个镜头保持原样）。`;
+    const fallbackReply = `按「${instruction}」调整${currentShot.shotId}《${currentShot.title}》的镜头描述。`;
 
     const selection = state.chatModel ?? undefined;
     const aiRes = await runHostAiTask({
@@ -1704,7 +1795,7 @@ async function dispatchStudioRequest(
       id: `msg-ai-${Date.now()}`,
       role: "assistant",
       title: `${nextShot.shotId} 导演改镜完成 (v${prevVersion} → v${nextShot.version})`,
-      content: `${aiRes.text}\n\n🎬 **已生效参数变更**：${changesSummary.join(" ｜ ")}\n🔒 **无损隔离验证**：${nextShot.shotId} 视频哈希已更新为 \`${nextShot.videoSha256.slice(0, 10)}\`，其余 ${state.shots.length - 1} 个镜头 100% 未受影响。`,
+      content: `${aiRes.text}\n\n本镜视频已保存为 v${nextShot.version}。调整内容包括${changesSummary.join("、")}。`,
       thinking: aiRes.thinking,
       modelId: usedModelTag,
       sessionId: aiRes.sessionId || undefined,
@@ -1752,7 +1843,7 @@ async function dispatchStudioRequest(
     const currentShot = state.shots[shotIndex];
 
     const polishPrompt = [
-      `你是电影级 AI 视频生成提示词专家（Seedance 2.0 / Sora / Runway 格式）。请为剧集《${state.title}》的分镜 ${currentShot.shotId}《${currentShot.title}》润色一条高细节密度的中英双语视频生成 Prompt（包含镜头焦段、丁达尔体积光、材质细节与情绪张力，100字以内，不要使用工具）：`,
+      `你是电影级 AI 视频生成提示词专家（Seedance 2.0 / Sora / Runway 格式）。请为剧集${state.title}的分镜 ${currentShot.shotId}《${currentShot.title}》润色一条高细节密度的中英双语视频生成 Prompt（包含镜头焦段、丁达尔体积光、材质细节与情绪张力，100字以内，不要使用工具）：`,
       `原提示词：${currentShot.videoPrompt}`,
     ].join("\n");
 
@@ -1786,10 +1877,12 @@ async function dispatchStudioRequest(
       state.characters,
       state.locations,
     );
-    updatedShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
-      updatedShot,
-      state.title,
-    );
+    if (state.scriptConfirmed !== false) {
+      updatedShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+        updatedShot,
+        state.title,
+      );
+    }
     state.shots[shotIndex] = updatedShot;
 
     const assistantMsg: AiChatMessage = {
@@ -1848,13 +1941,15 @@ async function dispatchStudioRequest(
     }
 
     const synced = syncAllShotsWithConsistencyAnchors(state);
-    synced.shots = synced.shots.map((s) => ({
-      ...s,
-      keyframeDataUrl: generateShotKeyframeSvgDataUrl(s, synced.title),
-    }));
+    if (state.scriptConfirmed !== false) {
+      synced.shots = synced.shots.map((s) => ({
+        ...s,
+        keyframeDataUrl: generateShotKeyframeSvgDataUrl(s, synced.title),
+      }));
+    }
     appendAudit(synced, {
       action: "sync-anchors",
-      summary: `已更新角色/场景一致性设定卡，并将外观与光影锚点同步注入全部 ${synced.shots.length} 个镜头的编译提示词。`,
+      summary: `已更新角色与场景设定，并同步到 ${synced.shots.length} 镜的提示词。`,
     });
     await saveState(dataDir, synced);
     return json({
@@ -1867,7 +1962,7 @@ async function dispatchStudioRequest(
   if (method === "PUT" && routePath === "/provider") {
     const mode = asRecord(req.body).mode;
     if (mode !== "studio-ffmpeg" && mode !== "seedance" && mode !== "minimax") {
-      return json({ error: "不支持的视频渲染引擎" }, 400);
+      return json({ error: "当前工作台不支持所选视频服务。" }, 400);
     }
     state.providerConfig = { ...state.providerConfig, mode };
     await saveState(dataDir, state);
@@ -1909,6 +2004,7 @@ async function dispatchStudioRequest(
       lastError: undefined,
       presetAssetFile: undefined,
       keyframeFileName: undefined,
+      keyframeDataUrl: undefined,
       updatedAt: new Date().toISOString(),
     });
     draft.compiledPrompt = compileShotPromptWithAnchors(
@@ -1916,7 +2012,12 @@ async function dispatchStudioRequest(
       state.characters,
       state.locations,
     );
-    draft.keyframeDataUrl = generateShotKeyframeSvgDataUrl(draft, state.title);
+    if (state.scriptConfirmed !== false) {
+      draft.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+        draft,
+        state.title,
+      );
+    }
     state.shots.push(draft);
     state.targetDurationSec += draft.durationSec;
     state.updatedAt = draft.updatedAt;
@@ -2032,10 +2133,12 @@ async function dispatchStudioRequest(
       state.characters,
       state.locations,
     );
-    updatedShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
-      updatedShot,
-      state.title,
-    );
+    if (state.scriptConfirmed !== false) {
+      updatedShot.keyframeDataUrl = generateShotKeyframeSvgDataUrl(
+        updatedShot,
+        state.title,
+      );
+    }
     state.shots[shotIndex] = updatedShot;
     state.targetDurationSec = state.shots.reduce(
       (acc, s) => acc + s.durationSec,
@@ -2066,7 +2169,7 @@ async function dispatchStudioRequest(
 
     const body = asRecord(req.body);
     if (!confirmedVideoRender(state.providerConfig, body)) {
-      return json({ error: "请先确认此镜头使用当前视频服务生成。" }, 409);
+      return json({ error: "请先确认使用所选视频服务生成这一镜。" }, 409);
     }
     const current = state.shots[shotIndex];
 
@@ -2276,6 +2379,16 @@ async function dispatchStudioRequest(
     if (existing) return json({ state, exportInfo: existing, aiRuntime });
 
     const orderedShots = [...state.shots].sort((a, b) => a.order - b.order);
+    const missing = orderedShots.find(
+      (shot) =>
+        !shot.videoSha256 ||
+        !existsSync(path.join(videosDirPath(dataDir), shot.videoFileName)),
+    );
+    if (missing)
+      return json(
+        { error: `请先生成 ${missing.shotId} 的视频，再合成整集。` },
+        409,
+      );
     const exportFileName = `episode-${state.episodeId || "EP001"}.mp4`;
     const outputFilePath = path.join(exportsDirPath(dataDir), exportFileName);
 

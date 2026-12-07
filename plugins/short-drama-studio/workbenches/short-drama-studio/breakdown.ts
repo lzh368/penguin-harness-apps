@@ -219,13 +219,11 @@ export function parseSceneBlocksFromScript(
           !l.startsWith("#") &&
           !l.startsWith("【") &&
           !l.startsWith("- ") &&
+          !/^(?:《[^》]+》|(?:题材|画风|核心创意)[:：])/.test(l) &&
           !l.match(/^(角色设定|场景设定|分场剧情|人物设定)[:：]?$/),
       );
 
-    const storyLines =
-      candidateLines.length > 1 ? candidateLines.slice(1) : candidateLines;
-
-    storyLines.slice(0, 8).forEach((para, idx) => {
+    candidateLines.slice(0, 8).forEach((para, idx) => {
       const shortTitle =
         para.split(/[，。！？：]/)[0]?.slice(0, 14) || `分镜 ${idx + 1}`;
       blocks.push({
@@ -248,6 +246,9 @@ function parseCharactersFromScript(scriptText: string): CharacterCard[] {
   const lines = scriptText.replace(/\r\n/g, "\n").split("\n");
   const parsed: CharacterCard[] = [];
   let inCharSection = false;
+  const hasSections = lines.some((line) =>
+    /^【?(?:角色设定|人物设定|场景设定)】?[:：]?$/.test(line.trim()),
+  );
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
@@ -262,11 +263,11 @@ function parseCharactersFromScript(scriptText: string): CharacterCard[] {
       const content = line
         .slice(2)
         .trim()
-        .replace(/\s*[（(](?:CHAR|LOC)-\d+[）)](?=[:：])/, "");
+        .replace(/\s*[（(](?:CHAR|LOC)-[\w-]+[）)](?=[:：])/, "");
       const m = content.match(
         /^([^（(：:]+?)(?:[（(]([^）)]+)[）)]|[:：]\s*(.+))$/,
       );
-      if (m && (inCharSection || parsed.length < 4)) {
+      if (m && (inCharSection || (!hasSections && parsed.length < 4))) {
         const rawName = m[1].trim();
         const desc = (m[2] || m[3] || "").trim();
         // Skip if this bullet belongs to location section
@@ -371,7 +372,7 @@ function parseLocationsFromScript(
       const content = line
         .slice(2)
         .trim()
-        .replace(/\s*[（(](?:CHAR|LOC)-\d+[）)](?=[:：])/, "");
+        .replace(/\s*[（(](?:CHAR|LOC)-[\w-]+[）)](?=[:：])/, "");
       const m = content.match(
         /^([^（(：:]+?)(?:[（(]([^）)]+)[）)]|[:：]\s*(.+))$/,
       );
@@ -515,9 +516,17 @@ function resolveCameraSpecFromHint(hint: string, index: number) {
   return { shot, angle, move };
 }
 
+const unrenderedShot = {
+  status: "pending" as const,
+  version: 0,
+  videoFileName: "",
+  videoSha256: "",
+  videoSizeBytes: 0,
+  lastProvider: "",
+};
+
 export function breakdownScriptDeterministic(
   scriptText: string,
-  existingState?: DramaProjectState,
 ): BreakdownResult {
   const isCardboardHouse = scriptText.trim() === CARDBOARD_HOUSE_SCRIPT.trim();
 
@@ -532,9 +541,6 @@ export function breakdownScriptDeterministic(
       const block =
         parsedBlocks.find((b) => b.sceneId === baseShot.sceneId) ??
         parsedBlocks[idx];
-      const prevShot = existingState?.shots.find(
-        (s) => s.shotId === baseShot.shotId,
-      );
       const subtitleText = block?.subtitleText || baseShot.subtitleText;
       const audioCue = block?.audioCue || baseShot.audioCue;
       const durationSec = block?.durationSec || baseShot.durationSec;
@@ -544,13 +550,8 @@ export function breakdownScriptDeterministic(
         durationSec,
         audioCue,
         subtitleText,
-        version: prevShot?.version ?? baseShot.version,
-        videoFileName: prevShot?.videoFileName ?? baseShot.videoFileName,
-        videoSha256: prevShot?.videoSha256 ?? baseShot.videoSha256,
-        videoSizeBytes: prevShot?.videoSizeBytes ?? baseShot.videoSizeBytes,
-        lastProvider: prevShot?.lastProvider ?? baseShot.lastProvider,
-        visualGrade: prevShot?.visualGrade ?? baseShot.visualGrade,
-        motionEffect: prevShot?.motionEffect ?? baseShot.motionEffect,
+        ...unrenderedShot,
+        presetAssetFile: undefined,
         compiledPrompt: "",
       };
       mergedShot.compiledPrompt = compileShotPromptWithAnchors(
@@ -651,13 +652,8 @@ export function breakdownScriptDeterministic(
       subtitleText: block.subtitleText,
       visualGrade: "default",
       motionEffect: "default",
-      status: "ready",
-      version: 1,
-      videoFileName: `${shotId}.mp4`,
-      videoSha256: "",
-      videoSizeBytes: 0,
+      ...unrenderedShot,
       updatedAt: now,
-      lastProvider: "studio-breakdown",
     };
     shotItem.compiledPrompt = compileShotPromptWithAnchors(
       shotItem,
@@ -670,11 +666,13 @@ export function breakdownScriptDeterministic(
   return {
     title: extractedTitle,
     subtitle: extractedSubtitle,
-    genre: scriptText.includes("悬疑")
-      ? "悬疑反转"
-      : scriptText.includes("古风")
-        ? "古风奇幻"
-        : "都市治愈",
+    genre:
+      scriptText.match(/^题材[:：]\s*([^|｜\n]+)/m)?.[1].trim() ||
+      (scriptText.includes("悬疑")
+        ? "悬疑反转"
+        : scriptText.includes("古风")
+          ? "古风奇幻"
+          : "短剧"),
     characters,
     locations,
     shots,
@@ -842,10 +840,22 @@ export function generateScriptFromIdea(options: {
   const totalSec = selectedShots.length * 6;
 
   const sceneLines = selectedShots
-    .map(
-      (s, i) =>
-        `### SC${String(i + 1).padStart(3, "0")} ${s.title} (时长: 6s | 场景: ${s.loc})\n【${s.cam}·${s.loc}】${s.narrative}\n音效：电影级戏剧氛围音与低频脉冲配乐\n台词：${s.sub}`,
-    )
+    .map((s, i) => {
+      const cast = [protagonistName, partnerName].filter(
+        (name) => s.narrative.includes(name) || s.sub.startsWith(name),
+      );
+      const camera = resolveCameraSpecFromHint(s.cam, i);
+      return [
+        `### SC${String(i + 1).padStart(3, "0")} ${s.title} (时长: 6s | 场景: ${s.loc})`,
+        `角色：${cast.join("、") || "无"}`,
+        `景别：${s.cam}`,
+        `机位：${camera.angle}`,
+        `运镜：${camera.move}`,
+        `动作：${s.narrative}`,
+        "音效：电影级戏剧氛围音与低频脉冲配乐",
+        `台词：${s.sub}`,
+      ].join("\n");
+    })
     .join("\n\n");
 
   return [

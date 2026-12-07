@@ -1,7 +1,7 @@
 {
   "name": "@penguinharness/short-drama-studio",
   "version": "0.1.0",
-  "description": "AI short drama storyboard and video workbench: break down episode scripts into character consistency cards, scene settings and editable shot-by-shot storyboards, generate or redo individual shots via Seedance, MiniMax H3 or local FFmpeg studio without rerunning the episode, and export playable MP4 films.",
+  "description": "Create and confirm a short drama storyboard, generate per-shot images and videos with project models or uploaded reference pictures, and export the episode as MP4.",
   "keywords": [
     "penguin-plugin",
     "penguinharness",
@@ -26,6 +26,21 @@
     "ifaces.json",
     "LICENSE",
     "README.md",
-    "README.zh.md"
-  ]
+    "README.zh.md",
+    "dist",
+    "server"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "node server/build.mjs"
+  },
+  "devDependencies": {
+    "@prismshadow/mmsp": "0.5.12",
+    "@prismshadow/penguin-core": "0.2.20",
+    "@types/node": "^24.0.0",
+    "esbuild": "0.28.1",
+    "hono": "4.13.13",
+    "typescript": "5.9.3"
+  }
 }

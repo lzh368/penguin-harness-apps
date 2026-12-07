@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -69,7 +69,7 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     return mod.api.main;
   }
 
-  it("offers the local drawing option when image sessions are unavailable", async () => {
+  it("offers reference image upload when image generation is unavailable", async () => {
     const result = await handleStudioRequest(
       {
         method: "POST",
@@ -89,8 +89,7 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     );
     expect(result.status).toBe(503);
     expect(result.body).toMatchObject({
-      error:
-        "当前无法调用图像模型。可在「首帧模型」中选择「本地 SVG 画稿」后重试。",
+      error: "生图模型暂不可用。可以在「分镜配图」中上传参考图。",
     });
   });
 
@@ -431,7 +430,7 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     expect(minimaxPayload.duration).toBe(6);
   });
 
-  it("synthesizes dedicated scene keyframes and distinct MP4 videos when breaking down a new script (never reusing cat videos)", async () => {
+  it("opens the rooftop example with its own keyframes and MP4 videos", async () => {
     const main = createMainHandler();
     const initialRes = await main.handle({
       method: "GET",
@@ -454,6 +453,7 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     const rooftopState = (breakdownRes.body as { state: DramaProjectState })
       .state;
     expect(rooftopState.title).toContain("暴雨天台");
+    expect(rooftopState.scriptConfirmed).toBe(true);
     expect(rooftopState.shots.length).toBe(6);
     expect(rooftopState.shots[0].keyframeDataUrl).toContain(
       "data:image/svg+xml;base64,",
@@ -503,6 +503,198 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
     },
   );
 
+  it("saves a text-only draft and blocks every media entry point until review", async () => {
+    const main = createMainHandler();
+    const req = { method: "POST", query: {}, headers: {} };
+    const created = await main.handle({
+      ...req,
+      path: "/script/from-idea",
+      body: { idea: "灯塔上的航行日志", shotCount: 3, model: null },
+    });
+    const { state } = created.body as { state: DramaProjectState };
+    expect(state.scriptConfirmed).toBe(false);
+    expect(state.shots).toHaveLength(3);
+    expect(
+      state.shots.every(
+        (shot) =>
+          shot.status === "pending" &&
+          !shot.videoSha256 &&
+          !shot.keyframeFileName &&
+          !shot.keyframeDataUrl,
+      ),
+    ).toBe(true);
+    expect(
+      (await readdir(tempDir, { withFileTypes: true })).map(
+        (entry) => entry.name,
+      ),
+    ).toEqual(["state.json"]);
+    for (const [method, path] of [
+      ["POST", "/shots/SHOT-001/host-image"],
+      ["PUT", "/shots/SHOT-001/host-image"],
+      ["POST", "/shots/SHOT-001/host-video"],
+      ["PUT", "/shots/SHOT-001/host-video"],
+      ["POST", "/shots/SHOT-001/reference-image"],
+      ["POST", "/shots/SHOT-001/image-to-video"],
+      ["POST", "/shots/SHOT-001/image-preview"],
+      ["POST", "/shots/SHOT-001/generate-image"],
+      ["POST", "/shots/generate-all-images"],
+      ["POST", "/shots/SHOT-001/generate"],
+      ["POST", "/shots/SHOT-001/retry"],
+      ["POST", "/shots/SHOT-001/rerender"],
+      ["POST", "/ai/director"],
+      ["POST", "/episode/export"],
+    ]) {
+      expect(
+        (
+          await main.handle({
+            ...req,
+            method,
+            path,
+            body: { instruction: "调亮" },
+          })
+        ).status,
+        path,
+      ).toBe(409);
+    }
+    expect(createSession).not.toHaveBeenCalled();
+    const shotEdit = await main.handle({
+      ...req,
+      method: "PUT",
+      path: "/shots/SHOT-001",
+      body: { cameraShot: "俯拍" },
+    });
+    expect(shotEdit.status).toBe(200);
+    expect(
+      (shotEdit.body as { shot: DramaProjectState["shots"][0] }).shot
+        .keyframeDataUrl,
+    ).toBeUndefined();
+    const characters = await main.handle({
+      ...req,
+      method: "PUT",
+      path: "/consistency",
+      body: { characters: state.characters },
+    });
+    expect(
+      (characters.body as { state: DramaProjectState }).state.shots[0]
+        .keyframeDataUrl,
+    ).toBeUndefined();
+    expect(
+      (await main.handle({ ...req, path: "/script/confirm", body: {} })).status,
+    ).toBe(400);
+    const director = await main.handle({
+      ...req,
+      path: "/ai/director",
+      body: { stage: "script", instruction: "新增一个收尾镜头" },
+    });
+    expect(director.status).toBe(200);
+    const draft = (director.body as { state: DramaProjectState }).state;
+    expect(draft.shots).toHaveLength(4);
+    expect(
+      (
+        await main.handle({
+          ...req,
+          path: "/script/confirm",
+          body: { scriptText: state.scriptText },
+        })
+      ).status,
+    ).toBe(409);
+    const staleReview = await main.handle({
+      ...req,
+      path: "/script/confirm",
+      body: { scriptText: draft.scriptText, projectUpdatedAt: state.updatedAt },
+    });
+    expect(staleReview.status).toBe(409);
+    const confirm = await main.handle({
+      ...req,
+      path: "/script/confirm",
+      body: { scriptText: draft.scriptText, projectUpdatedAt: draft.updatedAt },
+    });
+    expect(confirm.body).toMatchObject({
+      state: { scriptConfirmed: true, shots: draft.shots },
+    });
+    const earlyExport = await main.handle({
+      ...req,
+      path: "/episode/export",
+      body: {},
+    });
+    expect(earlyExport.status).toBe(409);
+    expect(earlyExport.body).toMatchObject({
+      error: expect.stringContaining("SHOT-001"),
+    });
+    expect(
+      (await readdir(tempDir, { withFileTypes: true })).map(
+        (entry) => entry.name,
+      ),
+    ).toEqual(["state.json"]);
+  });
+
+  it("preserves legacy clips when syncing an unchanged script and starts a clean draft when importing that same script", async () => {
+    const main = createMainHandler();
+    const req = { method: "GET", query: {}, headers: {}, body: null };
+    const example = await main.handle({ ...req, path: "/state" });
+    const { state } = example.body as { state: DramaProjectState };
+    delete state.scriptConfirmed;
+    await writeFile(path.join(tempDir, "state.json"), JSON.stringify(state));
+    const sync = {
+      ...req,
+      method: "POST",
+      path: "/script/breakdown",
+      body: { scriptText: state.scriptText, model: null },
+    };
+    const unchanged = await main.handle(sync);
+    expect(unchanged.body).toMatchObject({ state: { shots: state.shots } });
+    expect(
+      (
+        await main.handle({
+          ...req,
+          method: "POST",
+          path: "/shots/SHOT-001/host-image",
+        })
+      ).status,
+    ).toBe(200);
+
+    const imported = await main.handle({
+      ...sync,
+      body: { ...sync.body, newProject: true },
+    });
+    const draft = (imported.body as { state: DramaProjectState }).state;
+    expect(draft.scriptConfirmed).toBe(false);
+    expect(draft.shots).toHaveLength(state.shots.length);
+    expect(
+      draft.shots.every(
+        (shot) =>
+          shot.status === "pending" &&
+          !shot.videoFileName &&
+          !shot.presetAssetFile &&
+          !shot.keyframeDataUrl,
+      ),
+    ).toBe(true);
+    expect(
+      (await main.handle({ ...req, path: "/videos/SHOT-001" })).status,
+    ).toBe(404);
+    expect(
+      (
+        await main.handle({
+          ...req,
+          method: "POST",
+          path: "/script/confirm",
+          body: { scriptText: draft.scriptText },
+        })
+      ).status,
+    ).toBe(200);
+    const changed = await main.handle({
+      ...sync,
+      body: {
+        ...sync.body,
+        scriptText: state.scriptText.replace(
+          "它没有地方可以去",
+          "它看见了一盏灯",
+        ),
+      },
+    });
+    expect(changed.body).toMatchObject({ state: { scriptConfirmed: false } });
+  });
+
   it.skipIf(!resolveFfmpegBinary())(
     "supports the full progressive creator workflow: idea -> script revision -> keyframe generation -> video rendering",
     async () => {
@@ -525,7 +717,8 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
       const ideaState = (ideaRes.body as { state: DramaProjectState }).state;
       expect(ideaState.shots.length).toBe(4);
       expect(ideaState.scriptText).toContain("# 《");
-      const initialKeyframe = ideaState.shots[0].keyframeDataUrl;
+      expect(ideaState.scriptConfirmed).toBe(false);
+      expect(ideaState.shots[0].keyframeDataUrl).toBeUndefined();
 
       // Step 1b: Interactively revise the script to add a plot twist shot
       const reviseRes = await main.handle({
@@ -541,6 +734,17 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
       const revisedState = (reviseRes.body as { state: DramaProjectState })
         .state;
       expect(revisedState.shots.length).toBe(5);
+      expect(revisedState.scriptConfirmed).toBe(false);
+      const confirmed = await main.handle({
+        method: "POST",
+        path: "/script/confirm",
+        query: {},
+        headers: {},
+        body: { scriptText: revisedState.scriptText },
+      });
+      expect(confirmed.body).toMatchObject({
+        state: { scriptConfirmed: true },
+      });
 
       // Step 3: Interactively revise & regenerate the keyframe image of SHOT-001
       const kfRes = await main.handle({
@@ -560,7 +764,9 @@ describe("short-drama-studio workbench", { timeout: 90_000 }, () => {
         shot: DramaProjectState["shots"][number];
       };
       expect(kfBody.shot.cameraShot).toBe("极特写 (ECU)");
-      expect(kfBody.shot.keyframeDataUrl).not.toBe(initialKeyframe);
+      expect(kfBody.shot.keyframeDataUrl).toContain(
+        "data:image/svg+xml;base64,",
+      );
 
       // Step 4: Render approved keyframe of SHOT-001 into dynamic MP4 video
       const beforeVideoSha = kfBody.shot.videoSha256;

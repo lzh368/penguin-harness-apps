@@ -13,6 +13,7 @@ const png = Buffer.from(
 const ui = new URL("../workbenches/short-drama-studio/ui/", import.meta.url);
 const state = {
   title: "《试镜》",
+  updatedAt: "project-revision",
   genre: "悬疑",
   targetDurationSec: 6,
   scriptText: "测试剧本",
@@ -21,6 +22,7 @@ const state = {
   shots: [
     {
       shotId: "SHOT-001",
+      updatedAt: "shot-revision",
       order: 1,
       title: "开门",
       version: 1,
@@ -76,7 +78,7 @@ async function openStudio(t, options) {
       `,
     }),
   );
-  let currentState = state;
+  let currentState = structuredClone(state);
   let chatModel = null;
   const rows = [
     {
@@ -90,6 +92,9 @@ async function openStudio(t, options) {
   let catalog = { defaultModel: rows[0], models: rows };
   await page.route(`${project}/models`, (route) =>
     route.fulfill({ json: catalog }),
+  );
+  await page.route(`${project}/short-drama-media/capabilities`, (route) =>
+    route.fulfill({ status: 404 }),
   );
   await page.route(`${project}/models/tool-bindings`, (route) =>
     route.fulfill({
@@ -138,6 +143,23 @@ async function openStudio(t, options) {
         },
       });
     }
+    if (path === "/shots/SHOT-001" && route.request().method() === "PUT") {
+      Object.assign(currentState.shots[0], route.request().postDataJSON());
+      return route.fulfill({ json: { state: currentState } });
+    }
+    if (path === "/script/from-idea") {
+      currentState.scriptConfirmed = false;
+      currentState.shots[0].videoSha256 = "";
+      return route.fulfill({ json: { state: currentState } });
+    }
+    if (path === "/script/confirm") {
+      assert.equal(
+        route.request().postDataJSON().scriptText,
+        currentState.scriptText,
+      );
+      currentState.scriptConfirmed = true;
+      return route.fulfill({ json: { state: currentState } });
+    }
     if (path === "/ai/model") {
       const body = route.request().postDataJSON();
       chatModel = body.modelId ? body : null;
@@ -164,17 +186,8 @@ async function openStudio(t, options) {
         const body = route.request().postDataJSON();
         assert.equal(body.updatedAt, "shot-revision");
         assert.equal(body.imageBase64, png.toString("base64"));
-        return route.fulfill({
-          json: {
-            state: {
-              ...state,
-              shots: [
-                { ...state.shots[0], keyframeFileName: "test.png" },
-                state.shots[1],
-              ],
-            },
-          },
-        });
+        currentState.shots[0].keyframeFileName = "test.png";
+        return route.fulfill({ json: { state: currentState } });
       }
       return route.fulfill({ contentType: "image/png", body: png });
     }
@@ -240,7 +253,7 @@ test("validates empty input, confirms replacement and retains a failed imported 
   assert.deepEqual(errors, []);
 });
 
-test("keeps the editor reachable on touch and offers retry after a failed render", async (t) => {
+test("keeps playback reachable on touch when the selected video model needs a picture", async (t) => {
   const { page, errors, requests } = await openStudio(t, {
     viewport: { width: 375, height: 812 },
     isMobile: true,
@@ -255,11 +268,16 @@ test("keeps the editor reachable on touch and offers retry after a failed render
     true,
   );
 
-  await page.getByRole("button", { name: "2. 视频生成" }).tap();
-  await page.locator("#vid-rerender-btn").tap();
-  await page.getByRole("button", { name: "重试本镜视频" }).waitFor();
-  await page.getByText(/渲染未完成.*可播放上一版/).waitFor();
-
+  await page.getByRole("button", { name: "3. 生成视频" }).tap();
+  await page.getByRole("button", { name: "选择生视频模型" }).tap();
+  await page.locator("#video-model-choice").selectOption("seedance");
+  await page.locator("#save-video-model").tap();
+  await page.getByText(/先在「分镜配图」生成图片或上传参考图/).waitFor();
+  assert.equal(await page.locator("#vid-rerender-btn").isDisabled(), true);
+  assert.match(
+    await page.locator("#vid-preview-player").getAttribute("src"),
+    /videos\/SHOT-001/,
+  );
   await page.getByRole("button", { name: "放映与导出", exact: true }).tap();
   await page.getByRole("button", { name: "按顺序放映" }).tap();
   assert.match(
@@ -289,17 +307,14 @@ test("preserves per-shot drafts and custom framing and saves an explicitly gener
   );
   await page.locator(".shot-thumb-btn").first().click();
   assert.equal(await prompt.inputValue(), "尚未保存的分镜提示词");
-  await page.getByRole("button", { name: "首帧模型 · 本地 SVG 画稿" }).click();
-  const models = page.getByRole("dialog", { name: "模型设置" });
-  await models.getByRole("radio", { name: /studio-fixture-image/ }).check();
-  await models.getByRole("button", { name: "完成" }).click();
+  assert.equal(await page.locator("#tab-mode-keyframe").isDisabled(), true);
+  await page.locator("#rail-save-shot-btn").click();
+  await page.locator("#tab-mode-keyframe").click();
   await page
-    .getByRole("button", { name: "首帧模型 · studio-fixture-image" })
+    .getByRole("button", { name: "生图模型 · studio-fixture-image" })
     .waitFor();
   await page.locator("#kf-regen-btn").click();
-  await page
-    .getByText(/已使用 studio-fixture-image 生成 SHOT-001 首帧/)
-    .waitFor();
+  await page.getByText(/已用 studio-fixture-image 生成/).waitFor();
   assert.match(
     await page.locator("#kf-preview-img").getAttribute("src"),
     /host-image\?h=test\.png/,
@@ -339,7 +354,7 @@ test("opens the host chat picker directly and keeps contextual model buttons in 
   await start.getByRole("button", { name: "选择模型：创作模型示例" }).waitFor();
 
   await page.getByRole("button", { name: "继续编辑" }).click();
-  await page.getByRole("button", { name: "3. 剧本与角色锁" }).click();
+  await page.getByRole("button", { name: "1. 剧本与分镜" }).click();
   await page
     .locator("#pane-script")
     .getByRole("button", { name: "选择模型：创作模型示例" })
@@ -348,28 +363,28 @@ test("opens the host chat picker directly and keeps contextual model buttons in 
   await page.getByRole("button", { name: "模型设置", exact: true }).click();
   const models = page.getByRole("dialog", { name: "模型设置" });
   await models
-    .getByRole("button", { name: "跟随项目设置（DeepSeek V4.1 Flash）" })
+    .getByRole("button", { name: "默认模型（DeepSeek V4.1 Flash）" })
     .click();
   await models
     .getByRole("button", { name: "选择模型：DeepSeek V4.1 Flash" })
     .waitFor();
   await models.getByRole("button", { name: "完成" }).click();
 
-  await page.getByRole("button", { name: "2. 视频生成" }).click();
-  await page.getByRole("button", { name: /视频模型 · 本地 FFmpeg/ }).click();
+  await page.getByRole("button", { name: "3. 生成视频" }).click();
+  await page.getByRole("button", { name: "选择生视频模型" }).click();
   assert.equal(
     await models.getByRole("heading", { name: "剧本模型" }).isVisible(),
     false,
   );
-  const miniMax = models.getByRole("radio", {
-    name: /MiniMax H3.*未配置 API 密钥/,
-  });
-  assert.equal(await miniMax.isDisabled(), true);
+  assert.equal(
+    await models.locator("option").filter({ hasText: "MiniMax" }).count(),
+    0,
+  );
   await models
-    .getByRole("radio", { name: /Seedance.*studio-fixture-video/ })
-    .check();
-  await models.getByRole("button", { name: "完成" }).click();
-  await page.getByRole("button", { name: "视频模型 · Seedance" }).waitFor();
+    .getByRole("combobox", { name: "选择生视频模型" })
+    .selectOption("seedance");
+  await models.getByRole("button", { name: "使用此模型" }).click();
+  await page.getByRole("button", { name: "生视频模型 · Seedance" }).waitFor();
   assert.deepEqual(errors, []);
 });
 
@@ -390,9 +405,9 @@ test("points to project model settings when no image model is selected", async (
   );
   await page.getByRole("button", { name: "模型设置", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "模型设置" });
-  await settings.getByText("请先在项目模型设置中选择图像模型。").waitFor();
+  await settings.getByText("请在项目模型设置中配置生图模型。").waitFor();
   assert.equal(
-    await settings.getByRole("radio", { name: /项目图像模型/ }).isDisabled(),
+    await settings.getByRole("combobox", { name: "选择生图模型" }).isDisabled(),
     true,
   );
   assert.equal(
@@ -515,4 +530,142 @@ test("holds a saved choice until the reopened project's catalog has validated it
     await page.evaluate(() => window.lastPickerModel.modelId),
     "new",
   );
+});
+
+test("creates a draft, uploads a reference and sends its exact bytes to the selected video model", async (t) => {
+  const { page, requests, errors } = await openStudio(t);
+  const ref = { provider: "Penguin Go", modelId: "omni-fixture" };
+  await page.route(`${project}/short-drama-media/capabilities`, (route) =>
+    route.fulfill({
+      json: {
+        version: 1,
+        videoModels: [ref],
+        referenceVideoModels: [ref],
+        imageModels: [],
+        referenceImageModels: [],
+      },
+    }),
+  );
+  let requestBody;
+  await page.route(`${project}/short-drama-media/t2v`, (route) => {
+    requestBody = route.request().postDataJSON();
+    return route.fulfill({
+      contentType: "video/mp4",
+      body: Buffer.from("video-fixture"),
+    });
+  });
+  let savedBytes;
+  await page.route(`${workbench}/api/shots/SHOT-001/host-video**`, (route) => {
+    if (route.request().method() === "POST")
+      return route.fulfill({
+        json: { sessionId: "clip-session", token: "one-job" },
+      });
+    assert.equal(
+      new URL(route.request().url()).searchParams.get("token"),
+      "one-job",
+    );
+    savedBytes = route.request().postDataBuffer();
+    return route.fulfill({
+      json: {
+        state: {
+          ...state,
+          scriptConfirmed: true,
+          shots: [
+            { ...state.shots[0], keyframeFileName: "test.png" },
+            state.shots[1],
+          ],
+        },
+      },
+    });
+  });
+  await page.locator("#start-prompt").fill("晚归的人收到一封信");
+  await page.locator("#start-create-btn").click();
+  await page.getByRole("button", { name: "替换当前剧集" }).click();
+  await page.locator("#pane-script").waitFor();
+  assert.equal(await page.locator("#tab-mode-video").isDisabled(), true);
+  assert.equal(await page.locator("#storyboard-review-list li").count(), 2);
+  assert.equal(
+    requests.some(
+      ([, path]) => path.includes("host-image") || path.includes("host-video"),
+    ),
+    false,
+  );
+  await page.locator("#confirm-script-btn").click();
+  await page.locator("#kf-empty").waitFor();
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator("#upload-picture-btn").click();
+  await (
+    await chooser
+  ).setFiles({ name: "reference.png", mimeType: "image/png", buffer: png });
+  await page.locator("#kf-preview-img").waitFor();
+  await page.locator("#kf-to-video-btn").click();
+  await page.locator('[data-model-open="video"]').click();
+  await page
+    .locator("#video-model-choice")
+    .selectOption(JSON.stringify([ref.provider, ref.modelId]));
+  if (await page.locator("#save-video-model").isEnabled())
+    await page.locator("#save-video-model").click();
+  else await page.getByRole("button", { name: "完成" }).click();
+  assert.equal(await page.locator("#video-input").inputValue(), "image");
+  await page.locator("#vid-rerender-btn").click();
+  await page.getByRole("button", { name: "确认生成" }).click();
+  await page.getByText(/已用 omni-fixture 生成/).waitFor();
+  assert.deepEqual(requestBody.model, ref);
+  assert.deepEqual(requestBody.image, {
+    data: png.toString("base64"),
+    mimeType: "image/png",
+  });
+  assert.deepEqual(savedBytes, Buffer.from("video-fixture"));
+  assert.deepEqual(errors, []);
+});
+
+test("keeps a dirty shot through a script edit and shows the saved picture prompt in the review", async (t) => {
+  const { page } = await openStudio(t);
+  await page.locator("#start-enter-editor-btn").click();
+  const prompt = page.locator("#rail-prompt-input");
+  await prompt.fill("夜晚的蓝灯");
+  await page.locator("#script-editor-textarea").fill("修改后的正文");
+  assert.equal(await page.locator("#script-sync-shots-btn").isDisabled(), true);
+  assert.equal(await page.locator("#confirm-script-btn").isDisabled(), true);
+  await page.locator("#rail-save-shot-btn").click();
+  await page
+    .locator("#storyboard-review-list")
+    .getByText(/夜晚的蓝灯/)
+    .waitFor();
+  assert.equal(
+    await page.locator("#script-editor-textarea").inputValue(),
+    "修改后的正文",
+  );
+  assert.equal(await page.locator("#script-sync-shots-btn").isEnabled(), true);
+});
+
+test("shows the bound project model after the per-request extension becomes unavailable", async (t) => {
+  const { page } = await openStudio(t);
+  const other = { provider: "example", modelId: "old-image" };
+  await page.route(`${project}/models/tool-bindings`, (route) =>
+    route.fulfill({
+      json: {
+        bindings: [
+          {
+            key: "t2i",
+            package: "@penguinharness/multimodal-tools",
+            model: { provider: "example", modelId: "new-image" },
+            candidates: [other],
+          },
+        ],
+      },
+    }),
+  );
+  await page.evaluate(
+    ([key, value]) =>
+      localStorage.setItem(key, JSON.stringify({ image: value })),
+    [
+      "short-drama-models:" + new URL(workbench).pathname,
+      JSON.stringify([other.provider, other.modelId]),
+    ],
+  );
+  await page.reload();
+  await page.locator("#start-enter-editor-btn").click();
+  await page.locator("#tab-mode-keyframe").click();
+  await page.getByRole("button", { name: "生图模型 · new-image" }).waitFor();
 });

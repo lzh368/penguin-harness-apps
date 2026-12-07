@@ -1457,3 +1457,58 @@ fieldset.model-section {
     padding: 12px;
   }
 }
+
+.workflow-intro {
+  color: var(--wb-muted, #656d76);
+  line-height: 1.6;
+  margin: 14px 0 0;
+}
+.media-empty,
+.thumb-pending {
+  color: #d6dae2;
+  text-align: center;
+  padding: 12px;
+}
+.thumb-pending {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  font-size: 12px;
+}
+.storyboard-review ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.storyboard-review li {
+  padding-block: 12px;
+  border-top: 1px solid var(--wb-border, #e2e4e9);
+  overflow-wrap: anywhere;
+}
+.storyboard-review li p {
+  margin: 4px 0 0;
+  color: var(--wb-muted, #656d76);
+  line-height: 1.6;
+}
+.storyboard-review .muted-note,
+.story-settings[open] summary {
+  margin-bottom: 10px;
+}
+.story-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.video-input,
+#image-ref-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+}
+.model-section select {
+  max-width: 100%;
+}
+
+.storyboard-review li > .link {
+  margin-inline-start: 10px;
+}

@@ -106,6 +106,7 @@ export interface AuditLogEntry {
     | "rerender-shot"
     | "retry-shot"
     | "breakdown-script"
+    | "confirm-script"
     | "sync-anchors"
     | "export-episode"
     | "reset-preset"
@@ -136,6 +137,7 @@ export interface EpisodeExportInfo {
 }
 
 export interface DramaProjectState {
+  episodeGeneration?: string;
   projectId: string;
   episodeId: string;
   title: string;
@@ -144,6 +146,7 @@ export interface DramaProjectState {
   visualStyle: string;
   targetDurationSec: number;
   scriptText: string;
+  scriptConfirmed?: boolean;
   characters: CharacterCard[];
   locations: LocationCard[];
   shots: ShotItem[];
@@ -770,6 +773,7 @@ export function createCardboardHousePreset(): DramaProjectState {
     visualStyle: "电影感暖调写实 · 冷蓝雨夜与3200K便利店暖黄灯光反差",
     targetDurationSec: 50,
     scriptText: CARDBOARD_HOUSE_SCRIPT,
+    scriptConfirmed: true,
     characters,
     locations,
     shots,

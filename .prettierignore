@@ -9,6 +9,7 @@ plugins/study-map/workbenches/study-map/ui/vendor/
 
 # Written by generators: arcade/build.mjs and the interface table generators
 plugins/*/ifaces.json
+plugins/short-drama-studio/dist/
 plugins/*/workbenches/*/ui/game.html
 plugins/*/workbenches/*/ui/game-config.js
 plugins/penguin-snowboard/workbenches/penguin-snowboard/ui/frostline.js

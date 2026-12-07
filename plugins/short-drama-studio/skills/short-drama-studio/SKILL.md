@@ -1,7 +1,7 @@
 ---
 name: short-drama-studio
-description: Break down single-episode short drama scripts into character consistency cards, location views, and shot-by-shot storyboards with Seedance / MiniMax H3 video prompts; revise individual shots non-destructively and coordinate with the AI Short Drama Studio workbench. Use when the user asks to write or break down a short drama episode, design character consistency anchors, write or refine storyboard shots and video prompts, redo a single shot, or export an episode in Short Drama Studio.
-version: 2026.11.30.1
+description: Break down single-episode short drama scripts into character consistency cards, location views, and shot-by-shot storyboards with prompts for the project’s image and video models; revise individual shots non-destructively and coordinate with the AI Short Drama Studio workbench. Use when the user asks to write or break down a short drama episode, design character consistency anchors, write or refine storyboard shots and video prompts, redo a single shot, or export an episode in Short Drama Studio.
+version: 2026.12.07.1
 ---
 
 # AI Short Drama Studio Skill
@@ -27,6 +27,8 @@ This skill integrates the production methodology of DeepSeek Harness Chapter 8 (
 
 Open the **Short Drama Studio** app from the Agent's App Center. For a new episode, enter a creative premise or paste the full script. When drafting a script for import, use `【人物设定】` and `【场景设定】` sections, then give each shot its own heading such as `### SC001 Arriving home (时长: 6s | 场景: Front door)`. On separate lines record the cast (`角色：`), framing (`景别：`), camera angle (`机位：`), movement (`运镜：`), actions (`动作：`), dialogue (`台词：`) and video prompt (`视频提示词：`).
 
-To revise a single shot, use the editor or `PUT /shots/:shotId` on the workbench API. The shot fields include `characterIds`, `locationId`, `cameraShot`, `cameraAngle`, `cameraMovement`, `actionBeats`, `subtitleText`, and `videoPrompt`. Apply the consistency anchors and save. Ask the user before using an external video service. Render or retry only the selected shot in the video view, then check its new version and the isolation result.
+Review the script and shot list with the user. Save script edits and confirm the storyboard before producing media. In the image stage the user can generate a shot picture or upload a reference. In the video stage choose either the shot text or its current picture as input. Use an image-capable model for picture input. Offer the separate local motion preview when the user wants to inspect camera movement on a still.
+
+To revise a single shot, use the editor or `PUT /shots/:shotId` on the workbench API. The shot fields include `characterIds`, `locationId`, `cameraShot`, `cameraAngle`, `cameraMovement`, `actionBeats`, `subtitleText`, and `videoPrompt`. Apply the consistency anchors and save. Ask the user before using an external video service. Render or retry only the selected shot in the video view, then check its new version.
 
 Use the playback dialog to review clips in order. Select **合成 MP4** to produce the episode file and **下载 MP4** to save it. Export requires FFmpeg and a playable clip for each shot.

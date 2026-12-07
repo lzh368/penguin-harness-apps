@@ -60,15 +60,30 @@ export function createIsoBmffFreeBox(
   return Buffer.concat([header, jsonBytes]);
 }
 
+function videoContent(prompt: string, firstFrame?: string) {
+  const text = { type: "text", text: prompt };
+  return firstFrame
+    ? [
+        text,
+        {
+          type: "image_url",
+          image_url: { url: firstFrame },
+          role: "first_frame",
+        },
+      ]
+    : [text];
+}
+
 export function compileSeedancePayload(
   shot: ShotItem,
   config: ProviderConfig,
+  firstFrame?: string,
 ): Record<string, unknown> {
   return {
     model: process.env.SEEDANCE_MODEL || config.seedanceModel,
-    content: [{ type: "text", text: shot.compiledPrompt }],
+    content: videoContent(shot.compiledPrompt, firstFrame),
     resolution: config.resolution,
-    ratio: config.aspectRatio,
+    ratio: firstFrame ? "adaptive" : config.aspectRatio,
     duration: Math.max(2, Math.min(12, Math.round(shot.durationSec))),
   };
 }
@@ -76,13 +91,14 @@ export function compileSeedancePayload(
 export function compileMinimaxPayload(
   shot: ShotItem,
   config: ProviderConfig,
+  firstFrame?: string,
 ): Record<string, unknown> {
   return {
     model: "MiniMax-H3",
-    content: [{ type: "text", text: shot.compiledPrompt }],
+    content: videoContent(shot.compiledPrompt, firstFrame),
     duration: Math.max(4, Math.min(15, Math.round(shot.durationSec))),
     resolution: config.resolution === "1080p" ? "2K" : "768P",
-    ratio: config.aspectRatio,
+    ratio: firstFrame ? "adaptive" : config.aspectRatio,
   };
 }
 
@@ -102,7 +118,11 @@ async function providerJson<T>(
     signal,
     redirect: "error",
   });
-  if (!response.ok) throw new Error(`视频服务返回 HTTP ${response.status}。`);
+  if (!response.ok) {
+    throw Object.assign(new Error(`视频服务返回 HTTP ${response.status}。`), {
+      status: response.status,
+    });
+  }
   return (await response.json()) as T;
 }
 
@@ -133,6 +153,7 @@ async function seedanceVideo(
   shot: ShotItem,
   config: ProviderConfig,
   signal: AbortSignal,
+  firstFrame?: string,
 ) {
   const key = process.env.ARK_API_KEY;
   if (!key) throw new Error("请在服务器上配置 ARK_API_KEY。");
@@ -143,7 +164,7 @@ async function seedanceVideo(
     content?: { video_url?: string };
     error?: { message?: string };
   };
-  const payload = compileSeedancePayload(shot, config);
+  const payload = compileSeedancePayload(shot, config, firstFrame);
   const job = await providerJson<SeedanceJob>(endpoint, key, signal, payload);
   if (!job.id && !job.content?.video_url)
     throw new Error("Seedance 未返回任务编号。");
@@ -171,6 +192,7 @@ async function minimaxVideo(
   shot: ShotItem,
   config: ProviderConfig,
   signal: AbortSignal,
+  firstFrame?: string,
 ) {
   const key = process.env.MINIMAX_API_KEY;
   if (!key) throw new Error("请在服务器上配置 MINIMAX_API_KEY。");
@@ -185,7 +207,7 @@ async function minimaxVideo(
       );
     }
   };
-  const payload = compileMinimaxPayload(shot, config);
+  const payload = compileMinimaxPayload(shot, config, firstFrame);
   const job = await providerJson<MiniMaxStatus & { task_id?: string }>(
     endpoint,
     key,
@@ -243,34 +265,109 @@ async function downloadRemoteVideo(
   } finally {
     await reader.cancel().catch(() => {});
   }
-  const bytes = Buffer.concat(chunks);
-  if (bytes.subarray(4, 8).toString("ascii") !== "ftyp") {
+  await writeVerifiedMp4(Buffer.concat(chunks), outputPath, signal);
+}
+
+export async function writeVerifiedMp4(
+  bytes: Uint8Array,
+  outputPath: string,
+  signal?: AbortSignal,
+) {
+  if (Buffer.from(bytes.subarray(4, 8)).toString("ascii") !== "ftyp") {
     throw new Error("视频服务返回的文件不是 MP4。");
   }
-  await writeFile(outputPath, bytes);
   const ffmpeg = resolveFfmpegBinary();
-  if (ffmpeg) {
-    await execFileAsync(
+  if (!ffmpeg) throw new Error("请安装 FFmpeg，以校验生成的视频。");
+  await writeFile(outputPath, bytes);
+  // Import only a self-contained movie with a decodable video track. An empty
+  // track can exit successfully even under -xerror, hence the frame count.
+  const { stdout } = await execFileAsync(
+    ffmpeg,
+    [
+      "-hide_banner",
+      "-v",
+      "error",
+      "-xerror",
+      "-nostdin",
+      "-progress",
+      "pipe:1",
+      "-protocol_whitelist",
+      "file",
+      "-f",
+      "mov",
+      "-i",
+      outputPath,
+      "-map",
+      "0:v:0",
+      "-an",
+      "-f",
+      "null",
+      "-",
+    ],
+    { signal, timeout: 60_000 },
+  ).catch(() => {
+    throw new Error("视频服务返回的文件无法解码。");
+  });
+  if (!/^frame=[1-9]\d*$/m.test(stdout))
+    throw new Error("视频没有可解码的画面。");
+}
+
+export async function importHostVideo(
+  bytes: Uint8Array,
+  mimeType: string,
+  output: string,
+) {
+  if (mimeType === "video/mp4") {
+    await writeVerifiedMp4(bytes, output);
+    return;
+  }
+  const input = `${output}.input`;
+  const ffmpeg = resolveFfmpegBinary();
+  if (!ffmpeg) throw new Error("保存项目视频需要 FFmpeg。");
+  try {
+    await writeFile(input, bytes);
+    const { stdout } = await execFileAsync(
       ffmpeg,
       [
         "-hide_banner",
         "-v",
         "error",
         "-xerror",
+        "-nostdin",
+        "-progress",
+        "pipe:1",
+        "-protocol_whitelist",
+        "file",
+        "-f",
+        mimeType === "video/webm" ? "matroska" : "mov",
         "-i",
-        outputPath,
+        input,
         "-map",
         "0:v:0",
-        "-frames:v",
-        "1",
-        "-f",
-        "null",
-        "-",
+        "-map",
+        "0:a:0?",
+        "-vf",
+        "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-movflags",
+        "+faststart",
+        output,
       ],
-      { signal },
+      { timeout: 120_000 },
     ).catch(() => {
-      throw new Error("视频服务返回的文件无法解码。");
+      throw new Error("项目视频无法转为 MP4，请检查模型输出。");
     });
+    if (!/^frame=[1-9]\d*$/m.test(stdout))
+      throw new Error("项目视频没有可解码的画面。");
+  } finally {
+    await rm(input, { recursive: true, force: true });
   }
 }
 
@@ -532,6 +629,125 @@ export async function renderCustomSceneMp4(options: {
   }
 }
 
+export async function renderRemoteShotVideo(options: {
+  shot: ShotItem;
+  providerConfig: ProviderConfig;
+  targetVideoPath: string;
+  firstFrame?: string;
+}) {
+  const { shot, providerConfig, targetVideoPath, firstFrame } = options;
+  if (!resolveFfmpegBinary())
+    throw new Error("请安装 FFmpeg，以校验生成的视频并导出成片。");
+  const signal = AbortSignal.timeout(5 * 60 * 1000);
+  const temporary = `${targetVideoPath}.${randomUUID()}.mp4`;
+  try {
+    const remote =
+      providerConfig.mode === "seedance"
+        ? await seedanceVideo(shot, providerConfig, signal, firstFrame)
+        : await minimaxVideo(shot, providerConfig, signal, firstFrame);
+    await downloadRemoteVideo(remote.url, temporary, signal);
+    const { sha256, sizeBytes } = await computeFileSha256(temporary);
+    await rename(temporary, targetVideoPath);
+    return { sha256, sizeBytes, providerUsed: remote.providerUsed };
+  } catch (error) {
+    if (signal.aborted) throw new Error("视频服务请求已超时，请稍后重试。");
+    throw error;
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+export async function renderImageMotionPreview(options: {
+  shot: ShotItem;
+  projectTitle: string;
+  framePath?: string;
+  targetVideoPath: string;
+}) {
+  const { shot, framePath, projectTitle, targetVideoPath } = options;
+  const ffmpeg = resolveFfmpegBinary();
+  if (!ffmpeg) throw new Error("制作图片运镜预览需要 FFmpeg。");
+  const duration = Math.max(1, Math.min(30, Math.round(shot.durationSec)));
+  const frames = duration * 24;
+  const progress = `on/${frames - 1}`;
+  let zoom = `1+0.1*${progress}`;
+  let x = "iw/2-iw/zoom/2";
+  if (
+    shot.motionEffect === "pan-right" ||
+    /横摇|pan/i.test(shot.cameraMovement)
+  ) {
+    zoom = "1.1";
+    x = `(iw-iw/zoom)*${progress}`;
+  } else if (
+    shot.motionEffect === "gentle-pull-back" ||
+    /拉远|pull/i.test(shot.cameraMovement)
+  ) {
+    zoom = `1.1-0.1*${progress}`;
+  }
+  const generatedSvgPath = `${targetVideoPath}.svg`;
+  try {
+    if (!framePath) {
+      const svg =
+        shot.keyframeDataUrl ??
+        generateShotKeyframeSvgDataUrl(shot, projectTitle);
+      const prefix = "data:image/svg+xml;base64,";
+      if (!svg.startsWith(prefix)) throw new Error("分镜图格式无效。");
+      await writeFile(
+        generatedSvgPath,
+        Buffer.from(svg.slice(prefix.length), "base64"),
+      );
+    }
+    await execFileAsync(
+      ffmpeg,
+      [
+        "-hide_banner",
+        "-v",
+        "error",
+        "-xerror",
+        "-nostdin",
+        "-filter_threads",
+        "1",
+        "-protocol_whitelist",
+        "file",
+        "-f",
+        "image2",
+        "-pattern_type",
+        "none",
+        "-i",
+        framePath ?? generatedSvgPath,
+        "-vf",
+        [
+          "scale=1280:720:force_original_aspect_ratio=decrease",
+          "pad=1280:720:(ow-iw)/2:(oh-ih)/2",
+          "setsar=1",
+          `zoompan=z='${zoom}':x='${x}':y='ih/2-ih/zoom/2':d=${frames}:s=1280x720:fps=24`,
+        ].join(","),
+        "-frames:v",
+        String(frames),
+        "-an",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-preset",
+        "ultrafast",
+        "-movflags",
+        "+faststart",
+        targetVideoPath,
+      ],
+      { timeout: 60_000 },
+    ).catch(() => {
+      throw new Error("无法读取分镜图片并制作运镜预览，请检查分镜图文件。");
+    });
+    return {
+      ...(await computeFileSha256(targetVideoPath)),
+      providerUsed: "studio-ffmpeg:image-preview",
+    };
+  } finally {
+    if (!framePath)
+      await rm(generatedSvgPath, { recursive: true, force: true });
+  }
+}
+
 export async function renderShotVideoFile(options: {
   shot: ShotItem;
   providerConfig: ProviderConfig;
@@ -557,32 +773,14 @@ export async function renderShotVideoFile(options: {
 
   if (simulateFailure || shot.videoPrompt.includes("[FAIL_TEST]")) {
     throw new Error(
-      `镜头 ${shot.shotId} 视频生成失败（模型响应超时或触发失败模拟测试）。可点击「重试该镜头」立即恢复，其余分镜不受影响。`,
+      `镜头 ${shot.shotId} 视频生成失败（模型响应超时或触发失败模拟测试）。可回到「生成视频」重试，其余分镜不受影响。`,
     );
   }
 
   await mkdir(path.dirname(targetVideoPath), { recursive: true });
 
   if (providerConfig.mode !== "studio-ffmpeg") {
-    if (!resolveFfmpegBinary())
-      throw new Error("请安装 FFmpeg，以校验生成的视频并导出成片。");
-    const signal = AbortSignal.timeout(5 * 60 * 1000);
-    const temporary = `${targetVideoPath}.${randomUUID()}.mp4`;
-    try {
-      const remote =
-        providerConfig.mode === "seedance"
-          ? await seedanceVideo(shot, providerConfig, signal)
-          : await minimaxVideo(shot, providerConfig, signal);
-      await downloadRemoteVideo(remote.url, temporary, signal);
-      const { sha256, sizeBytes } = await computeFileSha256(temporary);
-      await rename(temporary, targetVideoPath);
-      return { sha256, sizeBytes, providerUsed: remote.providerUsed };
-    } catch (error) {
-      if (signal.aborted) throw new Error("视频服务请求已超时，请稍后重试。");
-      throw error;
-    } finally {
-      await rm(temporary, { recursive: true, force: true });
-    }
+    return renderRemoteShotVideo({ shot, providerConfig, targetVideoPath });
   }
 
   // Only use the orange-cat preset footage when the project/shot belongs to 《纸箱小屋》
@@ -730,8 +928,9 @@ async function normalizeClip(ffmpeg: string, input: string, output: string) {
     "12288",
     "-af",
     "aresample=async=1:first_pts=0,apad",
+    // PCM keeps per-clip AAC encoder delay out of the joined timeline.
     "-c:a",
-    "aac",
+    "pcm_s16le",
     "-ar",
     "48000",
     "-ac",
@@ -771,15 +970,21 @@ export async function mergeEpisodeMp4(options: {
     if (!shot.videoSha256 || !existsSync(filePath)) {
       throw new Error(`分镜 ${shot.shotId} 缺少视频，请先渲染该镜头。`);
     }
+    const { sha256 } = await computeFileSha256(filePath);
+    if (sha256 !== shot.videoSha256) {
+      throw new Error(
+        `分镜 ${shot.shotId} 的视频文件已改变，请重新生成该镜头。`,
+      );
+    }
     shotPaths.push(filePath);
-    shotHashes[shot.shotId] = (await computeFileSha256(filePath)).sha256;
+    shotHashes[shot.shotId] = sha256;
   }
 
   const temporaryBase = `${outputFilePath}.${randomUUID()}`;
   const listFilePath = `${temporaryBase}.txt`;
   const tempMergedPath = `${temporaryBase}.mp4`;
   const normalizedPaths = shotPaths.map(
-    (_, index) => `${temporaryBase}-${index}.mp4`,
+    (_, index) => `${temporaryBase}-${index}.mov`,
   );
   try {
     for (const [index, input] of shotPaths.entries()) {
@@ -810,8 +1015,10 @@ export async function mergeEpisodeMp4(options: {
       "0",
       "-i",
       listFilePath,
-      "-c",
+      "-c:v",
       "copy",
+      "-c:a",
+      "aac",
       "-movflags",
       "+faststart",
       tempMergedPath,
