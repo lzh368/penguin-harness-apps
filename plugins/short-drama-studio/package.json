@@ -36,8 +36,8 @@
     "build": "node server/build.mjs"
   },
   "devDependencies": {
-    "@prismshadow/mmsp": "0.5.12",
-    "@prismshadow/penguin-core": "0.2.20",
+    "@prismshadow/mmsp": "0.5.13",
+    "@prismshadow/penguin-core": "0.2.22",
     "@types/node": "^24.0.0",
     "esbuild": "0.28.1",
     "hono": "4.13.13",

@@ -13,15 +13,16 @@ const sdk = dirname(
 );
 execFileSync(
   process.execPath,
-  [require.resolve("typescript/bin/tsc"), "-p", "server/tsconfig.json"],
+  [require.resolve("typescript/bin/tsc"), "-p", "tsconfig.json"],
   { cwd: dir, stdio: "inherit" },
 );
 execFileSync(
   process.execPath,
   [
-    join(sdk, "bin/gen-ifaces.mjs"),
+    join(sdk, "bin/penguin-kit.mjs"),
+    "build",
     "--project",
-    "server/tsconfig.json",
+    "tsconfig.json",
     "--out",
     "ifaces.json",
   ],
