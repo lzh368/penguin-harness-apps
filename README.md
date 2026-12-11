@@ -14,6 +14,7 @@ These optional apps appear in the PenguinHarness App Center after installation. 
 | [Frostline](plugins/penguin-snowboard) | A penguin snowboard game with scored aerial tricks | Original workbench |
 | [Study Map](plugins/study-map) | Explore a repository or reading as a diagram with clickable source citations | [Archify](https://github.com/tt-a1i/archify) |
 | [Worlds Anthems](plugins/worlds-anthems) | Play eight Worlds songs and official arrangements through SoundCloud | PenguinHarness example task |
+| [LaTeX Paper Desk](plugins/latex-desk) | Overleaf-style paper projects with the PDF beside the source, compiler messages at their line, and Agent diffs and review comments | Original workbench |
 
 The linked source revisions retain contributor history, including Yaowei Zheng (hiyouga) and the original community submissions. Each package keeps its license, acknowledgments, package and workbench IDs. Character Chat needs the host’s [persistent app directories](https://github.com/Prism-Shadow/penguin-harness/pull/1579) and [talk-only Sessions](https://github.com/Prism-Shadow/penguin-harness/pull/1588). Its README explains how existing cards and memories move.
 
@@ -29,8 +30,8 @@ The linked source revisions retain contributor history, including Yaowei Zheng (
 
 The [original PenguinHarness sources](https://github.com/Prism-Shadow/penguin-harness/tree/e56648fb99d9ab622981e3cab04272fed4c1cb5c/plugins) retain the contributor history. The packages keep their original names, Apache-2.0 licenses, and workbench and Skill identifiers.
 
-- A2UI, External Plugin Porting, and Firecrawl supply Skills for the default Agent.
-- Humanizer and Claude Code supply optional writing and coding Skills. Continual Learning supplies a stop hook.
+- A2UI and External Plugin Porting supply Skills for the default Agent.
+- Humanizer, Claude Code and Firecrawl supply optional writing, coding and web search Skills. Continual Learning supplies a stop hook.
 - Action Minutes, Daily Draw, Fridge Keeper, Party Charades, Reading Desk, and Tabletop Desk supply optional workbenches. Reading Desk also includes its library Skill.
 
 ## Packaging
