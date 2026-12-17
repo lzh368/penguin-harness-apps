@@ -374,11 +374,14 @@ export async function importHostVideo(
 function buildFfmpegVisualFilter(shot: ShotItem): string {
   const promptLower =
     `${shot.videoPrompt} ${shot.compiledPrompt} ${shot.subtitleText}`.toLowerCase();
-  const promptDigest = createHash("sha256")
-    .update(
-      `${shot.shotId}:v${shot.version}:${shot.compiledPrompt}:${shot.visualGrade}:${shot.motionEffect}`,
-    )
-    .digest();
+  const promptDigest = Buffer.from(
+    createHash("sha256")
+      .update(
+        `${shot.shotId}:v${shot.version}:${shot.compiledPrompt}:${shot.visualGrade}:${shot.motionEffect}`,
+      )
+      .digest("hex"),
+    "hex",
+  );
 
   const filters: string[] = [];
 

@@ -8,7 +8,7 @@ import { Component } from "@prismshadow/penguin-core/plugin";
         title: "AI Short Drama Studio",
         titleZh: "AI 短剧分镜与视频工作台",
         descriptionZh:
-          "面向单集短剧创作的可视化分镜与视频生成工作台：内置《纸箱小屋》完整示例剧集，支持 AI 自动拆解剧本生成角色外观一致性锚点、场景光影设定与逐镜分镜表，可逐镜选择 Penguin Go 等项目图像和视频模型，给支持图像输入的模型上传参考图，也支持火山方舟 Seedance、MiniMax H3 和本地 FFmpeg，支持单镜头无损修改重做与可播放 MP4 成片合成导出。",
+          "先拆解并确认单集剧本的角色外观锚点、场景与逐镜分镜表，再选用项目图像和视频模型或上传参考图生成每镜画面与视频，支持单镜头无损重做并导出 MP4 成片。",
         shortDescription:
           "Storyboard each shot, generate reference images and videos with project models, and export MP4.",
         shortDescriptionZh:

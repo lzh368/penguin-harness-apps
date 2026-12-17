@@ -82,11 +82,14 @@ export function generateShotKeyframeSvgDataUrl(
 ): string {
   const theme = detectSceneTheme(shot, projectTitle);
   const scale = detectShotFramingScale(shot.cameraShot);
-  const hash = createHash("sha256")
-    .update(
-      `${shot.shotId}:v${shot.version}:${shot.title}:${shot.videoPrompt}:${shot.visualGrade}:${shot.motionEffect}:${shot.subtitleText}`,
-    )
-    .digest();
+  const hash = Buffer.from(
+    createHash("sha256")
+      .update(
+        `${shot.shotId}:v${shot.version}:${shot.title}:${shot.videoPrompt}:${shot.visualGrade}:${shot.motionEffect}:${shot.subtitleText}`,
+      )
+      .digest("hex"),
+    "hex",
+  );
 
   const seedA = hash[0];
   const seedB = hash[1];
@@ -531,11 +534,14 @@ export function buildProceduralScenePpmBuffer(
   const h = 360;
   const theme = detectSceneTheme(shot, projectTitle);
   const scale = detectShotFramingScale(shot.cameraShot);
-  const hash = createHash("sha256")
-    .update(
-      `${shot.shotId}:v${shot.version}:${shot.title}:${shot.videoPrompt}:${shot.visualGrade}`,
-    )
-    .digest();
+  const hash = Buffer.from(
+    createHash("sha256")
+      .update(
+        `${shot.shotId}:v${shot.version}:${shot.title}:${shot.videoPrompt}:${shot.visualGrade}`,
+      )
+      .digest("hex"),
+    "hex",
+  );
 
   const header = Buffer.from(`P6\n${w} ${h}\n255\n`, "ascii");
   const pixels = Buffer.alloc(w * h * 3);
