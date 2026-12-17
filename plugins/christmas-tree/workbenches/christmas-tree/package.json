@@ -1,0 +1,46 @@
+{
+  "name": "christmas-tree",
+  "version": "1.4.3",
+  "type": "module",
+  "description": "电子圣诞树：七层枝冠的星尘圣诞树（螺旋灯带 + 枝梢挂饰 + 边光 + 一层很轻的泛光），深黑夜空、氛围落雪、烟花、可无限调色，能放照片、放 BGM；每次打开都播 14 秒的带音乐长镜头（一条连续的镜头：星星点亮 → 一边压近一边等树灯从树尖扫到树根 → 绕树半圈、雪地浮出来 → 停稳，标题淡入），摄像头手势用肤色识别并带取景框预览",
+  "penguin": {
+    "version": "2026.12.15.2",
+    "appCenter": {
+      "show": true,
+      "title": "Stardust Christmas Tree",
+      "titleZh": "电子圣诞树",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg",
+      "tab": "main"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "requires": {
+          "host": {
+            "iface": "@prismshadow/penguin-server#WorkbenchHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "christmas-tree.main",
+              "key": "main",
+              "title": "Stardust Christmas Tree",
+              "titleZh": "电子圣诞树",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

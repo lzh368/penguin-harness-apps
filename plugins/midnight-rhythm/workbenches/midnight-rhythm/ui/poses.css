@@ -1,0 +1,360 @@
+/* The stage owns the root transform and the hit position. Only child groups move here. */
+.stage svg.rider {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 104px;
+  height: 88px;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  overflow: visible;
+}
+#rider > [data-sprite],
+#rider > .mr-combo {
+  display: none;
+}
+#rider[data-pose="coast"] > [data-sprite="coast"],
+#rider[data-pose="flight"] > [data-sprite="flight"],
+#rider[data-pose="carve"] > [data-sprite="carve"],
+#rider[data-pose="land"] > [data-sprite="land"],
+.stage:has(#chain:not([hidden])) #rider > .mr-combo,
+#rider[data-fever="true"] > .mr-combo {
+  display: inline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rider .mr-breathe {
+    transform-origin: 44px 64px;
+    animation: mr-breathe 1.08s ease-in-out infinite;
+  }
+  #rider .mr-nod {
+    transform-origin: 46px 41px;
+    animation: mr-nod 0.54s ease-in-out infinite;
+  }
+  #rider .mr-ribbon {
+    transform-origin: 31px 42px;
+    animation: mr-ribbon 0.36s ease-in-out alternate infinite;
+  }
+  #rider .mr-flap {
+    transform-origin: 0 0;
+    animation: mr-flap 0.47s ease-in-out alternate infinite;
+  }
+  #rider .mr-boost {
+    transform-origin: 25px 72px;
+    animation: mr-thrust 0.19s ease-in-out alternate infinite;
+  }
+  #rider .mr-kick {
+    transform-origin: 56px 66px;
+    animation: mr-kick 0.4s cubic-bezier(0.25, 0.8, 0.35, 1) both;
+  }
+  #rider .mr-skid {
+    transform-origin: 77px 74px;
+    animation: mr-skid 0.25s ease-out both;
+  }
+  #rider .mr-puff {
+    transform-origin: 46px 73px;
+    animation: mr-land 0.16s ease-out both;
+  }
+  #rider .mr-gold {
+    animation: mr-shine 0.36s ease-in-out alternate infinite;
+  }
+  .stage:has(#chain:not([hidden])) #rider .mr-boost,
+  #rider[data-fever="true"] .mr-boost {
+    animation-duration: 0.1s;
+  }
+  #rider .mr-hunker {
+    transform-origin: 45px 49px;
+    animation: mr-hunker 0.24s ease-out both;
+  }
+  body[data-phase="paused"] #rider *,
+  .stage:has(#retry:not([hidden])) #rider * {
+    animation-play-state: paused;
+  }
+  @keyframes mr-hunker {
+    from {
+      transform: translate(-2px, -3px) rotate(-6deg);
+    }
+    45% {
+      transform: translateY(2px) rotate(2deg);
+    }
+  }
+  @keyframes mr-breathe {
+    50% {
+      transform: scale(1.016, 0.975);
+    }
+  }
+  @keyframes mr-nod {
+    50% {
+      transform: rotate(3deg) translateY(0.8px);
+    }
+  }
+  @keyframes mr-ribbon {
+    from {
+      transform: rotate(-11deg) scaleX(0.94);
+    }
+    to {
+      transform: rotate(7deg) scaleX(1.09);
+    }
+  }
+  @keyframes mr-flap {
+    from {
+      transform: rotate(-7deg);
+    }
+    to {
+      transform: rotate(6deg);
+    }
+  }
+  @keyframes mr-thrust {
+    from {
+      transform: scale(0.76, 1.1);
+    }
+    to {
+      transform: scale(1.16, 0.92);
+    }
+  }
+  @keyframes mr-kick {
+    from {
+      transform: rotate(14deg) translateY(-2px);
+    }
+    54% {
+      transform: rotate(-4deg) translateY(3px);
+    }
+    to {
+      transform: rotate(6deg);
+    }
+  }
+  @keyframes mr-skid {
+    from {
+      transform: scaleX(0.22);
+    }
+    to {
+      transform: scaleX(1.3);
+    }
+  }
+  @keyframes mr-land {
+    from {
+      transform: scale(0.6);
+    }
+    to {
+      transform: scale(1.14);
+      opacity: 0.1;
+    }
+  }
+  @keyframes mr-shine {
+    from {
+      transform: translate(1px, -2px);
+    }
+    to {
+      transform: translate(-3px, 4px);
+    }
+  }
+}
+
+/* The hit cels use the same origin as the cruise sprite. The leading glove
+   and boot meet the rail at (106,22) and (106,58) in the impact frame. */
+#rider:is([data-strike="upper"], [data-strike="lower"], [data-strike="both"])
+  > [data-sprite],
+#rider .mr-fold,
+#rider .mr-action > .mr-strike-arm,
+#rider .mr-action > .mr-strike-leg,
+#rider .mr-lift,
+#rider .mr-slide,
+#rider[data-strike="both"] .mr-knee {
+  display: none;
+}
+#rider:is([data-strike="upper"], [data-strike="lower"], [data-strike="both"])
+  > .mr-action,
+#rider:is([data-strike="upper"], [data-strike="both"]) .mr-lift,
+#rider:is([data-strike="upper"], [data-strike="both"]) .mr-strike-arm,
+#rider:is([data-strike="lower"], [data-strike="both"]) .mr-strike-leg,
+#rider[data-strike="lower"] .mr-slide {
+  display: inline;
+}
+#rider .mr-action {
+  --mitt: #27e9db;
+  --mitt-lit: #bdfff2;
+  --mitt-dark: #007a9c;
+  --boot: #ff564c;
+  --boot-dark: #b52264;
+  --mr-open: none;
+  --mr-focus: inline;
+}
+#rider[data-strike="both"] .mr-action {
+  --mr-open: inline;
+  --mr-focus: none;
+  --mr-spark-eyes: inline;
+  --mr-crown: inline;
+}
+#rider[data-fever="true"] .mr-action {
+  --mitt: #ffe345;
+  --mitt-lit: #fffeae;
+  --mitt-dark: #ff842d;
+  --boot: #ff3592;
+  --boot-dark: #782489;
+  --mr-crown: inline;
+}
+#rider .mr-punch {
+  transform: translate(106px, 22px) rotate(-28deg);
+}
+#rider .mr-shoe {
+  transform: translate(106px, 58px) rotate(-7deg);
+}
+#rider .mr-deck {
+  transform-origin: 44px 68px;
+  transform: translate(-4px, 2px) rotate(-9deg);
+}
+#rider[data-strike="lower"] .mr-deck {
+  transform: translate(1px, 1px) rotate(4deg);
+}
+#rider[data-strike="both"] .mr-deck {
+  transform: translate(-9px, 6px) rotate(-16deg);
+}
+#rider .mr-striker {
+  transform-origin: 36px 56px;
+}
+#rider .mr-backhand {
+  transform: rotate(21deg) scaleX(1.2);
+}
+#rider .mr-attack-head {
+  transform-origin: 47px 39px;
+}
+#rider .mr-strike-arm {
+  transform-origin: 47px 48px;
+}
+#rider .mr-strike-leg {
+  transform-origin: 52px 58px;
+}
+#rider[data-swing="1"] .mr-backhand {
+  transform: rotate(-18deg) scaleX(1.18);
+}
+#rider[data-swing="1"] .mr-attack-head {
+  transform: rotate(-5deg);
+}
+
+/* A new input can skip directly to impact. No transitions queue up between
+   alternating hits. Reduced motion keeps just the striking silhouette. */
+@media (prefers-reduced-motion: no-preference) {
+  #rider:is([data-step="windup"], [data-step="recover"]) .mr-long {
+    display: none;
+  }
+  #rider:is([data-step="windup"], [data-step="recover"]) .mr-fold {
+    display: inline;
+  }
+  #rider[data-step="windup"] .mr-striker {
+    transform: translate(-4px, 6px) rotate(7deg);
+    --mr-open: none;
+    --mr-spark-eyes: none;
+    --mr-focus: none;
+    --mr-squeeze: inline;
+  }
+  #rider[data-step="windup"] .mr-backhand {
+    transform: rotate(50deg);
+  }
+  #rider[data-step="windup"] .mr-punch {
+    transform: translate(79px, 52px) rotate(5deg) scale(0.78);
+  }
+  #rider[data-step="windup"] .mr-shoe {
+    transform: translate(78px, 60px) rotate(13deg) scale(0.72);
+  }
+  #rider[data-strike="both"][data-step="windup"] .mr-punch {
+    transform: translate(79px, 33px) rotate(-36deg) scale(0.71);
+  }
+  #rider[data-strike="both"][data-step="windup"] .mr-shoe {
+    transform: translate(73px, 61px) rotate(9deg) scale(0.68);
+  }
+  #rider[data-step="windup"] .mr-deck {
+    transform: rotate(5deg) translateX(-5px);
+  }
+  #rider .mr-stream {
+    transform-origin: 31px 42px;
+  }
+  #rider[data-step="windup"] .mr-stream {
+    transform: rotate(24deg) scaleX(0.9);
+  }
+  #rider[data-step="follow"] .mr-stream {
+    transform: rotate(-12deg) scaleX(1.18);
+  }
+  #rider[data-step="follow"] .mr-strike-arm {
+    transform: rotate(-10deg);
+  }
+  #rider[data-step="follow"] .mr-strike-leg {
+    transform: rotate(9deg);
+  }
+  #rider[data-step="follow"] .mr-striker {
+    transform: translate(4px, -1px) rotate(-7deg);
+  }
+  #rider[data-strike="lower"][data-step="follow"] .mr-striker {
+    transform: translate(2px, 4px) rotate(-11deg);
+  }
+  #rider[data-step="follow"] .mr-backhand {
+    transform: rotate(-30deg);
+  }
+  #rider[data-step="recover"] .mr-stream {
+    transform: rotate(17deg);
+  }
+  #rider[data-step="recover"] .mr-striker {
+    transform: translate(5px, 1px) rotate(5deg);
+    --mr-focus: none;
+    --mr-open: none;
+    --mr-spark-eyes: none;
+    --mr-wink: inline;
+  }
+  #rider[data-step="recover"] .mr-punch {
+    transform: translate(84px, 38px) rotate(-39deg) scale(0.7);
+  }
+  #rider[data-step="recover"] .mr-shoe {
+    transform: translate(78px, 59px) rotate(-19deg) scale(0.72);
+  }
+  #rider[data-step="recover"] .mr-deck {
+    transform: translate(-1px, 3px) rotate(-3deg);
+  }
+}
+
+/* Alternating blows change the wrist and ankle angles, not the contact points. */
+#rider[data-swing="1"] .mr-punch > use {
+  transform: rotate(-8deg);
+}
+#rider[data-swing="1"] .mr-shoe > use {
+  transform: rotate(8deg);
+}
+#rider[data-step="impact"] .mr-action {
+  --mr-ring: #fffce0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rider[data-step="impact"] :is(.mr-punch, .mr-shoe) > use {
+    animation: mr-compress 66ms ease-out both;
+  }
+  #rider[data-step="follow"] :is(.mr-strike-arm, .mr-strike-leg) {
+    animation: mr-extend 52ms ease-out both;
+  }
+  #rider[data-step="recover"] .mr-strike-arm {
+    animation: mr-draw-back 68ms ease-out both;
+  }
+  #rider[data-step="recover"] .mr-strike-leg {
+    animation: mr-tuck 68ms ease-out both;
+  }
+  @keyframes mr-compress {
+    from {
+      scale: 0.97 1.08;
+    }
+    45% {
+      scale: 1.07 0.98;
+    }
+    to {
+      scale: 1;
+    }
+  }
+  @keyframes mr-extend {
+    from {
+      transform: rotate(0);
+    }
+  }
+  @keyframes mr-draw-back {
+    from {
+      transform: translate(4px, -4px) rotate(-9deg);
+    }
+  }
+  @keyframes mr-tuck {
+    from {
+      transform: translate(4px, 3px) rotate(5deg);
+    }
+  }
+}

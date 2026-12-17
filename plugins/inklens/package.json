@@ -1,0 +1,40 @@
+{
+  "name": "@penguinharness/inklens",
+  "version": "0.1.1",
+  "description": "A desk for documents, tables and interviews: segment Chinese text, count and co-occur keywords, code with a codebook and inter-coder reliability, run survey statistics, and export publication-ready charts and reports. Statistics and charts are computed in the page.",
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "research",
+    "charts",
+    "text-analysis"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "zhaozhao1220yy",
+    "url": "https://github.com/zhaozhao1220yy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/inklens"
+  },
+  "scripts": {
+    "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
+  },
+  "devDependencies": {
+    "@prismshadow/penguin-core": "^0.2.20",
+    "typescript": "^5.6.0"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
+    "src",
+    "workbenches",
+    "ifaces.json",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ]
+}

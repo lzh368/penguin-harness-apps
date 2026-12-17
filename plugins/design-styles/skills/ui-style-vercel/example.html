@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pure Monochrome — style example</title>
+    <style>
+      /* Pure Monochrome (ui-style-vercel). Offline: no external fonts or assets.
+         Bundle Geist and Geist Mono (SIL OFL) as WOFF2 when the project allows. */
+      :root {
+        color-scheme: dark;
+        --bg: #000000;
+        --surface-1: #0a0a0a;
+        --surface-2: #111111;
+        --surface-3: #1a1a1a;
+        --border: #262626;
+        --border-strong: #333333;
+        --crosshair: #737373;
+        --accent: #ffffff;
+        --accent-hover: #e5e5e5;
+        --accent-pressed: #cccccc;
+        --on-accent: #000000;
+        --text-1: #ededed;
+        --text-2: #a1a1a1;
+        --text-3: #737373;
+        --text-disabled: #4d4d4d;
+        --success: #50e3c2;
+        --warning: #f5a623;
+        --danger: #ff4d4f;
+        --focus-ring: 0 0 0 2px #000000, 0 0 0 4px #ededed;
+        --font-sans:
+          "Geist", "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+          sans-serif;
+        --font-mono:
+          "Geist Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo,
+          Consolas, monospace;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text-1);
+        font: 400 14px/20px var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono {
+        font-family: var(--font-mono);
+      }
+      svg.icon {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: square;
+        flex: none;
+      }
+
+      /* Header + tabs */
+      header {
+        border-bottom: 1px solid var(--border);
+      }
+      .bar {
+        max-width: 1200px;
+        margin: 0 auto;
+        height: 56px;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .mark {
+        width: 22px;
+        height: 22px;
+        border: 1.5px solid #fff;
+        border-radius: 50%;
+      }
+      .slash {
+        color: var(--border-strong);
+        font-size: 20px;
+      }
+      .proj {
+        font-weight: 500;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-3);
+      }
+      .tabs {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+        display: flex;
+        gap: 24px;
+      }
+      .tabs a {
+        position: relative;
+        padding: 10px 0 14px;
+        color: var(--text-2);
+        text-decoration: none;
+        transition: color 150ms var(--ease);
+      }
+      .tabs a:hover {
+        color: var(--text-1);
+      }
+      .tabs a[aria-current="page"] {
+        color: #fff;
+      }
+      .tabs a[aria-current="page"]::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        background: #fff;
+      }
+
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 40px 24px 96px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 48px;
+        line-height: 48px;
+        font-weight: 600;
+        letter-spacing: -0.04em;
+        color: #fff;
+      }
+      .lead {
+        margin: 12px 0 0;
+        color: var(--text-2);
+        font-size: 16px;
+        line-height: 24px;
+      }
+
+      /* Architectural grid behind the hero panel */
+      .stage {
+        position: relative;
+        margin-top: 32px;
+        padding: 112px 0 0;
+        background-image:
+          linear-gradient(var(--surface-3) 1px, transparent 1px),
+          linear-gradient(90deg, var(--surface-3) 1px, transparent 1px);
+        background-size: 112px 112px;
+        background-position: -1px -1px;
+        border: 1px solid var(--surface-3);
+        border-bottom: 0;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 32px;
+        margin-top: 0;
+      }
+
+      /* Panel with + crosshairs */
+      .panel {
+        position: relative;
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+      }
+      .cross {
+        position: absolute;
+        width: 15px;
+        height: 15px;
+        pointer-events: none;
+      }
+      .cross::before,
+      .cross::after {
+        content: "";
+        position: absolute;
+        background: var(--crosshair);
+      }
+      .cross::before {
+        left: 7px;
+        top: 0;
+        width: 1px;
+        height: 15px;
+      }
+      .cross::after {
+        top: 7px;
+        left: 0;
+        height: 1px;
+        width: 15px;
+      }
+      .tl {
+        top: -8px;
+        left: -8px;
+      }
+      .tr {
+        top: -8px;
+        right: -8px;
+      }
+      .bl {
+        bottom: -8px;
+        left: -8px;
+      }
+      .br {
+        bottom: -8px;
+        right: -8px;
+      }
+
+      .deploy {
+        padding: 0 24px 24px;
+      }
+      .deploy-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 64px;
+        border-bottom: 1px solid var(--border);
+        font: 400 16px/1 var(--font-mono);
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-2);
+        font-family: var(--font-mono);
+        font-size: 14px;
+      }
+      .status i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+      .status.warn i {
+        background: var(--warning);
+        animation: pulse 2s infinite;
+      }
+      .status.err i {
+        background: var(--danger);
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin-top: 24px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+      }
+      .metric {
+        padding: 18px 20px 22px;
+      }
+      .metric + .metric {
+        border-left: 1px solid var(--border);
+      }
+      .metric span {
+        display: block;
+        font: 400 12px/16px var(--font-mono);
+        color: var(--text-3);
+        text-transform: uppercase;
+      }
+      .metric b {
+        display: block;
+        margin-top: 12px;
+        font: 500 30px/36px var(--font-mono);
+        color: #fff;
+        letter-spacing: -0.02em;
+      }
+      .log {
+        margin-top: 24px;
+        padding: 20px 24px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        font: 400 14px/24px var(--font-mono);
+        color: var(--text-2);
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      .log .t {
+        color: var(--text-3);
+        margin-right: 8px;
+      }
+      .log .hi {
+        color: #fff;
+      }
+      .actions {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 24px;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: transparent;
+        color: var(--text-1);
+        font: 500 14px/1 var(--font-sans);
+        cursor: pointer;
+        transition:
+          background 150ms var(--ease),
+          border-color 150ms var(--ease),
+          color 150ms var(--ease);
+      }
+      .btn:hover {
+        background: var(--surface-2);
+        border-color: #444;
+      }
+      .btn:focus-visible {
+        outline: 0;
+        box-shadow: var(--focus-ring);
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--on-accent);
+        font-weight: 600;
+      }
+      .btn.primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn.primary:active {
+        background: var(--accent-pressed);
+      }
+      .btn.mono {
+        font-family: var(--font-mono);
+        font-weight: 400;
+      }
+      .btn.ghost {
+        border-color: transparent;
+        color: var(--text-2);
+      }
+      .btn.ghost:hover {
+        background: none;
+        color: #fff;
+      }
+      .btn.danger {
+        color: var(--danger);
+      }
+      .btn.danger:hover {
+        border-color: var(--danger);
+      }
+      .btn:disabled {
+        background: var(--surface-2);
+        color: var(--text-disabled);
+        border-color: var(--border);
+        cursor: not-allowed;
+      }
+      .btn.sm {
+        height: 32px;
+        padding: 0 12px;
+        font-size: 13px;
+      }
+
+      /* Table */
+      .section {
+        margin-top: 48px;
+      }
+      .section-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        color: #fff;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th {
+        text-align: left;
+        font: 400 12px/16px var(--font-mono);
+        text-transform: uppercase;
+        color: var(--text-3);
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      td {
+        height: 52px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:hover {
+        background: var(--surface-2);
+      }
+      .sub {
+        color: var(--text-3);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        color: var(--text-2);
+        font: 400 12px/1 var(--font-mono);
+      }
+
+      /* Form */
+      .form {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .form h3 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 28px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #fff;
+      }
+      .form p {
+        margin: -10px 0 0;
+        color: var(--text-2);
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-2);
+        margin-bottom: 8px;
+      }
+      .field {
+        width: 100%;
+        height: 40px;
+        padding: 0 12px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text-1);
+        font: 400 14px/1 var(--font-mono);
+        transition:
+          border-color 150ms var(--ease),
+          box-shadow 150ms var(--ease);
+      }
+      .field::placeholder {
+        color: var(--text-3);
+      }
+      .field:focus {
+        outline: 0;
+        border-color: var(--text-1);
+        box-shadow: var(--focus-ring);
+      }
+      .field.invalid {
+        border-color: var(--danger);
+      }
+      .field-err {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--danger);
+      }
+      .checks {
+        display: flex;
+        gap: 16px;
+        color: var(--text-1);
+      }
+      .checks label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: var(--text-1);
+        font-weight: 400;
+      }
+      input[type="checkbox"] {
+        accent-color: #fff;
+        width: 16px;
+        height: 16px;
+        margin: 0;
+      }
+      .row-btns {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        border-top: 1px solid var(--border);
+        padding-top: 18px;
+      }
+
+      /* Empty state */
+      .empty {
+        margin-top: 32px;
+        padding: 48px 24px;
+        text-align: center;
+        background: var(--bg);
+      }
+      .empty .icon {
+        width: 24px;
+        height: 24px;
+        color: var(--text-2);
+      }
+      .empty h3 {
+        margin: 14px 0 6px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .empty p {
+        margin: 0 0 20px;
+        color: var(--text-2);
+      }
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 32px;
+      }
+      .caption {
+        width: 100%;
+        font: 400 12px/16px var(--font-mono);
+        text-transform: uppercase;
+        color: var(--text-3);
+        margin-bottom: 4px;
+      }
+
+      @media (max-width: 1100px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="slash">/</span>
+        <span class="proj">acme-web</span>
+        <span class="badge">Pro</span>
+        <div class="spacer"></div>
+        <button class="btn ghost sm" type="button">Docs</button>
+        <button class="btn sm" type="button">Feedback</button>
+        <span class="avatar" aria-hidden="true"></span>
+      </div>
+      <nav class="tabs" aria-label="Project">
+        <a href="#" aria-current="page">Overview</a>
+        <a href="#">Deployments</a>
+        <a href="#">Analytics</a>
+        <a href="#">Logs</a>
+        <a href="#">Settings</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Production</h1>
+      <p class="lead">
+        Every push to <span class="mono" style="color: #fff">main</span> ships
+        to the edge in seconds.
+      </p>
+
+      <div class="stage">
+        <div class="layout">
+          <!-- Sample component from the reference card -->
+          <section class="panel deploy" aria-label="Current deployment">
+            <i class="cross tl"></i><i class="cross tr"></i
+            ><i class="cross bl"></i><i class="cross br"></i>
+            <div class="deploy-head">
+              <svg
+                class="icon"
+                viewBox="0 0 16 16"
+                style="width: 12px; height: 12px"
+              >
+                <rect
+                  x="3"
+                  y="3"
+                  width="10"
+                  height="10"
+                  fill="#fff"
+                  stroke="none"
+                />
+              </svg>
+              <span>prod-edge.example.app</span>
+              <div class="spacer"></div>
+              <span class="status"><i></i>Ready</span>
+            </div>
+            <div class="metrics">
+              <div class="metric"><span>TTFB</span><b>24ms</b></div>
+              <div class="metric"><span>Regions</span><b>35</b></div>
+              <div class="metric"><span>Uptime</span><b>99.99%</b></div>
+            </div>
+            <div class="log" role="log">
+              <div>
+                <span class="t">14:02:11</span>Cloning git.example.com/acme/web
+              </div>
+              <div>
+                <span class="t">14:02:14</span>Compiled Edge Middleware
+                <span class="hi">42kB</span>
+              </div>
+              <div>
+                <span class="t">14:02:18</span
+                ><span class="hi">✓ Deployment ready on Global Edge</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn primary" type="button">
+                Visit Production →
+              </button>
+              <button class="btn mono" type="button">Inspect Logs</button>
+            </div>
+          </section>
+
+          <section class="panel form" aria-label="Add environment variable">
+            <i class="cross tl"></i><i class="cross tr"></i
+            ><i class="cross bl"></i><i class="cross br"></i>
+            <h3>Environment Variables</h3>
+            <p>Encrypted at rest. Applied on the next deployment.</p>
+            <div>
+              <label for="k">Key</label>
+              <input id="k" class="field" value="database url" />
+              <div class="field-err">
+                <svg
+                  class="icon"
+                  viewBox="0 0 16 16"
+                  style="width: 14px; height: 14px"
+                >
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 5v3.5M8 11v.01" />
+                </svg>
+                Keys use A–Z, 0–9 and underscores.
+              </div>
+            </div>
+            <div>
+              <label for="v">Value</label>
+              <input id="v" class="field" placeholder="postgres://…" />
+            </div>
+            <div>
+              <label>Environments</label>
+              <div class="checks">
+                <label><input type="checkbox" checked /> Production</label>
+                <label><input type="checkbox" checked /> Preview</label>
+                <label><input type="checkbox" /> Development</label>
+              </div>
+            </div>
+            <div class="row-btns">
+              <button class="btn ghost" type="button">Cancel</button>
+              <button class="btn primary" type="button">Save</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section class="section" aria-label="Recent deployments">
+        <div class="section-head">
+          <h2>Deployments</h2>
+          <button class="btn sm" type="button">View all</button>
+        </div>
+        <div class="panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Deployment</th>
+                <th>Status</th>
+                <th>Branch</th>
+                <th>Commit</th>
+                <th style="text-align: right">Age</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">acme-web-8f3k2.example.app</td>
+                <td>
+                  <span class="status"><i></i>Ready</span>
+                </td>
+                <td class="mono">main</td>
+                <td class="mono sub">a41c9e2 · tighten cache headers</td>
+                <td class="mono sub" style="text-align: right">2m ago</td>
+              </tr>
+              <tr>
+                <td class="mono">acme-web-q7m1x.example.app</td>
+                <td>
+                  <span class="status warn"><i></i>Building</span>
+                </td>
+                <td class="mono">feat/search</td>
+                <td class="mono sub">9be03d1 · index docs</td>
+                <td class="mono sub" style="text-align: right">6m ago</td>
+              </tr>
+              <tr>
+                <td class="mono">acme-web-z2n8p.example.app</td>
+                <td>
+                  <span class="status err"><i></i>Error</span>
+                </td>
+                <td class="mono">fix/locale</td>
+                <td class="mono sub">17aa4f0 · route fallback</td>
+                <td class="mono sub" style="text-align: right">1h ago</td>
+              </tr>
+              <tr>
+                <td class="mono">acme-web-c5t0r.example.app</td>
+                <td>
+                  <span class="status"><i></i>Ready</span>
+                </td>
+                <td class="mono">main</td>
+                <td class="mono sub">e02b7c8 · upgrade runtime</td>
+                <td class="mono sub" style="text-align: right">3h ago</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="states">
+          <div class="caption">Button states</div>
+          <button class="btn primary" type="button">Primary</button>
+          <button class="btn" type="button">Secondary</button>
+          <button class="btn mono" type="button">Mono action</button>
+          <button class="btn ghost" type="button">Ghost</button>
+          <button class="btn danger" type="button">Delete</button>
+          <button class="btn" type="button" disabled>Disabled</button>
+        </div>
+
+        <div class="panel empty" aria-label="Domains">
+          <i class="cross tl"></i><i class="cross tr"></i
+          ><i class="cross bl"></i><i class="cross br"></i>
+          <svg class="icon" viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="6" />
+            <path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12" />
+          </svg>
+          <h3>No custom domains yet</h3>
+          <p>
+            Point a domain at this project to serve it from your own address.
+          </p>
+          <button class="btn" type="button">Add Domain</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

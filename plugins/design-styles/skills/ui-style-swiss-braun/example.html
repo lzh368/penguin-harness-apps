@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Functionalist minimal style — example</title>
+    <style>
+      :root {
+        --sb-bg: #f4f3ee;
+        --sb-panel: #eae8e1;
+        --sb-ink: #141413;
+        --sb-red: #e60012;
+        --sb-paper: #ffffff;
+        --sb-sheet: #fbfcf7;
+        --sb-text: #141413;
+        --sb-text-2: #55544f;
+        --sb-text-3: #8a8984;
+        --sb-rule: #c9c7bf;
+        --sb-hover: #eae8e1;
+        --sb-pressed: #dedbd2;
+        --sb-accent-hover: #c8000f;
+        --sb-success: #1f7a4d;
+        --sb-warning: #e8a200;
+        --sb-danger: #e60012;
+        --sans:
+          "Inter", "TeX Gyre Heros", "Nimbus Sans", "Arimo", "Liberation Sans",
+          "Helvetica Neue", Helvetica, Arial, sans-serif;
+        --din:
+          "DINish", "D-DIN", "Bahnschrift", "Barlow", "Roboto Mono",
+          ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--sb-bg);
+        color: var(--sb-ink);
+        font: 16px/1.45 var(--sans);
+        letter-spacing: -0.005em;
+        -webkit-font-smoothing: antialiased;
+      }
+      .label {
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--sb-text-2);
+      }
+      .num {
+        font-family: var(--din);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .page {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 40px 64px;
+        position: relative;
+      }
+      .g {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        column-gap: 24px;
+      }
+      .s3 {
+        grid-column: span 3;
+      }
+      .s4 {
+        grid-column: span 4;
+      }
+      .s5 {
+        grid-column: span 5;
+      }
+      .s7 {
+        grid-column: span 7;
+      }
+      .s8 {
+        grid-column: span 8;
+      }
+      .s9 {
+        grid-column: span 9;
+      }
+      .s12 {
+        grid-column: span 12;
+      }
+
+      /* optional column guide */
+      .guide {
+        position: absolute;
+        inset: 0 40px;
+        display: none;
+        pointer-events: none;
+      }
+      .guide i {
+        background: rgba(230, 0, 18, 0.06);
+      }
+      body.show-grid .guide {
+        display: grid;
+      }
+
+      /* nav */
+      .nav {
+        border-bottom: 1px solid var(--sb-ink);
+      }
+      .nav .page {
+        padding-bottom: 0;
+      }
+      .nav .g {
+        align-items: center;
+        height: 64px;
+      }
+      .word {
+        font-weight: 700;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .word i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--sb-red);
+        display: inline-block;
+      }
+      .links {
+        display: flex;
+        gap: 28px;
+      }
+      .links a {
+        color: var(--sb-ink);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 21px 0;
+        border-bottom: 2px solid transparent;
+      }
+      .links a[aria-current="page"] {
+        border-bottom-color: var(--sb-ink);
+      }
+      .links a:hover {
+        color: var(--sb-text-2);
+      }
+      .navright {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 16px;
+      }
+
+      /* hero */
+      .hero {
+        padding: 56px 0 40px;
+        align-items: end;
+      }
+      h1 {
+        font-size: 72px;
+        line-height: 0.95;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        margin: 0;
+      }
+      .hero p {
+        margin: 0;
+        max-width: 34ch;
+        color: var(--sb-text-2);
+      }
+
+      /* station board (card's sample component) */
+      .board {
+        display: grid;
+        grid-template-columns: 1fr 1.75fr;
+        border: 1px solid var(--sb-ink);
+        background: var(--sb-paper);
+      }
+      .clock {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 18px;
+        padding: 32px 24px;
+        border-right: 1px solid var(--sb-ink);
+      }
+      .clock svg {
+        width: 100%;
+        max-width: 200px;
+        height: auto;
+        display: block;
+      }
+      .right {
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet {
+        flex: 1;
+        background: var(--sb-sheet);
+        padding: 8px 0;
+      }
+      .inkbar {
+        background: var(--sb-ink);
+        color: #fff;
+        padding: 0 24px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-size: 17px;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--sb-red);
+        display: inline-block;
+      }
+      .tt {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--sb-sheet);
+        font-family: var(--din);
+        font-variant-numeric: tabular-nums;
+        font-size: 18px;
+        letter-spacing: 0.02em;
+      }
+      .tt td {
+        padding: 12px 24px;
+      }
+      .tt td:first-child {
+        font-weight: 700;
+      }
+      .tt td:last-child {
+        text-align: right;
+      }
+      .tt .next {
+        color: var(--sb-red);
+        font-weight: 700;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 24px;
+        background: var(--sb-panel);
+        border-top: 1px solid var(--sb-rule);
+      }
+      .grille {
+        display: grid;
+        grid-template-columns: repeat(9, 9px);
+        gap: 7px;
+      }
+      .grille i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #2a2a28;
+      }
+      .rounds {
+        display: flex;
+        gap: 14px;
+      }
+      .round {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid var(--sb-ink);
+        background: #fff;
+        cursor: pointer;
+        padding: 0;
+      }
+      .round.signal {
+        background: var(--sb-red);
+        border-color: var(--sb-red);
+      }
+      .round.signal:hover {
+        background: var(--sb-accent-hover);
+      }
+
+      /* form module */
+      .module {
+        border: 1px solid var(--sb-ink);
+        background: var(--sb-bg);
+      }
+      .module-head {
+        padding: 0 24px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--sb-ink);
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.15;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin: 0;
+      }
+      .form {
+        padding: 24px;
+        display: grid;
+        gap: 16px;
+      }
+      .fl {
+        display: grid;
+        gap: 6px;
+      }
+      .field {
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid var(--sb-ink);
+        border-radius: 0;
+        background: var(--sb-paper);
+        font: inherit;
+        font-size: 16px;
+        color: var(--sb-ink);
+        width: 100%;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--sb-ink);
+      }
+      .seg button {
+        height: 38px;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .seg button + button {
+        border-left: 1px solid var(--sb-ink);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--sb-ink);
+        color: #fff;
+      }
+
+      .btn {
+        height: 40px;
+        padding: 0 20px;
+        border: 1px solid var(--sb-ink);
+        border-radius: 0;
+        background: transparent;
+        color: var(--sb-ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 120ms linear;
+      }
+      .btn:hover {
+        background: var(--sb-hover);
+      }
+      .btn:active {
+        background: var(--sb-pressed);
+      }
+      .btn.ink {
+        background: var(--sb-ink);
+        color: #fff;
+      }
+      .btn.ink:hover {
+        background: #2c2c2a;
+      }
+      .btn.signal {
+        background: var(--sb-red);
+        border-color: var(--sb-red);
+        color: #fff;
+      }
+      .btn.signal:hover {
+        background: var(--sb-accent-hover);
+      }
+      .btn:focus-visible,
+      .field:focus-visible,
+      .round:focus-visible,
+      .seg button:focus-visible {
+        outline: 2px solid var(--sb-ink);
+        outline-offset: 2px;
+      }
+      .btn:disabled {
+        color: #b3b1aa;
+        border-color: #c9c7bf;
+        background: transparent;
+        cursor: not-allowed;
+      }
+      .row-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+      }
+
+      /* departures table */
+      .section {
+        margin-top: 48px;
+      }
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--sb-ink);
+      }
+      .dep {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .dep th {
+        text-align: left;
+        padding: 14px 12px 10px 0;
+        border-bottom: 1px solid var(--sb-ink);
+      }
+      .dep td {
+        padding: 0 12px 0 0;
+        height: 48px;
+        border-bottom: 1px solid var(--sb-rule);
+      }
+      .dep td.r,
+      .dep th.r {
+        text-align: right;
+        padding-right: 0;
+      }
+      .dep tbody tr:hover td {
+        background: var(--sb-hover);
+      }
+      .dep .next td {
+        font-weight: 700;
+      }
+      .dep .next .time {
+        color: var(--sb-red);
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .state::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--c, var(--sb-ink));
+      }
+
+      .empty {
+        padding: 0;
+      }
+      .empty p {
+        font-size: 28px;
+        line-height: 1.15;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0 0 24px;
+        max-width: 14ch;
+      }
+
+      @media (max-width: 1100px) {
+        h1 {
+          font-size: 56px;
+        }
+        .tt td {
+          padding: 10px 16px;
+        }
+      }
+      @media (max-width: 900px) {
+        .s4.side,
+        .s8.main,
+        .s8,
+        .s4 {
+          grid-column: span 12;
+        }
+        .side {
+          margin-top: 24px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="page">
+        <div class="g">
+          <div class="s3 word"><i aria-hidden="true"></i>Departures</div>
+          <nav class="s5 links" aria-label="Main">
+            <a href="#" aria-current="page">Board</a><a href="#">Connections</a
+            ><a href="#">Platforms</a><a href="#">Alerts</a>
+          </nav>
+          <div class="s4 navright">
+            <button
+              class="btn"
+              id="gridToggle"
+              type="button"
+              aria-pressed="false"
+            >
+              Grid</button
+            ><span class="num" id="now" style="font-size: 20px">12:00</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="guide g" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+        ><i></i><i></i>
+      </div>
+
+      <section class="g hero">
+        <div class="s3">
+          <span class="label"
+            >Station overview<br />Main hall · Track 1–18</span
+          >
+        </div>
+        <div class="s9">
+          <h1>Departures,<br />on time.</h1>
+        </div>
+      </section>
+
+      <div class="g">
+        <!-- Card's sample component: the station board -->
+        <section class="s8 main board" aria-label="Station board">
+          <div class="clock">
+            <svg viewBox="0 0 200 200" aria-label="Station clock">
+              <circle
+                cx="100"
+                cy="100"
+                r="92"
+                fill="#fff"
+                stroke="#141413"
+                stroke-width="5"
+              />
+              <g id="ticks" stroke="#141413"></g>
+              <line
+                id="hh"
+                x1="100"
+                y1="112"
+                x2="100"
+                y2="52"
+                stroke="#141413"
+                stroke-width="9"
+              />
+              <line
+                id="mh"
+                x1="100"
+                y1="116"
+                x2="100"
+                y2="22"
+                stroke="#141413"
+                stroke-width="7"
+              />
+              <line
+                id="sh"
+                x1="100"
+                y1="126"
+                x2="100"
+                y2="24"
+                stroke="#E60012"
+                stroke-width="2.5"
+              />
+              <circle cx="100" cy="100" r="5" fill="#E60012" />
+            </svg>
+            <span class="label">Station time · CET</span>
+          </div>
+          <div class="right">
+            <div class="inkbar">
+              Zürich HB <span class="dot" aria-label="Live"></span>
+            </div>
+            <div class="sheet">
+              <table class="tt" aria-label="Next departures">
+                <tr>
+                  <td>IC 8</td>
+                  <td>BERN</td>
+                  <td class="next">12:02</td>
+                </tr>
+                <tr>
+                  <td>IR 36</td>
+                  <td>BASEL</td>
+                  <td>12:08</td>
+                </tr>
+                <tr>
+                  <td>S 11</td>
+                  <td>AARAU</td>
+                  <td>12:14</td>
+                </tr>
+              </table>
+            </div>
+            <div class="controls">
+              <div class="grille" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="rounds">
+                <button
+                  class="round"
+                  type="button"
+                  aria-label="Mute announcements"
+                ></button
+                ><button
+                  class="round signal"
+                  type="button"
+                  aria-label="Call assistance"
+                ></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="s4 side module" aria-label="Find a connection">
+          <div class="module-head">
+            <h2>Find a connection</h2>
+            <span class="label">Step 1/2</span>
+          </div>
+          <form class="form" onsubmit="return false;">
+            <label class="fl"
+              ><span class="label">From</span
+              ><input class="field" value="Zürich HB"
+            /></label>
+            <label class="fl"
+              ><span class="label">To</span
+              ><input class="field" placeholder="Destination"
+            /></label>
+            <div class="pair">
+              <label class="fl"
+                ><span class="label">Date</span
+                ><input class="field num" value="10.12.2026"
+              /></label>
+              <label class="fl"
+                ><span class="label">Time</span
+                ><input class="field num" value="12:00"
+              /></label>
+            </div>
+            <div class="fl">
+              <span class="label">Time is</span>
+              <div class="seg">
+                <button type="button" aria-pressed="true">Departure</button
+                ><button type="button">Arrival</button>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn" type="button">Reset</button
+              ><button class="btn ink" type="button">Search</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+
+      <div class="g section">
+        <section class="s8">
+          <div class="section-head">
+            <h2>All departures</h2>
+            <span class="label num">12:00 – 12:30 · 6 trains</span>
+          </div>
+          <table class="dep">
+            <thead>
+              <tr>
+                <th class="label">Time</th>
+                <th class="label">Train</th>
+                <th class="label">Destination</th>
+                <th class="label">Via</th>
+                <th class="label r">Track</th>
+                <th class="label r">Status</th>
+              </tr>
+            </thead>
+            <tbody class="num">
+              <tr class="next">
+                <td class="time">12:02</td>
+                <td>IC 8</td>
+                <td>Bern</td>
+                <td style="font-family: var(--sans)">Olten</td>
+                <td class="r">31</td>
+                <td class="r">
+                  <span class="state" style="--c: #1f7a4d">On time</span>
+                </td>
+              </tr>
+              <tr>
+                <td>12:08</td>
+                <td>IR 36</td>
+                <td>Basel</td>
+                <td style="font-family: var(--sans)">Brugg</td>
+                <td class="r">16</td>
+                <td class="r">
+                  <span class="state" style="--c: #1f7a4d">On time</span>
+                </td>
+              </tr>
+              <tr>
+                <td>12:14</td>
+                <td>S 11</td>
+                <td>Aarau</td>
+                <td style="font-family: var(--sans)">Dietikon</td>
+                <td class="r">22</td>
+                <td class="r">
+                  <span class="state" style="--c: #e8a200">+3 min</span>
+                </td>
+              </tr>
+              <tr>
+                <td>12:20</td>
+                <td>IC 5</td>
+                <td>Lausanne</td>
+                <td style="font-family: var(--sans)">Biel</td>
+                <td class="r">33</td>
+                <td class="r">
+                  <span class="state" style="--c: #1f7a4d">On time</span>
+                </td>
+              </tr>
+              <tr>
+                <td>12:28</td>
+                <td>S 3</td>
+                <td>Wetzikon</td>
+                <td style="font-family: var(--sans)">Stadelhofen</td>
+                <td class="r">41</td>
+                <td class="r"><span class="state">Boarding later</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="s4 empty" aria-label="Alerts">
+          <div class="section-head">
+            <h2>Alerts</h2>
+            <span class="label">0 active</span>
+          </div>
+          <div style="padding-top: 24px">
+            <p>No disruptions reported.</p>
+            <button class="btn" type="button">Subscribe to alerts</button>
+            <button class="btn" type="button" disabled style="margin-left: 8px">
+              Export
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script>
+      // Hour bars and minute ticks (a plain station clock; no trademarked hand shapes).
+      var ticks = document.getElementById("ticks"),
+        svgNS = "http://www.w3.org/2000/svg";
+      for (var i = 0; i < 60; i++) {
+        var hour = i % 5 === 0,
+          l = document.createElementNS(svgNS, "line");
+        l.setAttribute("x1", 100);
+        l.setAttribute("x2", 100);
+        l.setAttribute("y1", hour ? 14 : 14);
+        l.setAttribute("y2", hour ? 38 : 21);
+        l.setAttribute("stroke-width", hour ? 7 : 2.5);
+        l.setAttribute("transform", "rotate(" + i * 6 + " 100 100)");
+        ticks.appendChild(l);
+      }
+      function tick() {
+        var d = new Date(),
+          s = d.getSeconds(),
+          m = d.getMinutes() + s / 60,
+          h = (d.getHours() % 12) + m / 60;
+        document
+          .getElementById("sh")
+          .setAttribute("transform", "rotate(" + s * 6 + " 100 100)");
+        document
+          .getElementById("mh")
+          .setAttribute("transform", "rotate(" + m * 6 + " 100 100)");
+        document
+          .getElementById("hh")
+          .setAttribute("transform", "rotate(" + h * 30 + " 100 100)");
+        document.getElementById("now").textContent =
+          ("0" + d.getHours()).slice(-2) +
+          ":" +
+          ("0" + d.getMinutes()).slice(-2);
+      }
+      tick();
+      setInterval(tick, 1000);
+      document
+        .getElementById("gridToggle")
+        .addEventListener("click", function (e) {
+          var on = document.body.classList.toggle("show-grid");
+          e.currentTarget.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      document.querySelectorAll(".seg button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          b.parentElement.querySelectorAll("button").forEach(function (o) {
+            o.setAttribute("aria-pressed", o === b ? "true" : "false");
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,14 +1,15 @@
 {
   "name": "harbor-pulse-workbench",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "type": "module",
   "penguin": {
-    "version": "2026.11.23.2",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
-      "title": "Transport Ship",
-      "titleZh": "运输船",
-      "icon": "ui/icon.svg"
+      "title": "Transport Ship · 3D Shooter",
+      "titleZh": "运输船 · 3D 团队枪战",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -21,8 +22,8 @@
             {
               "id": "harbor-pulse.game",
               "key": "game",
-              "title": "Transport Ship",
-              "titleZh": "运输船",
+              "title": "Transport Ship · 3D Shooter",
+              "titleZh": "运输船 · 3D 团队枪战",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html",

@@ -11,31 +11,9 @@
     <main>
       <header class="bar">
         <div class="brand">
-          <svg
-            width="25"
-            height="25"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 48 48"
-          >
-            <rect width="48" height="48" rx="11" fill="#14644d" />
-            <path
-              d="M13 23h8q3 0 3-3v-5h9m-9 5v10q0 3 3 3h6"
-              fill="none"
-              stroke="#d5e9c9"
-              stroke-width="2.4"
-            />
-            <rect x="8" y="18" width="11" height="10" rx="2" fill="#f3f5df" />
-            <rect x="30" y="10" width="10" height="9" rx="2" fill="#d9edbc" />
-            <rect
-              x="30"
-              y="29"
-              width="10"
-              height="9"
-              rx="2"
-              fill="#d9edbc"
-            /></svg
-          ><strong id="brand"></strong>
+          <img src="./icon.svg" alt="" width="28" height="28" /><strong
+            id="brand"
+          ></strong>
         </div>
         <div class="actions" id="reader-actions" hidden>
           <button id="home-button" type="button"></button>
@@ -45,11 +23,30 @@
       </header>
       <section id="start" class="start">
         <form id="start-form">
-          <h1><label id="start-label" for="material"></label></h1>
-          <textarea id="material" rows="4" required></textarea>
-          <div class="start-actions">
-            <button type="submit" class="accent" id="make" disabled></button>
-            <button type="button" id="more-inputs"></button>
+          <div class="cover">
+            <h1><label id="start-label" for="material"></label></h1>
+            <p id="intro-copy"></p>
+          </div>
+          <div class="paper-input">
+            <div class="draft-editor">
+              <textarea
+                id="material"
+                rows="6"
+                required
+                aria-describedby="drop-tip"
+              ></textarea>
+              <div class="input-meta">
+                <span id="drop-tip"></span><span id="lines"></span>
+              </div>
+            </div>
+            <aside class="draft-outline">
+              <h2 id="preview-heading"></h2>
+              <div id="preview-tree"></div>
+            </aside>
+            <div class="start-actions">
+              <button type="submit" class="accent" id="make" disabled></button>
+              <button type="button" id="more-inputs"></button>
+            </div>
           </div>
           <p id="start-status" role="status"></p>
         </form>

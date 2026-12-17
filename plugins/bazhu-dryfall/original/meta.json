@@ -1,0 +1,41 @@
+{
+  "id": "e6521666e79dde71",
+  "kind": "games",
+  "kindLabelZh": "游戏",
+  "title": "断流行动 · OPERATION DRYFALL",
+  "titleParts": [
+    "断流行动",
+    "OPERATION DRYFALL"
+  ],
+  "model": "GPT-6.3 Astra",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Max",
+  "rounds": 1,
+  "totalTime": "29 分钟 28 秒",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-06T15:17:55.000Z",
+    "display": "2026-12-06 23:17:55 (UTC+8)"
+  },
+  "downloadFilename": "断流行动.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "29 分钟 28 秒",
+      "prompt": "用 Three.js 从零做一款《三角洲行动》风格的单人第一人称射击游戏。画质拉满，光影要有电影感，枪声和命中反馈要够爽。单局 4～5 分钟，纯代码写进一个 HTML，其余自由发挥。"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/games/e6521666e79dde71/details/",
+    "play": "https://play.gros-michel.com/games/e6521666e79dde71/play/",
+    "work": "https://play.gros-michel.com/games/e6521666e79dde71/",
+    "source": "https://play.gros-michel.com/games/e6521666e79dde71/source.bin",
+    "cover": "https://play.gros-michel.com/games/e6521666e79dde71/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 784874,
+    "sha256": "8c4becc4b8435fe502ffcdc9f99ed9336840eb71b06b1db66e07afdd8c041b4d"
+  },
+  "downloadedAt": "2026-12-10"
+}

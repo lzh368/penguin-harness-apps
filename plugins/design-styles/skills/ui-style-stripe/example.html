@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fintech Precision — style example</title>
+    <style>
+      /* Fintech Precision (ui-style-stripe). Offline: no external fonts or assets.
+         Bundle Plus Jakarta Sans and JetBrains Mono (SIL OFL) as WOFF2 when the project allows. */
+      :root {
+        color-scheme: light;
+        --bg: #f6f9fc;
+        --card: #ffffff;
+        --border: #e3e8ee;
+        --accent: #635bff;
+        --accent-hover: #5851ea;
+        --accent-pressed: #4b44d6;
+        --accent-soft: #efeeff;
+        --text-1: #0a2540;
+        --text-2: #425466;
+        --text-3: #8792a2;
+        --text-disabled: #a3acb9;
+        --grid-line: rgba(10, 37, 64, 0.06);
+        --success: #0a8754;
+        --success-bg: #e3f9ec;
+        --warning: #a65e00;
+        --warning-bg: #fcf3d9;
+        --danger: #df1b41;
+        --danger-bg: #fde8ec;
+        --focus-ring: 0 0 0 4px rgba(99, 91, 255, 0.24);
+        --shadow-float:
+          0 50px 100px -20px rgba(50, 50, 93, 0.25),
+          0 30px 60px -30px rgba(0, 0, 0, 0.3);
+        --shadow-card:
+          0 13px 27px -5px rgba(50, 50, 93, 0.18),
+          0 8px 16px -8px rgba(0, 0, 0, 0.2);
+        --shadow-sm:
+          0 2px 5px -1px rgba(50, 50, 93, 0.25),
+          0 1px 3px -1px rgba(0, 0, 0, 0.3);
+        --shadow-accent: 0 10px 24px -8px rgba(99, 91, 255, 0.55);
+        --font-sans:
+          "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI",
+          Roboto, sans-serif;
+        --font-mono:
+          "JetBrains Mono", "Source Code Pro", ui-monospace, Menlo, Consolas,
+          monospace;
+        --ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+        --wrap: 1120px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text-2);
+        font: 400 14px/20px var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+      .mono {
+        font-family: var(--font-mono);
+      }
+      svg.icon {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      /* Full-height blueprint lines: 4 columns inside the content width */
+      .blueprint {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        display: flex;
+        justify-content: center;
+      }
+      .blueprint div {
+        width: min(var(--wrap), calc(100% - 48px));
+        height: 100%;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--grid-line) 0 1px,
+          transparent 1px calc(25% - 0.25px)
+        );
+        border-right: 1px solid var(--grid-line);
+      }
+      .wrap {
+        position: relative;
+        z-index: 1;
+        width: min(var(--wrap), calc(100% - 48px));
+        margin: 0 auto;
+      }
+
+      /* Nav */
+      nav.top {
+        position: relative;
+        z-index: 2;
+        height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 32px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--text-1);
+        letter-spacing: -0.02em;
+      }
+      .brand i {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #7a73ff, #80e9ff);
+      }
+      nav.top a {
+        color: var(--text-1);
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 15px;
+      }
+      nav.top a:hover {
+        color: var(--text-2);
+      }
+      .spacer {
+        flex: 1;
+      }
+
+      /* Hero with slanted aurora band */
+      .hero {
+        position: relative;
+        padding: 56px 0 96px;
+        overflow-x: clip;
+      }
+      .aurora {
+        position: absolute;
+        z-index: 0;
+        left: -10%;
+        right: -10%;
+        top: 60px;
+        height: 420px;
+        transform: skewY(-9deg);
+        background:
+          radial-gradient(
+            38% 70% at 18% 55%,
+            rgba(122, 115, 255, 0.42),
+            transparent 70%
+          ),
+          radial-gradient(
+            34% 65% at 52% 40%,
+            rgba(128, 233, 255, 0.55),
+            transparent 70%
+          ),
+          radial-gradient(
+            28% 60% at 86% 62%,
+            rgba(255, 179, 122, 0.38),
+            transparent 70%
+          );
+        filter: blur(24px);
+        mask-image: linear-gradient(
+          180deg,
+          transparent,
+          #000 25%,
+          #000 75%,
+          transparent
+        );
+      }
+      .hero-grid {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 48px;
+        align-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 56px;
+        line-height: 60px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: var(--text-1);
+      }
+      .lead {
+        margin: 20px 0 32px;
+        font-size: 18px;
+        line-height: 28px;
+        color: var(--text-2);
+        max-width: 460px;
+      }
+      .cta {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 44px;
+        padding: 0 18px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text-1);
+        font: 500 15px/1 var(--font-sans);
+        box-shadow: var(--shadow-sm);
+        cursor: pointer;
+        transition:
+          background 150ms var(--ease),
+          border-color 150ms var(--ease),
+          transform 200ms var(--ease),
+          box-shadow 200ms var(--ease);
+      }
+      .btn:hover {
+        border-color: #c9d2dc;
+      }
+      .btn:focus-visible {
+        outline: 0;
+        box-shadow: var(--shadow-sm), var(--focus-ring);
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        box-shadow: var(--shadow-accent);
+      }
+      .btn.primary:hover {
+        background: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+      .btn.primary:active {
+        background: var(--accent-pressed);
+        transform: none;
+      }
+      .btn.primary:focus-visible {
+        box-shadow: var(--shadow-accent), var(--focus-ring);
+      }
+      .btn.link {
+        background: none;
+        border-color: transparent;
+        box-shadow: none;
+        color: var(--accent);
+        padding: 0 4px;
+      }
+      .btn.link span {
+        transition: transform 150ms var(--ease);
+      }
+      .btn.link:hover span {
+        transform: translateX(2px);
+      }
+      .btn.danger {
+        color: var(--danger);
+      }
+      .btn:disabled {
+        background: var(--border);
+        border-color: var(--border);
+        color: var(--text-disabled);
+        box-shadow: none;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .btn.sm {
+        height: 36px;
+        padding: 0 14px;
+        font-size: 14px;
+      }
+
+      /* Sample component from the reference card */
+      .card {
+        background: var(--card);
+        border-radius: 16px;
+        border: 1px solid rgba(227, 232, 238, 0.7);
+        box-shadow: var(--shadow-card);
+      }
+      .volume {
+        padding: 28px 32px 32px;
+        box-shadow: var(--shadow-float);
+        max-width: 500px;
+        justify-self: end;
+        width: 100%;
+      }
+      .v-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .delta {
+        display: inline-flex;
+        align-items: center;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font: 500 13px/1 var(--font-mono);
+        background: var(--success-bg);
+        color: var(--success);
+      }
+      .delta.down {
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+      .amount {
+        margin: 14px 0 8px;
+        font-size: 44px;
+        line-height: 48px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: var(--text-1);
+      }
+      .amount small {
+        font-size: 20px;
+        font-weight: 500;
+        color: var(--text-3);
+        letter-spacing: 0;
+      }
+      .chart {
+        display: block;
+        width: 100%;
+        height: 120px;
+        margin: 8px 0 20px;
+      }
+      .method {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 52px;
+        padding: 0 18px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 16px;
+      }
+      .method b {
+        color: var(--text-1);
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .method span {
+        font-family: var(--font-mono);
+        color: var(--text-2);
+      }
+      .btn.block {
+        width: 100%;
+        height: 48px;
+        font-size: 16px;
+      }
+
+      /* Dashboard */
+      .dash {
+        padding-bottom: 96px;
+      }
+      .dash-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: var(--text-1);
+      }
+      .tabs {
+        display: flex;
+        gap: 24px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 24px;
+      }
+      .tabs a {
+        padding: 10px 0 12px;
+        color: var(--text-2);
+        font-weight: 500;
+        text-decoration: none;
+        margin-bottom: -1px;
+        border-bottom: 2px solid transparent;
+      }
+      .tabs a[aria-current="page"] {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      .table-card {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th {
+        text-align: left;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-3);
+        padding: 16px 16px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      td {
+        height: 52px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:hover {
+        background: #f8fafd;
+      }
+      .amt {
+        text-align: right;
+        color: var(--text-1);
+        font-weight: 600;
+      }
+      .amt small {
+        color: var(--text-3);
+        font-weight: 500;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .ok {
+        background: var(--success-bg);
+        color: var(--success);
+      }
+      .pend {
+        background: var(--warning-bg);
+        color: var(--warning);
+      }
+      .fail {
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+      .neutral {
+        background: #ebeef1;
+        color: var(--text-2);
+      }
+
+      /* Form */
+      .form {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .form h3,
+      .empty h3 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 28px;
+        font-weight: 600;
+        color: var(--text-1);
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 6px;
+      }
+      .field {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: var(--text-1);
+        font: 400 15px/1 var(--font-sans);
+        transition:
+          border-color 150ms var(--ease),
+          box-shadow 150ms var(--ease);
+      }
+      .field::placeholder {
+        color: var(--text-3);
+      }
+      .field:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+        background: #fff;
+      }
+      .money {
+        position: relative;
+      }
+      .money span {
+        position: absolute;
+        left: 14px;
+        top: 12px;
+        color: var(--text-3);
+      }
+      .money .field {
+        padding-left: 28px;
+        text-align: right;
+      }
+      .field.invalid {
+        border-color: var(--danger);
+      }
+      .field-err {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--danger);
+      }
+      .switch {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 14px;
+        color: var(--text-1);
+      }
+      .toggle {
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background: var(--accent);
+        position: relative;
+      }
+      .toggle::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: var(--shadow-sm);
+      }
+
+      /* Empty state */
+      .empty {
+        padding: 32px 24px;
+        text-align: center;
+      }
+      .well {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 14px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .empty p {
+        margin: 6px 0 18px;
+      }
+      .empty .cta {
+        justify-content: center;
+      }
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 24px;
+        align-items: center;
+      }
+      .caption {
+        width: 100%;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      @media (max-width: 1100px) {
+        h1 {
+          font-size: 44px;
+          line-height: 48px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .side {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: start;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="blueprint" aria-hidden="true"><div></div></div>
+
+    <div class="wrap">
+      <nav class="top" aria-label="Main">
+        <span class="brand"><i></i>Ledgerly</span>
+        <a href="#">Products</a>
+        <a href="#">Solutions</a>
+        <a href="#">Developers</a>
+        <a href="#">Pricing</a>
+        <div class="spacer"></div>
+        <a href="#">Sign in</a>
+        <button class="btn sm primary" type="button">Contact sales →</button>
+      </nav>
+    </div>
+
+    <section class="hero">
+      <div class="aurora" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div>
+          <h1>Revenue infrastructure for every ledger</h1>
+          <p class="lead">
+            Accept payments, send payouts and reconcile every cent with numbers
+            that line up to the decimal.
+          </p>
+          <div class="cta">
+            <button class="btn primary" type="button">Start now →</button>
+            <button class="btn link" type="button">
+              Read the docs <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <article class="card volume" aria-label="Gross volume">
+          <div class="v-head">
+            <span>Gross Volume · USD</span><span class="delta">+18.4%</span>
+          </div>
+          <div class="amount">$48,920<small>.00</small></div>
+          <svg
+            class="chart"
+            viewBox="0 0 440 120"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#635BFF" stop-opacity="0.18" />
+                <stop offset="1" stop-color="#635BFF" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 92 C60 86 110 74 170 72 S260 70 330 45 S400 32 440 26 V120 H0 Z"
+              fill="url(#fill)"
+            />
+            <path
+              d="M0 92 C60 86 110 74 170 72 S260 70 330 45 S400 32 440 26"
+              fill="none"
+              stroke="#635BFF"
+              stroke-width="2.5"
+            />
+            <circle
+              cx="338"
+              cy="43"
+              r="5.5"
+              fill="#fff"
+              stroke="#635BFF"
+              stroke-width="3"
+            />
+          </svg>
+          <div class="method"><b>Pro Annual Plan</b><span>•••• 4242</span></div>
+          <button class="btn primary block" type="button">Pay $49.00</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap dash">
+      <div class="dash-head">
+        <h2>Payments</h2>
+        <div class="cta">
+          <button class="btn sm" type="button">Export</button>
+          <button class="btn sm primary" type="button">+ Create payment</button>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Payment filters">
+        <a href="#" aria-current="page">All</a><a href="#">Succeeded</a
+        ><a href="#">Refunded</a><a href="#">Uncaptured</a
+        ><a href="#">Failed</a>
+      </nav>
+
+      <div class="grid">
+        <div class="card table-card">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align: right">Amount</th>
+                <th>Status</th>
+                <th>Description</th>
+                <th>Customer</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="amt">$1,240<small>.00</small></td>
+                <td><span class="pill ok">Succeeded ✓</span></td>
+                <td>Team plan · annual</td>
+                <td>ops@northwind.example</td>
+                <td>Dec 10</td>
+              </tr>
+              <tr>
+                <td class="amt">$49<small>.00</small></td>
+                <td><span class="pill pend">Pending</span></td>
+                <td>Pro Annual Plan</td>
+                <td>li.wei@example.com</td>
+                <td>Dec 10</td>
+              </tr>
+              <tr>
+                <td class="amt">$312<small>.50</small></td>
+                <td><span class="pill fail">Failed</span></td>
+                <td>Usage overage</td>
+                <td>billing@contoso.example</td>
+                <td>Dec 09</td>
+              </tr>
+              <tr>
+                <td class="amt">$8,000<small>.00</small></td>
+                <td><span class="pill ok">Succeeded ✓</span></td>
+                <td>Enterprise onboarding</td>
+                <td>finance@fabrikam.example</td>
+                <td>Dec 09</td>
+              </tr>
+              <tr>
+                <td class="amt">$19<small>.99</small></td>
+                <td><span class="pill neutral">Refunded</span></td>
+                <td>Starter plan · monthly</td>
+                <td>sam@example.org</td>
+                <td>Dec 08</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="side">
+          <form
+            class="card form"
+            onsubmit="return false;"
+            aria-label="Create payment link"
+          >
+            <h3>Create a payment link</h3>
+            <div>
+              <label for="p">Product</label>
+              <input id="p" class="field" placeholder="e.g. Pro Annual Plan" />
+            </div>
+            <div>
+              <label for="a">Price</label>
+              <div class="money">
+                <span>$</span><input id="a" class="field" value="49.00" />
+              </div>
+            </div>
+            <div>
+              <label for="e">Receipt email</label>
+              <input id="e" class="field invalid" value="ops@northwind" />
+              <div class="field-err">Enter a complete email address.</div>
+            </div>
+            <div class="switch">
+              Collect tax automatically
+              <span class="toggle" role="switch" aria-checked="true"></span>
+            </div>
+            <button class="btn primary" type="submit">Create link</button>
+          </form>
+
+          <div class="card empty" aria-label="Disputes">
+            <div class="well">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
+            <h3>No disputes</h3>
+            <p>
+              When a customer questions a charge, it will appear here with its
+              evidence deadline.
+            </p>
+            <div class="cta">
+              <button class="btn sm" type="button">Learn more</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="states">
+        <div class="caption">Button states</div>
+        <button class="btn primary" type="button">Primary</button>
+        <button class="btn" type="button">Secondary</button>
+        <button class="btn link" type="button">Link <span>→</span></button>
+        <button class="btn danger" type="button">Refund</button>
+        <button class="btn" type="button" disabled>Disabled</button>
+        <span class="delta">+18.4%</span>
+        <span class="delta down">−2.1%</span>
+      </div>
+    </section>
+  </body>
+</html>

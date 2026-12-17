@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.11.21.1",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
-      "icon": "ui/icon.svg",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg",
       "title": "Reading Desk",
       "titleZh": "阅读工作台"
     },

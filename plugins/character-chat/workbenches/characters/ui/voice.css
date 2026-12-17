@@ -1,0 +1,250 @@
+/* The same playback controls move into the prologue while it occupies the top layer. */
+#voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.16rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.24rem;
+  border: 1px solid #7e9ab2;
+  border-radius: 0.78rem;
+  background: #102841;
+  color: #f2f9ff;
+  box-shadow: 0 3px 10px #14223640;
+}
+[data-view="scene"] #voice-bar,
+#playhouse #voice-bar {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 0.45rem);
+  right: 0;
+}
+.cc-chat-head:has(#voice-state:not(.cc-sr-only)),
+[data-view="log"] .cc-chat-head {
+  flex-wrap: wrap;
+}
+[data-view="log"] .cc-chat-head #voice-bar {
+  position: relative;
+  order: 1;
+}
+#voice-bar button,
+#playhouse #voice-bar button,
+#voice-preview {
+  display: inline-flex;
+  gap: 0.29rem;
+  justify-content: center;
+  align-items: center;
+  padding: 0.36rem 0.66rem;
+  border: none;
+  border-radius: 0.45rem;
+  font: 650 0.86rem/1.2 var(--wb-font, system-ui);
+  min-height: 2.25rem;
+  color: inherit;
+  background: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+#voice-bar svg,
+#voice-preview svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+}
+#voice-bar #voice-stop {
+  padding-inline: 0.4rem;
+}
+#voice-bar button:disabled {
+  opacity: 0.5;
+}
+#voice-bar #voice-auto,
+#playhouse #voice-bar #voice-auto {
+  background: #ffe3a0;
+  color: #152f47;
+}
+#voice-bar #voice-auto[aria-pressed="true"],
+#playhouse #voice-bar #voice-auto[aria-pressed="true"] {
+  background: #8ae1cd;
+}
+#voice-bar button:not(:disabled):is(:hover, :focus-visible) {
+  color: #fff;
+  background: #305571;
+}
+#voice-bar #voice-auto:is(:hover, :focus-visible),
+#playhouse #voice-bar #voice-auto:is(:hover, :focus-visible) {
+  color: #102841;
+  background: #fff3d4;
+}
+#voice-bar :focus-visible {
+  outline: 2px solid #fff;
+}
+#voice-bar[data-phase="playing"] #voice-stop {
+  background: #315a74;
+}
+#voice-bar[data-phase="loading"] #voice-stop {
+  background: #785322;
+}
+#voice-state:not(.cc-sr-only) {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  background: #fff6de;
+  color: #102841;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.cc-chat-head #voice-state:not(.cc-sr-only) {
+  flex: 0 0 100%;
+  order: 2;
+}
+#playhouse #voice-state:not(.cc-sr-only) {
+  margin-bottom: 0.5rem;
+}
+#voice-panel {
+  color-scheme: light;
+  background: #fffaf0;
+  color: #102841;
+  --wb-muted: #395570;
+  --rule: #b5c4d2;
+  --post-ink: #225977;
+  --wb-hover: #c6e2f2;
+  --wb-fg: #102841;
+  border: 1px solid #95a7b0;
+}
+#voice-panel .cc-sheet-head {
+  background: #102841;
+  color: white;
+}
+#voice-close {
+  color: #e6f5ff;
+}
+#voice-close:hover {
+  background: #315a74;
+}
+#voice-panel label {
+  font-weight: 600;
+  color: #1b3d5d;
+  min-width: 0;
+}
+#voice-panel input {
+  accent-color: #236b78;
+  margin: 0;
+}
+#voice-panel output {
+  float: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.voice-bell {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+}
+#voice-bell {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+#voice-panel .cc-actions {
+  padding-top: 0.85rem;
+  border-top: 1px solid #c2cfd6;
+}
+#voice-preview {
+  background: #153955;
+  color: white;
+  min-height: 2.6rem;
+  padding-inline: 0.8rem;
+}
+#voice-preview:disabled {
+  opacity: 0.5;
+}
+#voice-status {
+  flex: 1;
+  font-size: 0.86rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-speaking="true"] .rig-mouth-rest {
+    display: none;
+  }
+  [data-speaking="true"] .rig-mouth-talk {
+    display: inline;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: syllables 0.64s ease-in-out infinite;
+  }
+  @keyframes syllables {
+    0%,
+    42%,
+    100% {
+      transform: scaleY(0.3);
+    }
+    24%,
+    68% {
+      transform: scaleY(1);
+    }
+    82% {
+      transform: scaleY(0.7);
+    }
+  }
+}
+@media (min-width: 761px) and (min-height: 591px) {
+  #playhouse #branches {
+    bottom: calc(100% + 4.5rem);
+  }
+}
+@media (min-width: 960px) and (min-height: 630px) {
+  [data-view="scene"] :is(#topics, #choices):not(:empty) {
+    bottom: calc(100% + 4.2rem);
+  }
+}
+@media (max-width: 760px), (max-height: 600px) and (orientation: landscape) {
+  #voice-bar button,
+  #playhouse #voice-bar button {
+    font-size: 0.77rem;
+    padding-inline: 0.37rem;
+    min-height: 2.4rem;
+  }
+  #voice-bar {
+    gap: 0.05rem;
+    padding: 0.17rem;
+  }
+}
+@media (max-width: 370px), (max-height: 600px) and (orientation: landscape) {
+  #voice-bar button:is(#voice-once, #voice-options) svg {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-height: 590px) and (orientation: landscape) {
+  #playhouse #voice-bar {
+    position: relative;
+    bottom: auto;
+    margin: 0.4rem auto;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+  }
+  #playhouse .script {
+    display: flex;
+    flex-direction: column;
+    max-height: 65%;
+  }
+  #playhouse #voice-bar {
+    order: 1;
+    flex: none;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  [data-view="scene"] #voice-bar {
+    position: relative;
+    bottom: auto;
+  }
+  #playhouse .script {
+    max-height: none;
+  }
+}
+@media (max-width: 700px) and (max-height: 740px) and (orientation: portrait) {
+  /* Make room for the configuration hint without covering the character's face. */
+  [data-view="scene"]:has(.cc-chat-head #voice-state:not(.cc-sr-only)) .cc-portrait {
+    bottom: 44%;
+  }
+}

@@ -1,8 +1,8 @@
 {
   "name": "@penguinharness/penguin-snowboard",
-  "version": "0.2.0-rc.1",
+  "version": "0.3.0-rc.4",
   "type": "module",
-  "description": "A downhill snowboard game. Ride an Antarctic swell, spin above the ridges and land a penguin on its board.",
+  "description": "Ride an endless Antarctic ridge or race through the gates. Chain tricks, collect stars and beat your distance record.",
   "license": "Apache-2.0",
   "author": "Prism-Shadow",
   "repository": {
@@ -12,6 +12,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "ifaces.json",
     "workbenches",
     "LICENSE",

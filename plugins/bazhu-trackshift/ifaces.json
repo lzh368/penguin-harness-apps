@@ -1,0 +1,51 @@
+{
+  "hash": "832a1d576798981aed21186e720f7e6ddaaca39793fcd2adea1c9b555dd48d35",
+  "ifaces": {
+    "@penguinharness/bazhu-trackshift#BazhuTrackshiftPlugin": {
+      "name": "BazhuTrackshiftPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "BazhuTrackshiftPlugin": {
+      "name": "BazhuTrackshiftPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "BazhuTrackshiftPlugin": "@penguinharness/bazhu-trackshift#BazhuTrackshiftPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "bazhu-trackshift.card",
+            "title": "Trackshift · Mech Racing",
+            "titleZh": "越轨 · 机甲列车竞速",
+            "shortDescription": "Race two-legged walkers across the roofs of moving freight trains in a rainy valley, with a replayable 18-second film. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+            "shortDescriptionZh": "驾驶双足步行机在雨中山谷的货运列车车顶竞速，附可重播的 18 秒电影演示。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "descriptionZh": "驾驶双足步行机在雨中山谷的货运列车车顶竞速，附可重播的 18 秒电影演示。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "bazhu-trackshift.workbench.bazhu-trackshift",
+            "name": "bazhu-trackshift",
+            "path": "workbenches/bazhu-trackshift"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "BazhuTrackshiftPlugin"
+    ],
+    "replaces": []
+  }
+}

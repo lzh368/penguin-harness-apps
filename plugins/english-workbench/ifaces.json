@@ -1,5 +1,5 @@
 {
- "hash": "641133a2ec0e144c3cb4254f6ba1720e6bd9c5170b9ea5e7118a80cde30a5cb7",
+ "hash": "3c6f064d688ba12c570e7bdb60de28193e46003fce77452cc5800511d0aa14c3",
  "ifaces": {
   "@penguinharness/english-workbench#EnglishWorkbenchPlugin": {
    "name": "EnglishWorkbenchPlugin",
@@ -20,13 +20,14 @@
     "PluginLibraryModule.cards": [
      {
       "id": "english-workbench.card",
-      "title": "English Learning Workbench",
+      "title": "English Learning",
       "titleZh": "英语学习工作台",
       "descriptionZh": "英语学习工作台：名著原文点读、新闻与 TED 导读、粘贴文章精读、可选的每日外刊，配词句库与间隔复习、跟读录音和考试微练。",
       "shortDescription": "A daily desk for reading English.",
       "shortDescriptionZh": "点读、跟读、词句库与每日练习。",
       "category": "utilities",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Add a fourth book to the English workbench's classics: two passages from the public-domain text of Jane Eyre, with annotated words and a Chinese translation, in the same format as the other books.",

@@ -1,0 +1,29 @@
+{
+  "name": "@penguinharness/question-desk",
+  "version": "0.1.0-rc.3",
+  "description": "Ask questions about PenguinHarness, check references and keep a searchable record of answers.",
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "support"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Prism-Shadow",
+    "url": "https://github.com/Prism-Shadow"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/question-desk"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "workbenches",
+    "ifaces.json",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ]
+}

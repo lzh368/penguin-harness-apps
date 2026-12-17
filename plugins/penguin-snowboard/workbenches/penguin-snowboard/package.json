@@ -1,14 +1,15 @@
 {
   "name": "penguin-snowboard-workbench",
-  "version": "0.2.0-rc.1",
+  "version": "0.3.0-rc.4",
   "type": "module",
   "penguin": {
-    "version": "2026.11.23.3",
+    "version": "2026.12.15.6",
     "appCenter": {
       "show": true,
-      "title": "Frostline",
-      "titleZh": "雪线滑手",
-      "icon": "ui/icon.svg"
+      "title": "Frostline · Snowboarding",
+      "titleZh": "雪线滑手 · 企鹅单板滑雪",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -21,8 +22,8 @@
             {
               "id": "penguin-snowboard.game",
               "key": "game",
-              "title": "Frostline",
-              "titleZh": "雪线滑手",
+              "title": "Frostline · Snowboarding",
+              "titleZh": "雪线滑手 · 企鹅单板滑雪",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

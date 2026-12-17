@@ -1,0 +1,51 @@
+{
+  "hash": "980015734d25962e86bc2fd75e1536ff01d5e84ddf0aa04b2cf4b7d67f7927b7",
+  "ifaces": {
+    "@penguinharness/bazhu-banana-yard#BazhuBananaYardPlugin": {
+      "name": "BazhuBananaYardPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "BazhuBananaYardPlugin": {
+      "name": "BazhuBananaYardPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "BazhuBananaYardPlugin": "@penguinharness/bazhu-banana-yard#BazhuBananaYardPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "bazhu-banana-yard.card",
+            "title": "Banana Yard · Rat Defense",
+            "titleZh": "蕉园保卫战 · 龙战鼠群",
+            "shortDescription": "Guard four banana plants in a courtyard until dawn as a little white dragon, with level-ups and a rat king at the end. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+            "shortDescriptionZh": "扮演小白龙守住小院里的四株香蕉直到天亮，升级变强，最后迎战鼠王。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "descriptionZh": "扮演小白龙守住小院里的四株香蕉直到天亮，升级变强，最后迎战鼠王。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "bazhu-banana-yard.workbench.bazhu-banana-yard",
+            "name": "bazhu-banana-yard",
+            "path": "workbenches/bazhu-banana-yard"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "BazhuBananaYardPlugin"
+    ],
+    "replaces": []
+  }
+}

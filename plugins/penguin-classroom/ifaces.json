@@ -1,0 +1,51 @@
+{
+  "hash": "4df6c71491eb6a3622263066de8eda76af12fcf35fd3a25858a4326afdc35abf",
+  "ifaces": {
+    "@penguinharness/penguin-classroom#PenguinClassroomPlugin": {
+      "name": "PenguinClassroomPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "PenguinClassroomPlugin": {
+      "name": "PenguinClassroomPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "PenguinClassroomPlugin": "@penguinharness/penguin-classroom#PenguinClassroomPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "penguin-classroom.card",
+            "title": "Penguin Classroom",
+            "titleZh": "企鹅小课堂",
+            "descriptionZh": "上传论文、粘贴公开链接或输入主题，分节学习，随堂答题，复习错题。",
+            "shortDescription": "Turn a paper, link or topic into lessons and quizzes.",
+            "shortDescriptionZh": "读论文、上短课、做练习，答错后再试一次。",
+            "category": "utilities",
+            "colorIcon": "color-icon.svg",
+            "icon": "icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "penguin-classroom.workbench.penguin-classroom",
+            "name": "penguin-classroom",
+            "path": "workbenches/penguin-classroom"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "PenguinClassroomPlugin"
+    ],
+    "replaces": []
+  }
+}

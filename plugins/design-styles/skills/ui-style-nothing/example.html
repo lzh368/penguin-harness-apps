@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dot-matrix mechanical style — example</title>
+    <style>
+      :root {
+        --nt-bg: #0a0a0a;
+        --nt-module: #141414;
+        --nt-line: #2a2a2a;
+        --nt-red: #d71921;
+        --nt-text: #ffffff;
+        --nt-text-2: #8c8c8c;
+        --nt-text-3: #5a5a5a;
+        --nt-dot: rgba(255, 255, 255, 0.07);
+        --nt-track: #3a3a3a;
+        --nt-module-hover: #1a1a1a;
+        --nt-module-pressed: #202020;
+        --sans:
+          "Inter", "Space Grotesk", system-ui, -apple-system, "Segoe UI",
+          Roboto, sans-serif;
+        --mono:
+          "Geist Mono", "Space Mono", "JetBrains Mono", ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background:
+          radial-gradient(circle, var(--nt-dot) 1px, transparent 1.5px) 0 0 /
+            18px 18px,
+          var(--nt-bg);
+        color: var(--nt-text);
+        font: 14px/1.5 var(--sans);
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+      }
+      .label {
+        font: 11px/1.2 var(--mono);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--nt-text-2);
+      }
+      .pixel svg {
+        display: block;
+      }
+
+      /* nav */
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        height: 60px;
+        padding: 0 32px;
+        border-bottom: 1px solid var(--nt-line);
+        background: var(--nt-bg);
+      }
+      .nav a {
+        font: 11px var(--mono);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--nt-text-2);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .nav a[aria-current="page"] {
+        color: var(--nt-text);
+      }
+      .nav a[aria-current="page"]::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .mark {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1.5px dashed #fff;
+        display: grid;
+        place-items: center;
+        margin-right: 8px;
+      }
+      .mark::after {
+        content: "";
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--nt-red);
+      }
+      .nav .spacer {
+        flex: 1;
+      }
+
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 44px 32px 64px;
+      }
+      .hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 32px;
+        gap: 24px;
+      }
+      .hero p {
+        margin: 14px 0 0;
+        color: var(--nt-text-2);
+        max-width: 460px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 12px;
+      }
+      .c7 {
+        grid-column: span 7;
+      }
+      .c5 {
+        grid-column: span 5;
+      }
+      .stack {
+        display: grid;
+        gap: 12px;
+        align-content: start;
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 12px;
+      }
+
+      .widget {
+        background: var(--nt-module);
+        border: 1px solid var(--nt-line);
+        border-radius: 24px;
+        padding: 22px 24px;
+        transition: background 100ms ease-out;
+      }
+      .clock {
+        display: grid;
+        gap: 14px;
+        position: relative;
+        min-height: 196px;
+      }
+      .clock .live {
+        position: absolute;
+        right: 26px;
+        bottom: 30px;
+      }
+      .gauge {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 12px;
+      }
+      .live {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--nt-red);
+        box-shadow: 0 0 10px rgba(215, 25, 33, 0.55);
+        display: inline-block;
+        flex: none;
+      }
+      .pulse {
+        animation: pulse 1s steps(2) infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+
+      .capsule {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 68px;
+        padding: 0 28px;
+        border-radius: 999px;
+        background: var(--nt-module);
+        border: 1px solid var(--nt-line);
+        font: 400 17px/1 var(--sans);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .wave {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .wave i {
+        width: 5px;
+        border-radius: 3px;
+        background: #fff;
+        display: block;
+      }
+
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      h2 {
+        font: 500 18px/1.2 var(--sans);
+        margin: 0;
+      }
+      .list {
+        display: grid;
+        gap: 2px;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 52px;
+        padding: 0 14px;
+        border-radius: 16px;
+        cursor: pointer;
+      }
+      .item:hover {
+        background: var(--nt-module-hover);
+      }
+      .item[aria-selected="true"] {
+        background: var(--nt-module-pressed);
+      }
+      .item .t {
+        font: 13px var(--mono);
+        color: var(--nt-text-2);
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .dot.on {
+        background: #fff;
+      }
+      .dot.wait {
+        border: 1.5px dotted #bdbdbd;
+      }
+      .dot.off {
+        background: var(--nt-text-3);
+      }
+      .badge {
+        font: 10px var(--mono);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--nt-text-2);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn {
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid #fff;
+        background: transparent;
+        color: #fff;
+        font: 12px var(--mono);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        transition:
+          transform 100ms ease-out,
+          background 100ms;
+      }
+      .btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+      .btn.primary {
+        background: #fff;
+        color: #000;
+      }
+      .btn.primary:hover {
+        background: #e6e6e6;
+      }
+      .btn.record::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--nt-red);
+      }
+      .btn:focus-visible,
+      .field:focus-visible,
+      .toggle:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      .btn:disabled {
+        border-color: var(--nt-track);
+        color: var(--nt-track);
+        cursor: not-allowed;
+      }
+
+      .form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .fl {
+        display: grid;
+        gap: 8px;
+      }
+      .full {
+        grid-column: 1 / -1;
+      }
+      .field {
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 12px;
+        background: var(--nt-bg);
+        border: 1px solid var(--nt-line);
+        color: #fff;
+        font: 14px var(--mono);
+        width: 100%;
+      }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+        padding: 0 4px;
+      }
+      .toggle {
+        width: 44px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid var(--nt-text-3);
+        position: relative;
+        background: none;
+        cursor: pointer;
+      }
+      .toggle::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--nt-text-3);
+        transition: left 120ms steps(3);
+      }
+      .toggle[aria-checked="true"] {
+        border-color: #fff;
+      }
+      .toggle[aria-checked="true"]::after {
+        left: 24px;
+        background: #fff;
+      }
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      .empty {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 16px;
+        text-align: center;
+        min-height: 260px;
+      }
+
+      @media (max-width: 900px) {
+        .c7,
+        .c5 {
+          grid-column: span 12;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pulse {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="nav" aria-label="Main">
+      <span class="mark" aria-hidden="true"></span>
+      <a href="#" aria-current="page">Record</a>
+      <a href="#">Library</a>
+      <a href="#">Widgets</a>
+      <a href="#">Settings</a>
+      <span class="spacer"></span>
+      <span class="badge"><span class="dot on"></span>Sync</span>
+      <span class="badge"><span class="dot wait"></span>Backup</span>
+    </nav>
+
+    <main class="wrap">
+      <div class="hero">
+        <div>
+          <div
+            class="pixel"
+            data-pixel="VOICE LOG"
+            data-size="8"
+            data-shape="dot"
+            aria-label="Voice log"
+          ></div>
+          <p>
+            Short notes captured with one press. Everything stays on the device
+            until you choose to share it.
+          </p>
+        </div>
+        <button class="btn record" type="button">Record</button>
+      </div>
+
+      <div class="grid">
+        <!-- Card's sample component: clock + power widgets and the voice-memo capsule -->
+        <section class="c7 stack" aria-label="Widgets">
+          <div class="row2">
+            <div class="widget clock">
+              <span class="label">London · GMT</span>
+              <div
+                class="pixel"
+                data-pixel="10:42"
+                data-size="8"
+                aria-label="10:42"
+              ></div>
+              <span class="label">Glyph on</span>
+              <span class="live" aria-label="Live"></span>
+            </div>
+            <div class="widget gauge">
+              <svg
+                width="120"
+                height="120"
+                viewBox="0 0 120 120"
+                aria-label="Power 84 percent"
+              >
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="46"
+                  fill="none"
+                  stroke="#3A3A3A"
+                  stroke-width="5"
+                  stroke-dasharray="6 7"
+                />
+                <path
+                  d="M60 14 A46 46 0 0 1 104 74"
+                  fill="none"
+                  stroke="#0A0A0A"
+                  stroke-width="9"
+                />
+                <path
+                  d="M60 14 A46 46 0 0 1 104 74"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M60 30 A30 30 0 0 1 89 52"
+                  fill="none"
+                  stroke="#D71921"
+                  stroke-width="5"
+                  stroke-linecap="round"
+                />
+                <circle cx="60" cy="60" r="6" fill="#FFFFFF" />
+              </svg>
+              <span class="label">84% PWR</span>
+            </div>
+          </div>
+          <div class="capsule">
+            <span class="live pulse" aria-hidden="true"></span>
+            <span
+              >Voice memo ·
+              <span style="font-family: var(--mono); letter-spacing: 0"
+                >00:48</span
+              ></span
+            >
+            <span class="wave" aria-hidden="true">
+              <i style="height: 8px; background: #5a5a5a"></i
+              ><i style="height: 22px"></i
+              ><i style="height: 32px; background: #d71921"></i
+              ><i style="height: 18px"></i><i style="height: 28px"></i
+              ><i style="height: 12px; background: #5a5a5a"></i
+              ><i style="height: 8px; background: #5a5a5a"></i>
+            </span>
+          </div>
+
+          <div class="widget">
+            <div class="head">
+              <h2>Recorder settings</h2>
+              <span class="label">Saved · 10:41</span>
+            </div>
+            <form class="form" onsubmit="return false;">
+              <label class="fl full"
+                ><span class="label">Default title</span
+                ><input class="field" value="MEMO_###"
+              /></label>
+              <label class="fl"
+                ><span class="label">Quality</span
+                ><select class="field">
+                  <option>48 KHZ · 24 BIT</option>
+                  <option>44.1 KHZ · 16 BIT</option>
+                </select></label
+              >
+              <label class="fl"
+                ><span class="label">Auto-stop</span
+                ><select class="field">
+                  <option>05:00</option>
+                  <option>10:00</option>
+                  <option>OFF</option>
+                </select></label
+              >
+              <div class="toggle-row full">
+                <span>Show live waveform on the lock screen</span
+                ><button
+                  class="toggle"
+                  role="switch"
+                  aria-checked="true"
+                  type="button"
+                  aria-label="Live waveform"
+                ></button>
+              </div>
+              <div class="toggle-row full">
+                <span>Transcribe after recording</span
+                ><button
+                  class="toggle"
+                  role="switch"
+                  aria-checked="false"
+                  type="button"
+                  aria-label="Transcribe"
+                ></button>
+              </div>
+            </form>
+            <div class="actions">
+              <button class="btn" type="button" disabled>Export all</button
+              ><button class="btn" type="button">Reset</button
+              ><button class="btn primary" type="button">Save</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="c5 stack">
+          <div class="widget">
+            <div class="head">
+              <h2>Today</h2>
+              <span class="label">04 Notes · 06:12</span>
+            </div>
+            <div class="list" role="listbox">
+              <div class="item" role="option" aria-selected="true">
+                <span class="dot on"></span><span>Voice memo</span
+                ><span class="t">00:48</span>
+              </div>
+              <div class="item" role="option">
+                <span class="dot on"></span><span>Standup notes</span
+                ><span class="t">03:20</span>
+              </div>
+              <div class="item" role="option">
+                <span class="dot on"></span><span>Idea · shelf bracket</span
+                ><span class="t">01:05</span>
+              </div>
+              <div class="item" role="option">
+                <span class="dot wait"></span><span>Call with studio</span
+                ><span class="t">00:59</span>
+              </div>
+              <div class="item" role="option">
+                <span class="dot off"></span><span>Untitled</span
+                ><span class="t">00:00</span>
+              </div>
+            </div>
+          </div>
+          <div class="widget empty">
+            <svg
+              width="56"
+              height="56"
+              viewBox="0 0 56 56"
+              aria-hidden="true"
+              fill="#5A5A5A"
+            >
+              <circle cx="28" cy="6" r="3" />
+              <circle cx="43" cy="11" r="3" />
+              <circle cx="50" cy="28" r="3" />
+              <circle cx="43" cy="45" r="3" />
+              <circle cx="28" cy="50" r="3" />
+              <circle cx="13" cy="45" r="3" />
+              <circle cx="6" cy="28" r="3" />
+              <circle cx="13" cy="11" r="3" />
+            </svg>
+            <span class="label">No archived notes</span>
+            <button class="btn" type="button">Open library</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script>
+      // Tiny 5x7 renderer: draws display text as square pixels or round LED dots, so no font file is needed.
+      var G = {
+        0: ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+        1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+        2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+        3: ["11111", "00010", "00100", "00010", "00001", "10001", "01110"],
+        4: ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+        5: ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+        6: ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+        7: ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+        8: ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+        9: ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+        ":": ["00", "11", "11", "00", "11", "11", "00"],
+        " ": ["000", "000", "000", "000", "000", "000", "000"],
+        V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+        O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+        I: ["111", "010", "010", "010", "010", "010", "111"],
+        C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+        E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+        L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+        G: ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
+      };
+      document.querySelectorAll("[data-pixel]").forEach(function (el) {
+        var text = el.getAttribute("data-pixel"),
+          s = +el.getAttribute("data-size") || 6,
+          x = 0,
+          rects = "";
+        var dots = el.getAttribute("data-shape") === "dot"; // round LED dots, or square pixels
+        for (var i = 0; i < text.length; i++) {
+          var g = G[text[i]];
+          if (!g) continue;
+          for (var r = 0; r < 7; r++)
+            for (var c = 0; c < g[r].length; c++)
+              if (g[r][c] === "1")
+                rects += dots
+                  ? '<circle cx="' +
+                    ((x + c) * s + s / 2) +
+                    '" cy="' +
+                    (r * s + s / 2) +
+                    '" r="' +
+                    s * 0.36 +
+                    '"/>'
+                  : '<rect x="' +
+                    (x + c) * s +
+                    '" y="' +
+                    r * s +
+                    '" width="' +
+                    s +
+                    '" height="' +
+                    s +
+                    '"/>';
+          x += g[0].length + 1;
+        }
+        el.innerHTML =
+          '<svg width="' +
+          (x - 1) * s +
+          '" height="' +
+          7 * s +
+          '" fill="#FFFFFF" aria-hidden="true">' +
+          rects +
+          "</svg>";
+      });
+      document.querySelectorAll(".toggle").forEach(function (t) {
+        t.addEventListener("click", function () {
+          t.setAttribute(
+            "aria-checked",
+            t.getAttribute("aria-checked") === "true" ? "false" : "true",
+          );
+        });
+      });
+      document.querySelectorAll(".item").forEach(function (it) {
+        it.addEventListener("click", function () {
+          document.querySelectorAll(".item").forEach(function (o) {
+            o.setAttribute("aria-selected", o === it ? "true" : "false");
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

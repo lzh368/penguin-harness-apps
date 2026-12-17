@@ -1,5 +1,5 @@
 {
-  "hash": "2da0d6eb5a81c66da6ff71aa93a56b469a59ab271e91126b7759f81fb17d95e9",
+  "hash": "b0713f8c6d21826cf1aaad812f6af7abf36f908e35df6e11fabe74355ef5a192",
   "ifaces": {
     "@penguinharness/midnight-rhythm#MidnightRhythmPlugin": {
       "name": "MidnightRhythmPlugin",
@@ -21,12 +21,13 @@
           {
             "id": "midnight-rhythm.card",
             "title": "Midnight Rhythm",
-            "titleZh": "企鹅午夜节拍",
+            "titleZh": "企鹅午夜节拍 · 节奏游戏",
             "shortDescription": "Fly to the high notes and ride a sled to the low notes in an original two-lane rhythm game.",
             "shortDescriptionZh": "跟着原创乐曲接住两条轨道上的音符。高音起飞，低音滑雪橇。",
             "descriptionZh": "跟着原创乐曲接住两条轨道上的音符。高音起飞，低音滑雪橇。",
             "category": "entertainment",
-            "icon": "icon.svg",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
             "preinstall": false
           }
         ],

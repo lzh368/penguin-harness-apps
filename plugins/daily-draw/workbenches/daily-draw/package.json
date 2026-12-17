@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.11.21.1",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
-      "title": "Daily Draw",
-      "titleZh": "每日一签",
-      "icon": "ui/icon.svg"
+      "title": "Daily Draw · Journaling",
+      "titleZh": "每日一签 · 抽签写感想",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -27,8 +28,8 @@
             {
               "id": "daily-draw.main",
               "key": "main",
-              "title": "Daily Draw",
-              "titleZh": "每日一签",
+              "title": "Daily Draw · Journaling",
+              "titleZh": "每日一签 · 抽签写感想",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

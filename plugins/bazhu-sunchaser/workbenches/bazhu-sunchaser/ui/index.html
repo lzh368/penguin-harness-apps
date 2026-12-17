@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Sunchaser · Bottle Voyage</title>
+    <link rel="stylesheet" href="./host.css" />
+  </head>
+  <body>
+    <header>
+      <img class="mark" src="./icon.svg" alt="" width="22" height="22" />
+      <div class="titles">
+        <strong id="name">Sunchaser · Bottle Voyage</strong>
+        <span id="byline"></span>
+      </div>
+      <nav>
+        <button id="open-prompt" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3.5h10M3 6.5h10M3 9.5h6M3 12.5h4" />
+          </svg>
+          <span></span>
+        </button>
+        <button id="open-about" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.75" />
+            <path d="M8 7.25v4M8 4.75v.5" />
+          </svg>
+          <span></span>
+        </button>
+        <button id="restart" class="icon" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M12.75 8a4.75 4.75 0 1 1-1.4-3.36" />
+            <path d="M12.25 2.5v2.75H9.5" />
+          </svg>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <!-- The author's file, unchanged. It runs at an opaque origin: it cannot reach the
+           PenguinHarness page, its API or its storage, so it cannot keep scores either. -->
+      <iframe
+        id="work"
+        src="./original/source.html"
+        sandbox="allow-scripts allow-pointer-lock"
+        allow="autoplay; fullscreen; gamepad"
+        referrerpolicy="no-referrer"
+      ></iframe>
+      <!-- Covers the work while it does not have the keyboard; a click on it hands it over. -->
+      <div id="shield" aria-hidden="true" hidden></div>
+    </main>
+    <dialog id="prompt" aria-labelledby="prompt-title">
+      <div class="sheet">
+        <div class="head">
+          <h2 id="prompt-title"></h2>
+          <button class="icon close" type="button" data-close>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 4 8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        </div>
+        <p id="prompt-meta" class="meta"></p>
+        <p id="prompt-note" class="note"></p>
+        <div id="rounds"></div>
+      </div>
+    </dialog>
+    <dialog id="about" aria-labelledby="about-title">
+      <div class="sheet">
+        <div class="head">
+          <h2 id="about-title"></h2>
+          <button class="icon close" type="button" data-close>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 4 8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        </div>
+        <p id="credit"></p>
+        <p class="links">
+          <a id="details" target="_blank" rel="noopener noreferrer"></a>
+          <a id="source" target="_blank" rel="noopener noreferrer"></a>
+        </p>
+        <h3 id="licence-title"></h3>
+        <p id="licence"></p>
+        <p id="genre" hidden></p>
+        <h3 id="playing-title"></h3>
+        <p id="controls"></p>
+        <p id="offline"></p>
+        <p id="takedown" class="note"></p>
+      </div>
+    </dialog>
+    <script type="module" src="./host.js"></script>
+  </body>
+</html>

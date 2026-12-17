@@ -2,12 +2,13 @@ name: release
 
 on:
   push:
-    tags: ["v*"]
+    # vYYYY.MM.DD releases every plugin; <plugin>-v<version> releases one (scripts/release-tag.mjs).
+    tags: ["v*", "*-v*"]
   # Publishes an existing Release's tarballs to npm without a new tag: only the npm job runs.
   workflow_dispatch:
     inputs:
       tag:
-        description: "The existing release tag whose tarballs go to npm, for example v2026.11.25"
+        description: "The existing release tag whose tarballs go to npm, for example v2026.11.25 or penguin-hut-v0.1.0"
         required: true
         type: string
       skip:
@@ -19,8 +20,10 @@ on:
 permissions:
   contents: read
 
+# One run per tag at a time: a retry of a tag waits for its earlier run, while plugin releases
+# tagged together run side by side (a waiting run in a shared group is cancelled by the next).
 concurrency:
-  group: release
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -40,18 +43,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(-rc\.[1-9][0-9]*)?$ ]]; then
-            echo "::error::Use an unreleased vYYYY.MM.DD tag, or vYYYY.MM.DD-rc.N for a prerelease."
-            exit 1
-          fi
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
           [[ "$status" == identical || "$status" == behind ]]
-          awk -v heading="## [${GITHUB_REF_NAME#v}]" '
-            $0 == heading { active = 1; next }
-            active && /^## / { exit }
-            active { print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
+          # vYYYY.MM.DD[-rc.N] releases every plugin with its `## [date]` section as notes.
+          # <plugin>-v<version> releases that one plugin, at the version its package.json
+          # carries, with its `### @penguinharness/<plugin> <version>` section as notes.
+          node scripts/release-tag.mjs "$GITHUB_REF_NAME" "$RUNNER_TEMP/notes.md" >> "$GITHUB_ENV"
 
       - run: npm ci --ignore-scripts
       - run: npm run build:desks
@@ -73,6 +70,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/check-published-packages.sh "$RUNNER_TEMP/release/packages.json"
 
+      - name: Keep only the tagged plugin's package
+        if: env.RELEASE_PLUGIN != ''
+        run: |
+          out="$RUNNER_TEMP/release"
+          file="$RELEASE_PLUGIN-$RELEASE_VERSION.tgz"
+          jq --arg file "$file" '[.[] | select(.file == $file)]' "$out/packages.json" > "$RUNNER_TEMP/one.json"
+          jq -e 'length == 1' "$RUNNER_TEMP/one.json"
+          mv "$RUNNER_TEMP/one.json" "$out/packages.json"
+          find "$out" -name '*.tgz' ! -name "$file" -delete
+          ls "$out"
+
       - name: Publish the GitHub release with the verified tarballs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,8 +91,19 @@ jobs:
             jq -r '.[] | "- `\(.name)@\(.version)`: `\(.file)`"' "$out/packages.json"
           } >> "$RUNNER_TEMP/notes.md"
           tag="$GITHUB_REF_NAME"
-          # An -rc tag is a GitHub prerelease; a plain date tag is a stable release and the latest.
-          if [[ "$tag" == *-rc.* ]]; then
+          title="$tag"
+          # A plain date tag is a stable release and the latest; an -rc date tag is a prerelease.
+          # A plugin's own release is never the latest, and is a prerelease when its version is.
+          if [[ -n "$RELEASE_PLUGIN" ]]; then
+            title="@penguinharness/$RELEASE_PLUGIN $RELEASE_VERSION"
+            if [[ "$RELEASE_VERSION" == *-* ]]; then
+              prerelease=true
+              kind=(--prerelease --latest=false)
+            else
+              prerelease=false
+              kind=(--prerelease=false --latest=false)
+            fi
+          elif [[ "$tag" == *-rc.* ]]; then
             prerelease=true
             kind=(--prerelease --latest=false)
           else
@@ -92,7 +111,7 @@ jobs:
             kind=(--prerelease=false --latest)
           fi
           if ! gh release view "$tag" --json id > /dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --draft "${kind[@]}" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" --verify-tag --draft "${kind[@]}" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           gh release view "$tag" --json isDraft,isPrerelease,assets > "$RUNNER_TEMP/state.json"
           jq -e --argjson expected "$prerelease" '.isPrerelease == $expected' "$RUNNER_TEMP/state.json"

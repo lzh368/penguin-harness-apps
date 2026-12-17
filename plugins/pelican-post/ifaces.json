@@ -20,13 +20,14 @@
         "PluginLibraryModule.cards": [
           {
             "id": "pelican-post.card",
-            "title": "Pelican Bike",
-            "titleZh": "鹈鹕骑行",
+            "title": "Pelican Bike · 3D Cycling",
+            "titleZh": "鹈鹕骑行 · 3D 海岸单车",
             "shortDescription": "Ride the original coastal 3D world as a pelican. Catch fish, change cameras and pedal from sunset into the night.",
             "shortDescriptionZh": "在原版 3D 海岸公路上扮演鹈鹕骑行，抓鱼、切换镜头、展翅，从日落骑到星夜。",
             "descriptionZh": "在原版 3D 海岸公路上扮演鹈鹕骑行，抓鱼、切换镜头、展翅，从日落骑到星夜。",
             "category": "entertainment",
-            "icon": "icon.svg",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
             "preinstall": false
           }
         ],

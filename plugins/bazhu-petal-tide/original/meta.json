@@ -1,0 +1,40 @@
+{
+  "id": "fdd5de2cfcca7abc",
+  "kind": "animations",
+  "kindLabelZh": "动画",
+  "title": "Petal Tide",
+  "titleParts": [
+    "Petal Tide"
+  ],
+  "model": "GPT-6.3 Astra",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Max",
+  "rounds": 1,
+  "totalTime": "6 分钟 38 秒",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-06T07:23:42.000Z",
+    "display": "2026-12-06 15:23:42 (UTC+8)"
+  },
+  "downloadFilename": "Petal-Tide.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "6 分钟 38 秒",
+      "prompt": "Design and create a very creative, elaborate, and detailed voxel art scene of a pagoda in a beautiful garden with trees, including some cherry blossoms. Make the scene impressive and varied and use colorful voxels. Output only a single-page self-contained page, you can use ThreeJS"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/animations/fdd5de2cfcca7abc/details/",
+    "play": "https://play.gros-michel.com/animations/fdd5de2cfcca7abc/play/",
+    "work": "https://play.gros-michel.com/animations/fdd5de2cfcca7abc/",
+    "source": "https://play.gros-michel.com/animations/fdd5de2cfcca7abc/source.bin",
+    "cover": "https://play.gros-michel.com/animations/fdd5de2cfcca7abc/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 509900,
+    "sha256": "4df90f5a0abb1124e2ab5b7310ae8cea1eb7785a5d61d37a03466f2c196cd5f1"
+  },
+  "downloadedAt": "2026-12-10"
+}

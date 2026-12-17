@@ -1,0 +1,44 @@
+{
+  "name": "design-styles-workbench",
+  "version": "0.1.1",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.1",
+    "appCenter": {
+      "show": true,
+      "title": "Design Style Library",
+      "titleZh": "设计风格库",
+      "icon": "ui/icon.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "requires": {
+          "host": {
+            "iface": "@prismshadow/penguin-server#WorkbenchHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "design-styles.main",
+              "key": "main",
+              "title": "Design Style Library",
+              "titleZh": "设计风格库",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

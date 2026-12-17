@@ -1,0 +1,32 @@
+{
+  "name": "@penguinharness/penguin-hut",
+  "version": "0.1.1",
+  "type": "module",
+  "description": "A little hut where a penguin keeps itself busy: an illustrated two-room home, a companion timer, notes, a journal, a card-matching game, keepsakes and a photo you can save.",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "redhat111",
+    "url": "https://github.com/redhat111"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/penguin-hut"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "ifaces.json",
+    "workbenches",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ],
+  "keywords": [
+    "penguin-plugin",
+    "penguinharness",
+    "workbench",
+    "life-simulation",
+    "companion"
+  ]
+}

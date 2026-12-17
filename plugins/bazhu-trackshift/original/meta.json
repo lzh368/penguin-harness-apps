@@ -1,0 +1,41 @@
+{
+  "id": "99f206cb44ed5b75",
+  "kind": "games",
+  "kindLabelZh": "游戏",
+  "title": "越轨 · TRACKSHIFT",
+  "titleParts": [
+    "越轨",
+    "TRACKSHIFT"
+  ],
+  "model": "GPT-6.3 Astra",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Max",
+  "rounds": 1,
+  "totalTime": "26 分钟 4 秒",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-06T07:22:53.000Z",
+    "display": "2026-12-06 15:22:53 (UTC+8)"
+  },
+  "downloadFilename": "越轨.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "26 分钟 4 秒",
+      "prompt": "创建一个可玩的、电影般的 Three.js 场景，展示两台有人驾驶的双腿步行者在雨水浸湿的高山山谷中平行货运列车的车顶上竞速。给领先的步行者涂上剥落的蓝色装甲，给对手涂上风化的铜色镀层。每个步行者围绕一个暴露的鞍座构建，包括低矮的装甲底盘、关节反向连接的腿部、液压活塞和宽大的机械脚。即使在侧拍中两台步行者重叠时，也要保持轮廓清晰可辨。\n\n通过运动让速度变得可感知。在接触期间，将每只落地的脚固定在移动的车顶上，通过脚趾发力，推动身体进入下一个步伐。给两位驾驶员不同的奔跑节奏。当玩家在列车之间跳跃时，在起跳前压缩腿部，将前进动量带过间隙，然后通过脚踝、膝盖和鞍座吸收着陆冲击。保持相机足够稳定，以便看到落足与车顶接触。\n\n让玩家使用 A/D 键转向，用 W 键冲刺，用 S 键蹲下，用空格键蓄力跳跃，用 E 键转移到相邻列车，用 F 键发射激光脉冲。在玩家前方放置一个可破坏的金属百叶窗。每次命中都应在撞击点闪烁，并震松一块面板，在障碍物上打开一条可见的通道。使用克制的火花、掉落的碎片，以及金属脚步声、铁轨碰撞声和激光撞击声的独特音效。\n\n包含一个由实时模拟驱动的可重播 18 秒电影式演示。从列车旁低角度开始，两台步行者都在画面中。跟踪蓝色步行者加速并射穿百叶窗。在起跳前拉宽镜头，让观众能判断列车间的间隙，用一个镜头完整捕捉整个跳跃和着陆，然后在两台步行者并肩竞速进入山谷时结束。平滑融合相机移动并保持地平线稳定。\n\n交付一个带有嵌入式资源和简洁图标控制的独立 HTML 文件。使用详细的车顶几何体、连续的材质、微妙的湿润反射和大气深度。在桌面浏览器中测试控制、动画、演示重播和浏览器控制台"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/games/99f206cb44ed5b75/details/",
+    "play": "https://play.gros-michel.com/games/99f206cb44ed5b75/play/",
+    "work": "https://play.gros-michel.com/games/99f206cb44ed5b75/",
+    "source": "https://play.gros-michel.com/games/99f206cb44ed5b75/source.bin",
+    "cover": "https://play.gros-michel.com/games/99f206cb44ed5b75/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 591623,
+    "sha256": "dd4c07c7c92374f96c45503e067c61f341b5d899933b8749034aeab99a200afd"
+  },
+  "downloadedAt": "2026-12-10"
+}

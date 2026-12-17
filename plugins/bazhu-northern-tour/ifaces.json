@@ -1,0 +1,51 @@
+{
+  "hash": "be55721d3d0e5ab3e8f02c9100a620ac7f8ea142d2c6297cb63a15a035422e53",
+  "ifaces": {
+    "@penguinharness/bazhu-northern-tour#BazhuNorthernTourPlugin": {
+      "name": "BazhuNorthernTourPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "BazhuNorthernTourPlugin": {
+      "name": "BazhuNorthernTourPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "BazhuNorthernTourPlugin": "@penguinharness/bazhu-northern-tour#BazhuNorthernTourPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "bazhu-northern-tour.card",
+            "title": "Northern Tour · Royal Ride",
+            "titleZh": "北巡 · 秦始皇骑北极熊",
+            "shortDescription": "A 2D SVG animation of Qin Shi Huang riding a polar bear across the snow. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+            "shortDescriptionZh": "秦始皇骑北极熊踏雪北巡的 2D SVG 动画。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "descriptionZh": "秦始皇骑北极熊踏雪北巡的 2D SVG 动画。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "bazhu-northern-tour.workbench.bazhu-northern-tour",
+            "name": "bazhu-northern-tour",
+            "path": "workbenches/bazhu-northern-tour"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "BazhuNorthernTourPlugin"
+    ],
+    "replaces": []
+  }
+}

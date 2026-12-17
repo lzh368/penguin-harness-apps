@@ -1,0 +1,39 @@
+{
+  "name": "bazhu-dustfall-workbench",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.2",
+    "appCenter": {
+      "show": true,
+      "title": "Dustfall · Desert FPS",
+      "titleZh": "赤砂风暴 · 沙漠射击",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "bazhu-dustfall.game",
+              "key": "game",
+              "title": "Dustfall · Desert FPS",
+              "titleZh": "赤砂风暴 · 沙漠射击",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html",
+                  "pointerLock": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

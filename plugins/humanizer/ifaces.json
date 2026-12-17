@@ -1,5 +1,5 @@
 {
- "hash": "e3838c659448a13756dd3f212e4aacf9cc4378fc97277333f599450e3a7fa3fd",
+ "hash": "f892b37c2c4b9f48bacdb8da0fa07ed2af84b8c43868281b60a877b114620c7d",
  "ifaces": {
   "@penguinharness/humanizer#HumanizerPlugin": {
    "name": "HumanizerPlugin",
@@ -22,6 +22,7 @@
       "id": "humanizer.card",
       "title": "Humanizer",
       "titleZh": "去 AI 味写作",
+      "descriptionZh": "把任何语言的文字改写成经过编辑的人类文字，而非默认的 AI 腔调。附带 AI 写作痕迹清单与六种语言的提示文件。",
       "shortDescription": "Strip AI-writing tells from prose in any language.",
       "shortDescriptionZh": "去除文本的 AI 味，把行文改成书籍、报纸、百科式的风格，任何语言通用。",
       "category": "office-productivity",

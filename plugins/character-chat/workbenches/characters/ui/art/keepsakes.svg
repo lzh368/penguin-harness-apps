@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="sunny" viewBox="0 0 92 72">
+    <circle cx="67" cy="20" r="14" fill="#f4b653"/>
+    <path d="M6 30 83 12 46 59 36 41 28 55 27 40Z" fill="#fff" stroke="#22516d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="m28 40 55-28-47 29-8 14Z" fill="#8ad2d0" stroke="#22516d" stroke-width="2"/>
+    <path d="M19 44Q7 56 17 61T37 65" fill="none" stroke="#397986" stroke-width="2" stroke-dasharray="4 3"/>
+  </symbol>
+  <symbol id="pip" viewBox="0 0 92 72">
+    <g fill="#fff" stroke="#305675" stroke-width="2.4" stroke-linejoin="round" transform="rotate(-9 46 36)">
+      <rect x="13" y="14" width="66" height="46" rx="4"/>
+      <path d="m14 58 32-25 32 25" fill="#aed8d9"/>
+      <path d="m14 16 32 25 32-25" fill="#f9edd1"/>
+    </g>
+    <circle cx="46" cy="40" r="10" fill="#d96647"/>
+    <path d="m42 40 3 3 6-7" stroke="#fff9eb" stroke-width="2" fill="none"/>
+  </symbol>
+  <symbol id="ren" viewBox="0 0 92 72">
+    <path d="M7 22Q29 16 46 25 63 16 85 22V60Q65 54 46 64 26 54 7 60Z" fill="white" stroke="#305675" stroke-width="3"/>
+    <path d="M46 25V64M16 37H33M16 44H33M16 51H27M59 51H75" stroke="#809a9a" stroke-width="2"/>
+    <path d="M37 55Q57 42 72 7M64 23Q56 22 60 10 70 16 64 23M60 29Q69 20 80 24 70 34 60 29M56 36Q42 32 48 18 58 22 56 36M50 43Q66 32 75 39 64 46 50 43M46 47Q36 44 38 27 50 37 46 47" stroke="#247764" stroke-width="2" fill="#4baf88"/>
+  </symbol>
+  <symbol id="mugi" viewBox="0 0 92 72">
+    <ellipse cx="44" cy="58" rx="35" ry="7" fill="#b6d7bf" stroke="#365866" stroke-width="2"/>
+    <path d="M64 32Q89 27 77 45L63 51" stroke="#365866" stroke-width="4" fill="none"/>
+    <path d="M15 30H67Q66 61 42 60 17 61 15 30" fill="#fff" stroke="#365866" stroke-width="2.5"/>
+    <ellipse cx="41" cy="30" rx="26" ry="8" fill="#df9250" stroke="#365866" stroke-width="2.5"/>
+    <path d="M35 26C45 15 25 17 38 6M46 24C55 19 41 12 51 8" stroke="#498b94" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M31 46Q43 44 42 54Q33 55 31 46M42 54Q43 44 53 44Q52 53 42 54" fill="#498465"/>
+  </symbol>
+</svg>

@@ -1,8 +1,8 @@
 {
   "name": "@penguinharness/midnight-rhythm",
-  "version": "0.2.0-rc.2",
+  "version": "0.2.0-rc.10",
   "type": "module",
-  "description": "Fly to the high notes and ride a sled to the low notes in an original two-lane rhythm game.",
+  "description": "Punch and slide to five offline recordings in an original two-lane rhythm game.",
   "license": "Apache-2.0",
   "author": "Prism-Shadow",
   "repository": {
@@ -12,6 +12,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "ifaces.json",
     "workbenches",
     "LICENSE",

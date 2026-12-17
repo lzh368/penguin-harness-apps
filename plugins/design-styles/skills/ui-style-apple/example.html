@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Airy Gallery — style example</title>
+    <style>
+      /* Airy Gallery (ui-style-apple). Offline: no external fonts or assets.
+         Bundle Inter (SIL OFL) as WOFF2 when the project allows; never bundle proprietary system fonts. */
+      :root {
+        color-scheme: light;
+        --bg: #f5f5f7;
+        --card: #ffffff;
+        --border: #e5e5ea;
+        --accent: #0071e3;
+        --accent-hover: #0077ed;
+        --accent-pressed: #006edb;
+        --link: #0066cc;
+        --text-1: #1d1d1f;
+        --text-2: #6e6e73;
+        --text-3: #86868b;
+        --text-disabled: #c7c7cc;
+        --fill: #e8e8ed;
+        --fill-hover: #dcdce1;
+        --success: #34c759;
+        --warning: #ff9f0a;
+        --danger: #ff3b30;
+        --danger-text: #d70015;
+        --focus-ring: 0 0 0 4px rgba(0, 113, 227, 0.3);
+        --shadow-card:
+          0 2px 6px rgba(0, 0, 0, 0.03), 0 12px 40px rgba(0, 0, 0, 0.06);
+        --shadow-raised:
+          0 4px 12px rgba(0, 0, 0, 0.05), 0 24px 64px rgba(0, 0, 0, 0.1);
+        --radius-card: 20px;
+        --font-sans:
+          "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial, sans-serif;
+        --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+        --spring: cubic-bezier(0.32, 0.72, 0, 1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text-1);
+        font: 400 17px/25px var(--font-sans);
+        letter-spacing: -0.01em;
+        -webkit-font-smoothing: antialiased;
+      }
+      svg.icon {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+
+      /* Glass navigation */
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      }
+      .nav-in {
+        max-width: 1024px;
+        margin: 0 auto;
+        height: 48px;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        font-size: 13px;
+        letter-spacing: 0;
+      }
+      .nav-in a {
+        color: var(--text-1);
+        opacity: 0.8;
+        text-decoration: none;
+        transition: opacity 200ms var(--ease);
+      }
+      .nav-in a:hover {
+        opacity: 1;
+      }
+      .logo {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2px solid var(--text-1);
+      }
+      .spacer {
+        flex: 1;
+      }
+
+      .wrap {
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* Hero */
+      .hero {
+        position: relative;
+        text-align: center;
+        padding: 112px 0 64px;
+      }
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 160px 0 -260px;
+        background:
+          radial-gradient(
+            40% 50% at 32% 45%,
+            rgba(160, 190, 230, 0.4),
+            transparent 70%
+          ),
+          radial-gradient(
+            35% 45% at 68% 58%,
+            rgba(215, 190, 235, 0.34),
+            transparent 70%
+          );
+        filter: blur(30px);
+        z-index: 0;
+        pointer-events: none;
+      }
+      .hero > * {
+        position: relative;
+      }
+      .eyebrow {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+        color: var(--text-2);
+        letter-spacing: 0;
+      }
+      h1 {
+        margin: 12px 0 16px;
+        font-size: 80px;
+        line-height: 84px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+      }
+      .lead {
+        margin: 0 auto 32px;
+        max-width: 560px;
+        font-size: 21px;
+        line-height: 30px;
+        color: var(--text-2);
+      }
+      .cta {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 44px;
+        padding: 0 22px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: var(--fill);
+        color: var(--text-1);
+        font: 400 17px/1 var(--font-sans);
+        letter-spacing: -0.01em;
+        cursor: pointer;
+        transition:
+          background 200ms var(--ease),
+          transform 200ms var(--ease);
+      }
+      .btn:hover {
+        background: var(--fill-hover);
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+      .btn:focus-visible {
+        outline: 0;
+        box-shadow: var(--focus-ring);
+      }
+      .btn.primary {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn.primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn.primary:active {
+        background: var(--accent-pressed);
+      }
+      .btn.outline {
+        background: transparent;
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .btn.link {
+        background: none;
+        color: var(--link);
+        padding: 0 4px;
+      }
+      .btn.link:hover {
+        text-decoration: underline;
+      }
+      .btn.destructive {
+        background: none;
+        color: var(--danger-text);
+      }
+      .btn:disabled {
+        background: var(--fill);
+        color: var(--text-disabled);
+        cursor: default;
+        transform: none;
+      }
+      .btn.primary:disabled {
+        background: rgba(0, 113, 227, 0.35);
+        color: #fff;
+      }
+      .btn.sm {
+        height: 32px;
+        padding: 0 16px;
+        font-size: 14px;
+      }
+
+      /* Bento (sample component from the reference card) */
+      .bento {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 20px;
+        max-width: 760px;
+        margin: 0 auto;
+      }
+      .tile {
+        background: var(--card);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
+        padding: 28px 32px;
+        transition:
+          box-shadow 300ms var(--ease),
+          transform 300ms var(--spring);
+      }
+      .tile:hover {
+        box-shadow: var(--shadow-raised);
+        transform: translateY(-2px);
+      }
+      @supports (corner-shape: squircle) {
+        .tile {
+          corner-shape: squircle;
+          border-radius: 28px;
+        }
+      }
+      .span-6 {
+        grid-column: span 6;
+      }
+      .span-12 {
+        grid-column: span 12;
+      }
+      .tile .eyebrow {
+        display: block;
+      }
+      .big {
+        margin-top: 6px;
+        font-size: 52px;
+        line-height: 56px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+      }
+      .big small {
+        font-size: 24px;
+        font-weight: 400;
+        color: var(--text-3);
+        letter-spacing: -0.01em;
+        margin-left: 2px;
+      }
+      .cap {
+        margin-top: 8px;
+        color: var(--text-3);
+        font-size: 16px;
+      }
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 51px;
+        height: 31px;
+        margin-top: 14px;
+        border-radius: 999px;
+        background: var(--fill);
+        transition: background 250ms var(--ease);
+        cursor: pointer;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 27px;
+        height: 27px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+        transition: transform 300ms var(--spring);
+      }
+      .switch[aria-checked="true"] {
+        background: var(--success);
+      }
+      .switch[aria-checked="true"]::after {
+        transform: translateX(20px);
+      }
+      .row-tile {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .row-tile h3 {
+        margin: 2px 0 0;
+        font-size: 22px;
+        line-height: 28px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      /* Sections */
+      section.block {
+        padding: 96px 0 0;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 48px;
+        line-height: 52px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      .sub {
+        margin: 0 0 40px;
+        color: var(--text-2);
+        font-size: 21px;
+        line-height: 28px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      /* Grouped list */
+      .group-h {
+        margin: 0 16px 8px;
+        font-size: 13px;
+        color: var(--text-3);
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+      .group {
+        background: var(--card);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 50px;
+        padding-left: 16px;
+      }
+      .item .ico {
+        width: 29px;
+        height: 29px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        flex: none;
+      }
+      .item .ico .icon {
+        width: 17px;
+        height: 17px;
+        stroke-width: 2;
+      }
+      .item .body {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 50px;
+        padding-right: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .item:last-child .body {
+        border-bottom: 0;
+      }
+      .item .val {
+        margin-left: auto;
+        color: var(--text-3);
+      }
+      .chev {
+        color: var(--text-disabled);
+        font-size: 22px;
+        line-height: 1;
+      }
+      .item .switch {
+        margin: 0 0 0 auto;
+      }
+      .group-f {
+        margin: 8px 16px 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--text-3);
+      }
+
+      /* Form */
+      .form {
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .form h3,
+      .empty h3 {
+        margin: 0 0 4px;
+        font-size: 24px;
+        line-height: 30px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .field {
+        width: 100%;
+        height: 52px;
+        padding: 0 16px;
+        background: #fff;
+        border: 1px solid #d2d2d7;
+        border-radius: 12px;
+        color: var(--text-1);
+        font: 400 17px/1 var(--font-sans);
+        letter-spacing: -0.01em;
+        transition:
+          border-color 200ms var(--ease),
+          box-shadow 200ms var(--ease);
+      }
+      .field::placeholder {
+        color: var(--text-3);
+      }
+      .field:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+      }
+      .field.invalid {
+        border-color: var(--danger-text);
+      }
+      .field-err {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: -6px;
+        font-size: 12px;
+        color: var(--danger-text);
+      }
+      .seg {
+        display: flex;
+        padding: 2px;
+        background: var(--fill);
+        border-radius: 9px;
+      }
+      .seg button {
+        flex: 1;
+        height: 30px;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        font: 500 14px/1 var(--font-sans);
+        color: var(--text-1);
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: #fff;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+      }
+
+      /* Empty state */
+      .empty {
+        text-align: center;
+        padding: 48px 32px;
+      }
+      .well {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 16px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: rgba(0, 113, 227, 0.1);
+        color: var(--accent);
+      }
+      .empty p {
+        margin: 0 0 24px;
+        color: var(--text-2);
+      }
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 20px;
+      }
+      footer {
+        padding: 96px 0 64px;
+        color: var(--text-3);
+        font-size: 12px;
+        letter-spacing: 0;
+      }
+
+      @media (max-width: 1100px) {
+        h1 {
+          font-size: 64px;
+          line-height: 68px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+        .tile:hover {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="nav" aria-label="Main">
+      <div class="nav-in">
+        <span class="logo" aria-hidden="true"></span>
+        <a href="#">Store</a><a href="#">Displays</a><a href="#">Audio</a
+        ><a href="#">Accessories</a><a href="#">Support</a>
+        <div class="spacer"></div>
+        <button class="btn primary sm" type="button">Buy</button>
+      </div>
+    </nav>
+
+    <main class="wrap">
+      <header class="hero">
+        <div class="eyebrow">Lumen Display</div>
+        <h1>Light, perfected.</h1>
+        <p class="lead">
+          A calm, colour-true screen that adapts to the room around it — day and
+          night.
+        </p>
+        <div class="cta">
+          <button class="btn primary" type="button">Buy</button>
+          <button class="btn link" type="button">Learn more ›</button>
+        </div>
+      </header>
+
+      <!-- Sample component from the reference card -->
+      <div class="bento" aria-label="Highlights">
+        <article class="tile span-6">
+          <span class="eyebrow">Smooth Motion</span>
+          <div class="big">120<small>Hz</small></div>
+          <div class="cap">Adaptive refresh</div>
+        </article>
+        <article class="tile span-6">
+          <span class="eyebrow">Room Light</span>
+          <span
+            class="switch"
+            role="switch"
+            aria-checked="true"
+            tabindex="0"
+            aria-label="Room light"
+          ></span>
+          <div class="cap">Ambient match</div>
+        </article>
+        <article class="tile span-12 row-tile">
+          <div>
+            <span class="eyebrow">Lumen Display</span>
+            <h3>5K · 600 nits</h3>
+          </div>
+          <button class="btn primary" type="button">Learn more</button>
+        </article>
+      </div>
+
+      <section class="block" aria-label="Settings and order">
+        <h2>Make it yours.</h2>
+        <p class="sub">Every setting in one calm place.</p>
+        <div class="two">
+          <div>
+            <div class="group-h">Display</div>
+            <div class="group">
+              <div class="item">
+                <span class="ico" style="background: #0071e3"
+                  ><svg class="icon" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="4" />
+                    <path
+                      d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"
+                    /></svg
+                ></span>
+                <div class="body">
+                  Brightness<span class="val">Auto</span
+                  ><span class="chev">›</span>
+                </div>
+              </div>
+              <div class="item">
+                <span class="ico" style="background: #ff9f0a"
+                  ><svg class="icon" viewBox="0 0 24 24">
+                    <path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z" /></svg
+                ></span>
+                <div class="body">
+                  Night Tone<span
+                    class="switch"
+                    role="switch"
+                    aria-checked="true"
+                    tabindex="0"
+                    aria-label="Night tone"
+                  ></span>
+                </div>
+              </div>
+              <div class="item">
+                <span class="ico" style="background: #34c759"
+                  ><svg class="icon" viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="12" rx="2" />
+                    <path d="M8 21h8M12 17v4" /></svg
+                ></span>
+                <div class="body">
+                  Resolution<span class="val">Default</span
+                  ><span class="chev">›</span>
+                </div>
+              </div>
+              <div class="item">
+                <span class="ico" style="background: #8e8e93"
+                  ><svg class="icon" viewBox="0 0 24 24">
+                    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="8" cy="17" r="2" /></svg
+                ></span>
+                <div class="body">
+                  Presets<span class="val">Photography</span
+                  ><span class="chev">›</span>
+                </div>
+              </div>
+            </div>
+            <p class="group-f">
+              Room Light adjusts the white point to match the light around you.
+            </p>
+
+            <div class="group-h" style="margin-top: 32px">Saved layouts</div>
+            <div class="group empty">
+              <div class="well">
+                <svg class="icon" viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="8" height="7" rx="2" />
+                  <rect x="13" y="4" width="8" height="7" rx="2" />
+                  <rect x="3" y="13" width="18" height="7" rx="2" />
+                </svg>
+              </div>
+              <h3>No layouts yet</h3>
+              <p>
+                Arrange your windows once and save the layout to recall it
+                anytime.
+              </p>
+              <div class="cta">
+                <button class="btn primary" type="button">Create Layout</button>
+                <button class="btn link" type="button">How it works ›</button>
+              </div>
+            </div>
+          </div>
+
+          <form class="tile form" onsubmit="return false;" aria-label="Order">
+            <h3>Order yours.</h3>
+            <div class="seg" role="group" aria-label="Glass">
+              <button type="button" aria-pressed="true">Standard glass</button
+              ><button type="button">Matte glass</button>
+            </div>
+            <input
+              class="field"
+              placeholder="Full name"
+              aria-label="Full name"
+            />
+            <input
+              class="field invalid"
+              value="mei@example"
+              aria-label="Email"
+            />
+            <div class="field-err">
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                style="width: 14px; height: 14px"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5M12 16v.01" />
+              </svg>
+              Enter a valid email address.
+            </div>
+            <input class="field" placeholder="Postcode" aria-label="Postcode" />
+            <button
+              class="btn primary"
+              type="submit"
+              style="height: 52px; margin-top: 6px"
+            >
+              Continue
+            </button>
+            <p
+              class="cap"
+              style="text-align: center; margin: 0; font-size: 13px"
+            >
+              Free delivery. Free returns.
+            </p>
+          </form>
+        </div>
+
+        <div class="states" aria-label="Button states">
+          <button class="btn primary" type="button">Primary</button>
+          <button class="btn" type="button">Secondary</button>
+          <button class="btn outline" type="button">Outline</button>
+          <button class="btn link" type="button">Learn more ›</button>
+          <button class="btn destructive" type="button">Remove</button>
+          <button class="btn primary" type="button" disabled>Disabled</button>
+        </div>
+      </section>
+
+      <footer>
+        Example content. Prices and specifications are placeholders.
+      </footer>
+    </main>
+  </body>
+</html>

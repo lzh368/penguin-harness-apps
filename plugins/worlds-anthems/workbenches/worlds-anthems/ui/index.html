@@ -15,52 +15,159 @@
           <img src="icon.svg" alt="" width="38" height="38" />
           <h1>Worlds Anthems</h1>
         </div>
-        <button id="repeat" type="button" aria-pressed="false"></button>
+        <div class="loop-controls">
+          <button id="browse" type="button"></button>
+          <button id="repeat" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="m14 3 3 3-3 3M17 6H8a5 5 0 0 0-5 5v2m7 8-3-3 3-3M7 18h9a5 5 0 0 0 5-5v-2"
+              /></svg
+            ><span></span>
+          </button>
+          <button id="repeat-one" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="m14 3 3 3-3 3M17 6H8a5 5 0 0 0-5 5v2m7 8-3-3 3-3M7 18h9a5 5 0 0 0 5-5v-2M10 10.5 12.6 8.5v7"
+              /></svg
+            ><span></span>
+          </button>
+        </div>
       </header>
       <div class="desk">
         <section class="deck" aria-labelledby="track-title">
           <div class="sleeve">
+            <button id="save" class="favorite" type="button"></button>
             <div class="sleeve-copy">
               <p class="eyebrow" id="edition"></p>
               <h2 id="track-title"></h2>
               <p id="artist"></p>
             </div>
-            <div class="vinyl" aria-hidden="true"><i></i></div>
+            <div class="levels" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
           </div>
           <div class="controls">
             <div class="seek">
-              <output id="position">0:00</output
-              ><input
-                type="range"
-                id="seek"
-                min="0"
-                max="1"
-                value="0"
-                step="1000"
-                disabled
-              /><output id="duration">–:––</output>
+              <output id="position">0:00</output>
+              <div class="timeline">
+                <div id="waveform" hidden aria-hidden="true">
+                  <svg
+                    viewBox="0 0 720 40"
+                    preserveAspectRatio="none"
+                    fill="none"
+                    stroke-width="2.6"
+                  >
+                    <defs>
+                      <path id="peaks" />
+                      <clipPath id="played">
+                        <rect id="progress" width="0" height="40" />
+                      </clipPath>
+                    </defs>
+                    <use href="#peaks" stroke="#526380" />
+                    <use
+                      href="#peaks"
+                      clip-path="url(#played)"
+                      stroke="var(--accent)"
+                    />
+                  </svg>
+                </div>
+                <input
+                  type="range"
+                  id="seek"
+                  min="0"
+                  max="1"
+                  value="0"
+                  step="1"
+                  disabled
+                />
+                <span id="seek-hint" hidden aria-hidden="true"></span>
+              </div>
+              <output id="duration">–:––</output>
             </div>
             <div class="transport">
               <div class="play-group">
-                <button id="previous">⏮</button
-                ><button id="play" disabled>▶</button
-                ><button id="next">⏭</button>
+                <button id="previous" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 5v14M19 5 9 12l10 7Z" />
+                  </svg>
+                </button>
+                <button id="play" type="button" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="play-icon" d="M6.5 4 19.5 12l-13 8Z" />
+                    <path
+                      class="pause-icon"
+                      d="M6.5 5h3v14h-3ZM14.5 5h3v14h-3Z"
+                    />
+                  </svg>
+                </button>
+                <button id="next" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 5v14M5 5l10 7-10 7Z" />
+                  </svg>
+                </button>
               </div>
               <div class="volume">
-                <button id="mute">◖</button
-                ><input type="range" id="volume" min="0" max="100" value="70" />
+                <button id="mute" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 9h4l5-4v14l-5-4H3Z" />
+                    <path
+                      class="waves"
+                      d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"
+                    />
+                    <path class="muted" d="m16 9.5 5 5m0-5-5 5" />
+                  </svg>
+                </button>
+                <input type="range" id="volume" min="0" max="100" value="70" />
               </div>
             </div>
             <div class="source">
               <p id="status" role="status"></p>
+              <button id="retry" type="button" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 4v6h6M4.5 9a8 8 0 1 1-.1 5.6" />
+                </svg>
+                <span></span>
+              </button>
+              <button id="fallback" type="button" hidden></button>
+              <a
+                id="credit"
+                href="https://opengameart.org/content/virtual-rush"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+                >OpenGameArt · CC0 ↗</a
+              >
               <a id="origin" target="_blank" rel="noopener noreferrer"
                 >SoundCloud ↗</a
               >
             </div>
           </div>
           <div id="embed"></div>
+          <p id="up-next" hidden></p>
+          <button id="resume" type="button" hidden></button>
+          <section id="queue" hidden aria-labelledby="queue-title">
+            <div class="queue-head">
+              <h2 id="queue-title" tabindex="-1"></h2>
+              <button id="clear-queue" type="button"></button>
+            </div>
+            <ol id="requests"></ol>
+          </section>
+          <span id="queue-message" role="status"></span>
         </section>
-        <section class="playlist" aria-labelledby="playlist-title">
+        <section class="playlist">
+          <div class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="m15 15 5.5 5.5" />
+            </svg>
+            <input id="search" type="search" autocomplete="off" />
+          </div>
+          <div class="collection">
+            <button type="button" id="all" aria-pressed="true"></button>
+            <button type="button" id="favorites" aria-pressed="false"></button>
+          </div>
+          <p id="empty" role="status" hidden></p>
+          <button type="button" id="play-saved" hidden></button>
           <h2 id="playlist-title"></h2>
           <ol id="tracks"></ol>
           <h2 id="offline-title"></h2>
@@ -68,6 +175,20 @@
         </section>
       </div>
     </main>
+    <template id="queue-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h13M3 11h9M3 16h5" />
+        <path class="add" d="M17 11v10M12 16h10" />
+        <path class="added" d="m12 16 3 3 7-7" />
+      </svg>
+    </template>
+    <template id="heart">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 20.3 4.4 13C-1.8 6.4 6.2.7 12 6.9 17.8.7 25.8 6.4 19.6 13Z"
+        />
+      </svg>
+    </template>
     <script type="module" src="./player.js"></script>
   </body>
 </html>

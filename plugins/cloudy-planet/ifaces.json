@@ -1,0 +1,51 @@
+{
+ "hash": "9778867fd2ed322e7cd7a9092c602d755d74f2e239c12d2a936117f50cfa07e9",
+ "ifaces": {
+  "@penguinharness/cloudy-planet#CloudyPlanetPlugin": {
+   "name": "CloudyPlanetPlugin",
+   "methods": {},
+   "slots": {}
+  }
+ },
+ "types": {},
+ "modules": {
+  "CloudyPlanetPlugin": {
+   "name": "CloudyPlanetPlugin",
+   "kind": "component",
+   "requires": {},
+   "provides": {
+    "CloudyPlanetPlugin": "@penguinharness/cloudy-planet#CloudyPlanetPlugin"
+   },
+   "contributes": {
+    "PluginLibraryModule.cards": [
+     {
+      "id": "cloudy-planet.card",
+      "title": "Cloudy Planet",
+      "titleZh": "云上星球",
+      "description": "An illustrated companion workbench for chats and mood journaling.",
+      "descriptionZh": "和云团聊天，在手账里记录今天的心情。",
+      "shortDescription": "Chat with a cloud companion and keep a mood journal.",
+      "shortDescriptionZh": "和云团聊天，记录心情。",
+      "category": "utilities",
+      "icon": "icon.svg",
+      "preinstall": false
+     }
+    ],
+    "PluginLibraryModule.workbenches": [
+     {
+      "id": "cloudy-planet.workbench.cloudy-planet",
+      "name": "cloudy-planet",
+      "path": "workbenches/cloudy-planet"
+     }
+    ]
+   },
+   "children": []
+  }
+ },
+ "plugin": {
+  "modules": [
+   "CloudyPlanetPlugin"
+  ],
+  "replaces": []
+ }
+}

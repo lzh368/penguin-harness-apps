@@ -1,0 +1,43 @@
+{
+  "name": "cloudy-planet-workbench",
+  "version": "1.0.0",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.14.1",
+    "appCenter": {
+      "show": true,
+      "title": "云上星球",
+      "titleZh": "云上星球",
+      "icon": "ui/app-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "requires": {
+          "host": {
+            "iface": "@prismshadow/penguin-server#WorkbenchHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "cloudy-planet.main",
+              "key": "main",
+              "title": "云上星球",
+              "titleZh": "云上星球",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

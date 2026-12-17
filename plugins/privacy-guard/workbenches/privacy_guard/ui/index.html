@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>遥测与外传检测 · Telemetry Inspector</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-nav" role="banner">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true"><span>T</span></div>
+          <div>
+            <div class="brand-title-row">
+              <span class="brand-name">遥测与外传检测</span>
+              <span class="mono-tag">TELEMETRY INSPECTOR · MACOS</span>
+            </div>
+            <p class="brand-sub">
+              本地静态解包 + 进程级连接核实 ·
+              区分静态特征、配置开关、实测连接与未知边界
+            </p>
+          </div>
+        </div>
+        <div class="nav-actions">
+          <button type="button" id="btn-scan-refresh" class="btn-primary">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span id="nav-scan-btn-text">开始全面检测</span>
+          </button>
+          <a
+            id="btn-export-md"
+            href="../api/export-report"
+            download="telemetry-inspector-report.md"
+            class="btn-secondary"
+          >
+            导出检测报告
+          </a>
+        </div>
+      </header>
+
+      <main class="main-container" role="main">
+        <section class="hero-editorial" aria-labelledby="hero-heading">
+          <div class="hero-top-split">
+            <div class="hero-copy-col">
+              <div class="hero-kicker">
+                00 / TELEMETRY &amp; EXFILTRATION AUDIT
+              </div>
+              <h1 id="hero-heading" class="hero-title">
+                看清电脑上的软件到底会不会让你的<em>数据泄露</em>
+              </h1>
+              <p class="hero-desc">
+                在本地只读检查应用包脚本、配置开关与进程网络连接。严格区分「静态特征存在」「默认开启状态」「当前实测连接」与「未覆盖/未知范围」：
+              </p>
+            </div>
+            <div class="hero-cta-panel">
+              <button type="button" id="btn-hero-scan" class="btn-hero-cta">
+                <svg
+                  class="scan-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                >
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span id="hero-scan-btn-text">立即一键扫描本机应用</span>
+              </button>
+              <div class="hero-cta-meta" id="hero-scan-status">
+                扫描范围：<code>/Applications</code> 与实时外连进程 · 100%
+                本地离线分析
+              </div>
+            </div>
+          </div>
+
+          <div class="three-tier-legend">
+            <div class="tier-pill tier-1">
+              <span class="tier-idx">01</span>
+              <div>
+                <strong>上传统计数据</strong>
+                <span
+                  >内置 PostHog / Sentry 等统计或崩溃上报
+                  SDK，核查依赖与默认配置开关</span
+                >
+              </div>
+            </div>
+            <div class="tier-pill tier-2">
+              <span class="tier-idx">02</span>
+              <div>
+                <strong>上传会话历史</strong>
+                <span
+                  >核查是否存在将本地聊天记录数据库同步或上报至远端的接口特征</span
+                >
+              </div>
+            </div>
+            <div class="tier-pill tier-3">
+              <span class="tier-idx">03</span>
+              <div>
+                <strong>上传整个本地代码库</strong>
+                <span
+                  >核查是否存在后台遍历、压缩或上传工作区代码树与 Git
+                  信息的特征</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="summary-grid" aria-label="本机检测数据汇总">
+          <article class="stat-card">
+            <div class="stat-kicker">01 / INSTALLED APPS</div>
+            <div class="stat-val" id="stat-total">--</div>
+            <div class="stat-label">本机已扫描应用数（不含标本）</div>
+          </article>
+          <article class="stat-card stat-safe">
+            <div class="stat-kicker">02 / NO HIT IN SCOPE</div>
+            <div class="stat-val" id="stat-safe">--</div>
+            <div class="stat-label">绿灯 · 已扫范围未见异常</div>
+          </article>
+          <article class="stat-card stat-caution">
+            <div class="stat-kicker">03 / TELEMETRY TRAIT</div>
+            <div class="stat-val" id="stat-caution">--</div>
+            <div class="stat-label">黄灯 · 含统计遥测/配置线索</div>
+          </article>
+          <article class="stat-card stat-high">
+            <div class="stat-kicker">04 / HIGH RISK TRAIT</div>
+            <div class="stat-val" id="stat-high">--</div>
+            <div class="stat-label">红灯 · 代码库/会话外传特征</div>
+          </article>
+          <article class="stat-card stat-unknown">
+            <div class="stat-kicker">05 / UNKNOWN OR PARTIAL</div>
+            <div class="stat-val" id="stat-unknown">--</div>
+            <div class="stat-label">未知/受限 · 原生二进制或失败</div>
+          </article>
+        </section>
+
+        <nav class="view-tabs" aria-label="功能视图切换">
+          <button type="button" class="view-tab active" data-view="apps">
+            <span class="tab-num">01</span> 本机应用检测报告
+          </button>
+          <button type="button" class="view-tab" data-view="network">
+            <span class="tab-num">02</span> 实时联网与进程流量快照
+            <span class="tab-count" id="live-conn-badge">0</span>
+          </button>
+          <button type="button" class="view-tab" data-view="cases">
+            <span class="tab-num">03</span> 三类遥测风险标本对照（模拟）
+          </button>
+        </nav>
+
+        <!-- VIEW 1: APPS -->
+        <section id="view-apps" class="view-section">
+          <div id="idle-scan-stage" class="idle-stage-box">
+            <div class="empty-medallion" aria-hidden="true"><span>T</span></div>
+            <div class="hero-kicker">READY FOR LOCAL INSPECTION</div>
+            <h2 class="idle-stage-title">
+              准备就绪，点击开始本机遥测与外传检测
+            </h2>
+            <p class="idle-stage-desc">
+              工具将只读解析本机
+              <code>/Applications</code>
+              目录下的应用包（<code>.asar</code>、Unpacked
+              脚本、<code>Info.plist</code>）并按进程可执行路径核实当前网络连接。未覆盖或读取失败的项目将如实标为「未知/错误」，绝不盲目归为安全。
+            </p>
+            <div class="idle-stage-actions">
+              <button type="button" id="btn-stage-scan" class="btn-hero-cta">
+                <svg
+                  class="scan-icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                >
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>开始一键扫描本机应用</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="apps-results-toolbar" class="toolbar-panel" hidden>
+            <div class="filter-chips" role="group" aria-label="应用分类筛选">
+              <button type="button" class="chip active" data-filter="all">
+                全部本机应用
+              </button>
+              <button type="button" class="chip" data-filter="ai_coding">
+                AI 与编程工具
+              </button>
+              <button type="button" class="chip" data-filter="risk_only">
+                检出遥测/外传特征
+              </button>
+              <button type="button" class="chip" data-filter="unknown_only">
+                未知/覆盖受限
+              </button>
+              <button type="button" class="chip" data-filter="running">
+                当前正在运行
+              </button>
+            </div>
+            <div class="search-and-custom">
+              <input
+                type="search"
+                id="search-input"
+                class="text-input"
+                placeholder="搜索应用名称、Bundle ID 或检出特征..."
+                aria-label="搜索应用"
+              />
+              <form id="custom-scan-form" class="custom-scan-form">
+                <input
+                  type="text"
+                  id="custom-path-input"
+                  class="text-input"
+                  placeholder="输入任意 .app 路径专项检测，如 /Applications/Visual Studio Code.app"
+                  aria-label="自定义应用路径"
+                />
+                <button
+                  type="submit"
+                  id="btn-custom-scan"
+                  class="btn-secondary"
+                >
+                  专项检测
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div id="loading-skeleton" class="skeleton-grid" hidden>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+
+          <div id="error-banner" class="error-box" hidden>
+            <span id="error-text">加载失败</span>
+            <button type="button" id="btn-error-retry" class="btn-secondary">
+              重试
+            </button>
+          </div>
+
+          <div id="empty-apps" class="empty-box" hidden>
+            <div class="empty-medallion" aria-hidden="true"><span>T</span></div>
+            <h3>没有找到匹配当前筛选条件的应用</h3>
+            <p>
+              可以切换上方筛选标签，或在输入框中清空搜索词查看全部本机应用。
+            </p>
+          </div>
+
+          <div id="apps-grid" class="apps-grid" hidden></div>
+        </section>
+
+        <!-- VIEW 2: LIVE NETWORK -->
+        <section id="view-network" class="view-section" hidden>
+          <div class="section-header-bar">
+            <div>
+              <div class="stat-kicker">
+                LIVE SYSTEM SOCKET &amp; PROCESS TRAFFIC SNAPSHOT
+              </div>
+              <h2 class="section-title">
+                当前活跃套接字与进程级累计流量（`ps` + `lsof -i` + `nettop`）
+              </h2>
+              <p class="section-sub" id="network-sampling-banner">
+                说明：lsof
+                提供当前采样时刻的活跃连接快照（不含单条连接历史流量）；nettop
+                提供进程级累计字节（同一 PID 的多条连接共享该进程累计值）。HTTPS
+                字节量不代表已证实传输的具体内容。
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-refresh-network"
+              class="btn-secondary"
+            >
+              刷新实时采样
+            </button>
+          </div>
+
+          <div class="section-kicker" style="margin-top: 8px">
+            01 / ATTRIBUTED APP CONNECTIONS · 已按进程路径核实归属的应用连接
+          </div>
+          <div class="table-card" style="margin-bottom: 20px">
+            <div class="bounded-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>进程名称 (PID / 归属方式)</th>
+                    <th>协议 / 状态</th>
+                    <th>本机地址</th>
+                    <th>远端目标地址 (IP:Port)</th>
+                    <th>单连接流量</th>
+                    <th>所属进程累计上传 (PID)</th>
+                    <th>所属进程累计下载 (PID)</th>
+                  </tr>
+                </thead>
+                <tbody id="network-attributed-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="section-kicker">
+            02 / UNATTRIBUTED SYSTEM OR STANDALONE CONNECTIONS ·
+            未归属到已扫描应用的系统/独立进程连接
+          </div>
+          <div class="table-card">
+            <div class="bounded-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>进程名称 (PID)</th>
+                    <th>可执行路径</th>
+                    <th>协议 / 状态</th>
+                    <th>远端目标地址 (IP:Port)</th>
+                    <th>所属进程累计上传 (PID)</th>
+                  </tr>
+                </thead>
+                <tbody id="network-unattributed-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: REFERENCE CASES -->
+        <section id="view-cases" class="view-section" hidden>
+          <div class="section-header-bar">
+            <div>
+              <div class="stat-kicker">
+                SIMULATED REFERENCE LAB · 教学对照标本（非本机安装应用）
+              </div>
+              <h2 class="section-title">三类遥测与外传行为边界对照标本</h2>
+              <p class="section-sub">
+                以下两张卡片为内置模拟对照标本（不计入本机检测数量），用于演示「第
+                1 类默认统计遥测」与「第 2/3
+                类会话及代码库上传特征」在报告中的呈现差异。
+              </p>
+            </div>
+          </div>
+          <div id="reference-cards-grid" class="apps-grid"></div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span
+          >本地零自动外传承诺：所有包解包、配置核查与进程网络采样均在本机完成；静态命中仅代表特征存在，未命中不代表绝对安全证明。</span
+        >
+        <span id="last-scan-time" class="mono-tag"></span>
+      </footer>
+    </div>
+
+    <!-- DETAIL MODAL -->
+    <dialog
+      id="app-detail-dialog"
+      class="detail-dialog"
+      aria-labelledby="modal-app-name"
+    >
+      <div class="modal-inner" id="modal-inner-box">
+        <header class="modal-header">
+          <div class="modal-title-block">
+            <div class="modal-kicker-row">
+              <span id="modal-framework" class="mono-tag"></span>
+              <span id="modal-bundle-id" class="mono-tag"></span>
+              <span id="modal-risk-pill" class="risk-pill"></span>
+            </div>
+            <h2 id="modal-app-name" class="modal-title">应用详情</h2>
+            <p id="modal-app-path" class="modal-path"></p>
+          </div>
+          <button
+            type="button"
+            id="btn-close-modal"
+            class="btn-icon-close"
+            aria-label="关闭详情窗口"
+          >
+            ✕
+          </button>
+        </header>
+
+        <div class="modal-body">
+          <div id="modal-verdict-banner" class="verdict-banner">
+            <div class="verdict-score-box">
+              <span class="verdict-score-label">风险/状态指数</span>
+              <strong id="modal-risk-score" class="verdict-score-num"
+                >--</strong
+              >
+            </div>
+            <div class="verdict-text-box">
+              <h3 id="modal-headline">结论摘要</h3>
+              <p id="modal-explanation"></p>
+            </div>
+          </div>
+
+          <div class="coverage-dimensions-bar" id="modal-dimensions-bar"></div>
+
+          <div class="section-kicker">
+            THREE-TIER TELEMETRY &amp; EXFILTRATION AUDIT ·
+            三类行为逐项核查（区分静态特征 / 配置值 / 观测行为）
+          </div>
+          <div class="three-verdict-grid" id="modal-three-grid"></div>
+
+          <div class="modal-two-col">
+            <div class="evidence-panel">
+              <div class="section-kicker">
+                CHECKS &amp; EVIDENCE CHAIN · 检查覆盖记录与证据位置
+              </div>
+              <div id="modal-evidences-list" class="bounded-list"></div>
+            </div>
+            <div class="remediation-panel">
+              <div class="section-kicker">
+                REMEDIATION &amp; BOUNDARIES · 处置建议、影响与撤销方法
+              </div>
+              <div class="remediation-card">
+                <h4>配置建议与已提取域名核查</h4>
+                <p id="modal-remediation-guide"></p>
+                <div id="modal-domain-advisories" class="advisories-box"></div>
+                <div id="modal-hosts-block" class="code-box-wrap">
+                  <div class="code-box-header">
+                    <span>已证实遥测域名参考规则 (/etc/hosts)</span>
+                    <button
+                      type="button"
+                      id="btn-copy-hosts"
+                      class="btn-mini-copy"
+                    >
+                      复制规则
+                    </button>
+                  </div>
+                  <pre id="modal-hosts-pre" class="code-pre"></pre>
+                </div>
+                <div class="code-box-wrap">
+                  <div class="code-box-header">
+                    <span>参考执行与撤销命令（不会自动修改系统）</span>
+                    <button
+                      type="button"
+                      id="btn-copy-cmd"
+                      class="btn-mini-copy"
+                    >
+                      复制命令
+                    </button>
+                  </div>
+                  <pre id="modal-cmd-pre" class="code-pre"></pre>
+                </div>
+                <p id="modal-limitations-note" class="limitations-note"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="ai-advisor-panel">
+            <div class="ai-advisor-header">
+              <div>
+                <div class="section-kicker" id="advisor-kicker">
+                  INTERPRETATION ADVISOR · 报告解读
+                </div>
+                <p class="ai-advisor-sub" id="advisor-scope-notice">
+                  基于已采集的静态与连接快照生成结构化解读。
+                </p>
+              </div>
+              <div class="advisor-controls">
+                <input
+                  type="text"
+                  id="ai-question-input"
+                  class="text-input advisor-question-input"
+                  placeholder="可选：补充你想了解的问题（不会发送本机路径）"
+                  aria-label="补充问题"
+                />
+                <button type="button" id="btn-ask-ai" class="btn-primary">
+                  生成解读
+                </button>
+              </div>
+            </div>
+            <div id="ai-advisor-output" class="ai-output-box" hidden></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <div
+      id="toast-container"
+      class="toast-container"
+      role="status"
+      aria-live="polite"
+    ></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

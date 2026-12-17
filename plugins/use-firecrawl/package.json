@@ -1,7 +1,7 @@
 {
   "name": "@penguinharness/use-firecrawl",
-  "version": "0.2.20",
-  "description": "Search the web and scrape pages into clean markdown with the Firecrawl API — query-based discovery, single-URL extraction including public PDFs, driven by curl with a vault-stored API key.",
+  "version": "0.2.21",
+  "description": "Search the web and turn pages, public PDFs included, into clean Markdown with the Firecrawl API. The API key stays in the vault.",
   "keywords": [
     "penguin-plugin",
     "penguinharness",

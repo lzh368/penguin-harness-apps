@@ -7,59 +7,164 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>Frostline</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <div class="brand">
-          <img src="icon.svg" alt="" />
-          <h1>Frostline</h1>
-        </div>
-        <div class="toolbar">
-          <button id="sound" type="button"></button
-          ><button id="pause" type="button" disabled></button>
-        </div>
-      </header>
-      <section id="slope" aria-label="Snowboard course">
-        <canvas aria-label="Penguin snowboarding course"></canvas>
-        <div class="trail-progress" aria-hidden="true">
-          <i id="progress"></i>
-        </div>
-        <div class="hud">
-          <div>
-            <small data-i="distance"></small><strong id="distance">0 m</strong>
-          </div>
-          <div>
-            <small data-i="speed"></small><strong id="speed">0 km/h</strong>
-          </div>
-          <div><small data-i="score"></small><strong id="score">0</strong></div>
-        </div>
-        <div class="objective">
-          <b id="stamps"></b><span id="target"></span>
-        </div>
-        <div id="message" role="status" aria-live="polite"></div>
-        <div id="panel">
-          <div class="trail" data-i="trail"></div>
-          <h2 id="heading"></h2>
-          <p id="instructions"></p>
-          <div class="actions">
-            <button type="button" id="primary"></button
-            ><button type="button" id="restart" hidden></button>
-          </div>
-        </div>
-      </section>
-      <div class="controls" aria-label="Board controls">
-        <button type="button" data-hold="left">
-          <span aria-hidden="true">↶</span> <b data-i="back"></b
-          ><kbd>←</kbd></button
-        ><button type="button" data-hold="jump">
-          <span aria-hidden="true">⤴</span> <b data-i="jump"></b
-          ><kbd>Space</kbd></button
-        ><button type="button" data-hold="right">
-          <span aria-hidden="true">↷</span> <b data-i="front"></b><kbd>→</kbd>
+    <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="sound-on" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14" />
+        </symbol>
+        <symbol id="sound-off" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6" />
+        </symbol>
+        <symbol id="play-icon" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M6 4l14 8-14 8z" />
+        </symbol>
+        <symbol id="pause-icon" viewBox="0 0 24 24">
+          <path stroke-width="5" d="M8 5v14M16 5v14" />
+        </symbol>
+        <symbol id="help-icon" viewBox="0 0 24 24">
+          <path
+            d="M6 8a6 5 0 1 1 9 4c-2 1-3 1.3-3 4M12 20h.01"
+            stroke-width="3"
+          />
+        </symbol>
+        <symbol id="book-icon" viewBox="0 0 24 24">
+          <path
+            d="M12 6C8 3 5 3 2 4v15c3-1 6-1 10 2 4-3 7-3 10-2V4c-3-1-6-1-10 2v15M5 9l3 1m7 0 3-1"
+          />
+        </symbol>
+        <symbol id="sail-icon" viewBox="0 0 32 30">
+          <path
+            d="M1 13C3-2 29-2 31 13Q16 8 1 13ZM9 11Q10 4 16 2Q22 4 23 11M3 14l13 13 13-13M10 13l6 14 6-14"
+          />
+        </symbol>
+        <symbol id="jump-icon" viewBox="0 0 32 30">
+          <path
+            stroke-width="4"
+            d="M4 25Q5 7 23 8m-5-6 8 6-8 7M11 26q2-9 9-9"
+          />
+        </symbol>
+        <symbol id="turn-icon" viewBox="0 0 24 24">
+          <path d="M4 12a8 8 0 1 1 6 8M3 6v7l7-1" />
+        </symbol>
+        <symbol id="set-out" viewBox="0 0 24 24">
+          <path d="m3 5 7 7-7 7m9-14 7 7-7 7" stroke-width="4" />
+        </symbol>
+        <symbol id="star-icon" viewBox="0 0 24 24">
+          <path
+            d="m12 1 3.2 7 7.6.8-5.6 5.2 1.4 8-6.6-4-6.6 4L7 14 1 8.8 8.8 8z"
+            fill="#ffcb42"
+            stroke="#d57d14"
+            stroke-width="1.4"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <main id="slope" data-screen="ready">
+      <canvas tabindex="0"></canvas>
+      <div class="toolbar">
+        <button id="tips" type="button">
+          <svg><use href="#help-icon" /></svg>
+        </button>
+        <button id="sound" type="button">
+          <svg><use href="#sound-on" /></svg>
+        </button>
+        <button id="pause" type="button" hidden>
+          <svg><use href="#pause-icon" /></svg>
         </button>
       </div>
+      <div id="telemetry" hidden>
+        <section class="hud">
+          <span
+            ><strong id="distance">0 m</strong
+            ><small id="speed">0 km/h</small></span
+          >
+          <span
+            ><svg><use href="#star-icon" /></svg><strong id="score">0</strong
+            ><i id="combo" hidden></i
+          ></span>
+        </section>
+        <div class="region">
+          <b id="stamps"></b><span class="line"><i id="progress"></i></span>
+        </div>
+        <output id="goal" hidden></output>
+        <div id="message" role="status" aria-live="polite"></div>
+        <div id="prompt" hidden></div>
+        <div id="adventure" hidden>
+          <div id="chase" hidden></div>
+          <button id="launch" type="button" disabled>
+            <svg><use href="#sail-icon" /></svg><b id="power"></b
+            ><i class="line"><i id="fuel"></i></i>
+          </button>
+        </div>
+        <div class="objective">
+          <span id="target"></span><i class="line"><i id="approach"></i></i>
+        </div>
+        <div class="controls">
+          <button type="button" data-hold="left">
+            <svg><use href="#turn-icon" /></svg><b id="left-label"></b
+            ><kbd>←</kbd>
+          </button>
+          <button type="button" data-hold="right">
+            <svg><use href="#turn-icon" /></svg><b id="right-label"></b
+            ><kbd>→</kbd>
+          </button>
+          <button type="button" data-hold="jump">
+            <svg><use href="#jump-icon" /></svg><b id="jump-label"></b
+            ><kbd>Space</kbd>
+          </button>
+        </div>
+      </div>
+      <div id="panel">
+        <div class="mast">
+          <div class="trail"></div>
+          <h1 id="heading"></h1>
+        </div>
+        <div class="menu">
+          <div class="modes" id="modes">
+            <button id="endless" data-i="endless"></button
+            ><button id="challenge" data-i="challenge"></button>
+          </div>
+          <p id="instructions"></p>
+          <div id="trip" hidden>
+            <label for="departure" data-i="departure"></label
+            ><select id="departure"></select>
+          </div>
+          <p id="personal" hidden></p>
+          <div class="actions">
+            <button type="button" id="primary">
+              <b></b><svg><use href="#set-out" /></svg>
+            </button>
+            <button type="button" id="restart" hidden data-i="restart"></button>
+            <button id="menu" data-i="menu" hidden></button>
+          </div>
+          <label id="coach-option"
+            ><input type="checkbox" id="assist" checked /><span
+              data-i="assist"
+            ></span
+          ></label>
+        </div>
+      </div>
+      <button type="button" id="journal">
+        <svg><use href="#book-icon" /></svg><span data-i="book"></span
+        ><b id="pages"></b>
+      </button>
+      <dialog id="guide" aria-labelledby="guide-title">
+        <header>
+          <h2 id="guide-title"></h2>
+          <button id="close" type="button">×</button>
+        </header>
+        <section id="options">
+          <label
+            ><input type="checkbox" id="mirror" /><span
+              data-i="leftHanded"
+            ></span
+          ></label>
+        </section>
+        <div id="guide-content"></div>
+      </dialog>
     </main>
     <script src="frostline.js"></script>
   </body>

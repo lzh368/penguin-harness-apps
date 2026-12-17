@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/pocket-arcade",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0-rc.4",
   "type": "module",
   "description": "Ten original offline arcade and puzzle games in one pocket-sized collection.",
   "license": "Apache-2.0",
@@ -12,6 +12,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "ifaces.json",
     "workbenches",
     "LICENSE",

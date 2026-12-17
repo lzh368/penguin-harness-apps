@@ -1,0 +1,51 @@
+{
+  "hash": "6773aeac05658b821c763c65a26075520ec0176dda6defb50a1d9fa3f1be827c",
+  "ifaces": {
+    "@penguinharness/bazhu-dustfall#BazhuDustfallPlugin": {
+      "name": "BazhuDustfallPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "BazhuDustfallPlugin": {
+      "name": "BazhuDustfallPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "BazhuDustfallPlugin": "@penguinharness/bazhu-dustfall#BazhuDustfallPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "bazhu-dustfall.card",
+            "title": "Dustfall · Desert FPS",
+            "titleZh": "赤砂风暴 · 沙漠射击",
+            "shortDescription": "A first-person shooter in a burning desert port: link the beacons and get out within five minutes. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+            "shortDescriptionZh": "在燃烧的沙漠港口里作战的第一人称射击游戏，五分钟内接通信标并撤离。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "descriptionZh": "在燃烧的沙漠港口里作战的第一人称射击游戏，五分钟内接通信标并撤离。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "bazhu-dustfall.workbench.bazhu-dustfall",
+            "name": "bazhu-dustfall",
+            "path": "workbenches/bazhu-dustfall"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "BazhuDustfallPlugin"
+    ],
+    "replaces": []
+  }
+}

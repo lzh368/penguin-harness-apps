@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.11.22.1",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
-      "title": "Perler Studio",
+      "title": "Perler Studio · Bead Patterns",
       "titleZh": "拼豆创作工作台",
-      "icon": "ui/icon.svg"
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -27,7 +28,7 @@
             {
               "id": "perler-studio.main",
               "key": "main",
-              "title": "Perler Studio",
+              "title": "Perler Studio · Bead Patterns",
               "titleZh": "拼豆创作工作台",
               "renderer": {
                 "iframe": {

@@ -40,7 +40,7 @@ for (const g of games) {
   );
 }
 const gallery =
-  '<main><header><div><h1 id="title" class="wordmark">Pocket Arcade</h1><p class="hint" id="sub"></p></div></header><div class="games" id="games"></div></main>';
+  '<main><header><div><div class="brand"><img class="logo" src="icon.svg" alt=""><h1 id="title" class="wordmark">Pocket Arcade</h1></div><p class="hint" id="sub"></p></div></header><div class="games" id="games"></div></main>';
 const index = await readFile(file("index.js"), "utf8");
 await writeFile(
   new URL("index.html", ui),

@@ -303,3 +303,19 @@ describe("host sessions", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+import { findLines } from "../workbenches/study-map/ui/viewer.js";
+it("finds literal punctuation across files and past the visible window, bounding broad queries", () => {
+  const files = [
+    { path: "source.md", text: "blank\n".repeat(300) + "🔎 [a+b] (ref)" },
+    { path: "script.ts", text: "[A+B]" },
+  ];
+  const { hits } = findLines(files, "[A+B]");
+  expect(hits.map((h) => [h.path, h.line, h.offset, h.term])).toEqual([
+    ["source.md", 301, 3, "[a+b]"],
+    ["script.ts", 1, 0, "[A+B]"],
+  ]);
+  const many = findLines([{ path: "test", text: "行\n".repeat(501) }], "行");
+  expect(many.hits).toHaveLength(500);
+  expect(many.truncated).toBe(true);
+});

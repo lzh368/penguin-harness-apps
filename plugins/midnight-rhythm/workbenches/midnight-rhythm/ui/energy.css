@@ -1,0 +1,102 @@
+/* Keep the badge above both note rails, below the scrolling song title. */
+#chain {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+  left: 52%;
+  top: 19%;
+  width: min(42vw, 48vh, 540px);
+  aspect-ratio: 420/138;
+  transform: translate(-50%, -50%) rotate(-3deg);
+  color: #40e3d4;
+  isolation: isolate;
+}
+body:not([data-phase="playing"]) #chain,
+#chain[hidden],
+#chain:not([data-charged="true"]) .en-fire,
+#chain[data-charged="true"] .en-cool {
+  display: none;
+}
+#chain .en-pulse,
+#chain .en-badge {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+#chain .en-badge {
+  filter: drop-shadow(3px 4px 0 #191638);
+}
+#chain .en-sash {
+  fill: #40e3d4;
+}
+#chain .en-sparks,
+#chain .en-burst {
+  opacity: 0;
+}
+#chain .en-sparks,
+#chain .en-burst,
+#chain .en-digits {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+#chain text {
+  font-family: system-ui, sans-serif;
+  font-weight: 1000;
+  letter-spacing: -0.065em;
+  paint-order: stroke fill;
+  font-variant-numeric: tabular-nums;
+}
+#chain .en-title {
+  font-size: 32px;
+  font-style: italic;
+}
+:lang(zh) #chain .en-title {
+  font-size: 40px;
+  letter-spacing: 0;
+}
+#en-count {
+  text-shadow: 2px 4px 0 #d73566;
+}
+#chain .en-meter rect {
+  fill: #191638;
+  opacity: 0.36;
+}
+#chain .en-meter .lit {
+  fill: #191638;
+  opacity: 1;
+}
+#chain[data-charged="true"] .en-sash {
+  fill: #ff4378;
+}
+#chain[data-charged="true"] .en-meter .lit {
+  fill: #ffdf48;
+}
+#chain[data-charged="true"] .en-title {
+  fill: #ffdf48;
+}
+#chain[data-charged="true"] #en-count {
+  fill: #ffdf48;
+}
+@media (max-width: 920px) and (min-height: 491px) {
+  #chain {
+    width: min(67vw, 41vh);
+    left: 50%;
+    top: 21%;
+  }
+}
+@media (max-height: 490px) {
+  #chain {
+    width: min(45vw, 47vh);
+    left: 52%;
+    top: 19%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chain *,
+  #chain {
+    animation: none;
+    transition: none;
+  }
+}

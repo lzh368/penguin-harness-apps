@@ -1,5 +1,5 @@
 {
-  "hash": "3caf5336c1e5111bfd64fec104988145b1bd339a23f1a809bf600aeb33891016",
+  "hash": "8c880bc73198eb5ce1a8aecc2c3dc1a69b5ef87f6e10d5ab95ae22095ec5e079",
   "ifaces": {
     "@penguinharness/pocket-arcade#PocketArcadePlugin": {
       "name": "PocketArcadePlugin",
@@ -26,7 +26,8 @@
             "shortDescriptionZh": "十款原创像素小游戏，支持键盘、触屏和离线游玩。",
             "descriptionZh": "十款原创像素小游戏，支持键盘、触屏和离线游玩。",
             "category": "entertainment",
-            "icon": "icon.svg",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
             "preinstall": false
           }
         ],

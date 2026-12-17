@@ -1,0 +1,209 @@
+.switcher {
+  display: flex;
+  gap: clamp(14px, 2vw, 32px);
+  border-bottom: 1px solid var(--wb-border);
+  margin: 0 0 22px;
+  min-width: 0;
+}
+.switcher button {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 9px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  min-width: 0;
+  padding: 0 0 16px;
+  color: var(--wb-muted);
+  font-size: 1.1rem;
+  font-weight: 590;
+  height: auto;
+  line-height: 1.3;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.switcher button:hover,
+.switcher button[aria-pressed="true"] {
+  background: none;
+  color: var(--wb-accent);
+}
+.switcher button[aria-pressed="true"] {
+  border-color: currentColor;
+}
+.switcher svg {
+  stroke: currentColor;
+  fill: none;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#count,
+#manual-total {
+  font-size: 0.81rem;
+  font-weight: 550;
+  color: var(--wb-muted);
+}
+.results {
+  min-height: 0;
+  justify-content: end;
+}
+.results:has(#clear[hidden]) {
+  display: none;
+}
+#threads .filters {
+  margin-top: 14px;
+}
+#reader > p,
+#matches {
+  color: var(--wb-muted);
+  font-size: 0.9rem;
+}
+#reader .filters {
+  margin: 17px 0 8px;
+}
+#lookup {
+  flex: 1;
+}
+#matches {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 0;
+}
+#reset-lookup,
+#clear {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--wb-accent);
+  font-size: 0.85rem;
+}
+#entries details {
+  border-bottom: 1px solid var(--wb-border);
+}
+:is(#entries, #quick-answer) summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 0;
+  font-size: 1rem;
+  font-weight: 610;
+  line-height: 1.5;
+}
+:is(#entries, #quick-answer) summary::-webkit-details-marker {
+  display: none;
+}
+:is(#entries, #quick-answer) summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  flex: none;
+  margin: 0 6px 2px 2px;
+}
+:is(#entries, #quick-answer) details[open] summary::before {
+  rotate: 135deg;
+}
+:is(#entries, #quick-answer) details[open] summary,
+:is(#entries, #quick-answer) summary:hover {
+  color: var(--wb-accent);
+}
+#entries summary small {
+  margin-left: auto;
+  color: var(--wb-muted);
+  font-size: 0.8rem;
+  font-weight: 450;
+  flex: none;
+}
+:is(#entries, #quick-answer) details > div {
+  padding: 0 0 20px 23px;
+  font-size: 0.93rem;
+  line-height: 1.75;
+}
+:is(#entries, #quick-answer) ol {
+  margin: 0 0 14px;
+  padding: 0 0 0 1.5em;
+}
+:is(#entries, #quick-answer) li {
+  padding-inline-start: 4px;
+  margin-bottom: 6px;
+}
+:is(#entries, #quick-answer) li::marker {
+  color: var(--wb-accent);
+  font-weight: 700;
+}
+:is(#entries, #quick-answer) a {
+  color: var(--wb-accent);
+  font-size: 0.89rem;
+  text-underline-offset: 4px;
+}
+#entries details button {
+  margin-left: 20px;
+  font-size: 0.88rem;
+}
+#quick-answer {
+  padding: 0 14px;
+  background: var(--wb-surface);
+  border-radius: 8px;
+}
+#quick-answer summary {
+  font-size: 0.9rem;
+  padding: 12px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(#entries, #quick-answer) summary::before {
+    transition: rotate 130ms;
+  }
+  :is(#entries, #quick-answer) details[open] > div,
+  #reader:not([hidden]) {
+    animation: appear 0.18s ease-out;
+  }
+}
+@media (max-width: 940px) {
+  .switcher button {
+    font-size: 0.96rem;
+    gap: 6px;
+  }
+  .switcher {
+    margin-bottom: 14px;
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) {
+  aside {
+    padding-bottom: 12px;
+  }
+  #examples button {
+    font-size: 0.84rem;
+  }
+  #entries summary {
+    font-size: 0.94rem;
+  }
+  #entries details > div {
+    padding-left: 4px;
+  }
+}
+@media (max-width: 415px) {
+  .switcher button {
+    font-size: 0.91rem;
+    gap: 4px;
+  }
+  .switcher svg {
+    display: none;
+  }
+  #count,
+  #manual-total {
+    font-size: 0.75rem;
+  }
+  .switcher {
+    gap: 16px;
+  }
+}

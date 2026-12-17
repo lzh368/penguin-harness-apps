@@ -1,0 +1,51 @@
+{
+ "hash": "262a3244e92ad33b42f5c59aad1053acc344614471cf7d67b94a03d2d483285a",
+ "ifaces": {
+  "@penguinharness/question-desk#QuestionDeskPlugin": {
+   "name": "QuestionDeskPlugin",
+   "methods": {},
+   "slots": {}
+  }
+ },
+ "types": {},
+ "modules": {
+  "QuestionDeskPlugin": {
+   "name": "QuestionDeskPlugin",
+   "kind": "component",
+   "requires": {},
+   "provides": {
+    "QuestionDeskPlugin": "@penguinharness/question-desk#QuestionDeskPlugin"
+   },
+   "contributes": {
+    "PluginLibraryModule.cards": [
+     {
+      "id": "question-desk.card",
+      "title": "Q&A Desk",
+      "titleZh": "问答助手",
+      "descriptionZh": "提问、追问、核对文档出处，搜索、置顶和导出 PenguinHarness 的问答记录。",
+      "shortDescription": "Search, pin and export answers about PenguinHarness.",
+      "shortDescriptionZh": "随时追问，保存带有来源的回答。",
+      "category": "office-productivity",
+      "preinstall": false,
+      "colorIcon": "color-icon.svg",
+      "icon": "icon.svg"
+     }
+    ],
+    "PluginLibraryModule.workbenches": [
+     {
+      "id": "question-desk.workbench.question-desk",
+      "name": "question-desk",
+      "path": "workbenches/question-desk"
+     }
+    ]
+   },
+   "children": []
+  }
+ },
+ "plugin": {
+  "modules": [
+   "QuestionDeskPlugin"
+  ],
+  "replaces": []
+ }
+}

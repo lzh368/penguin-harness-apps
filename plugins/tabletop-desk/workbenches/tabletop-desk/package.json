@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.11.21.1",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
-      "title": "Tabletop Desk",
-      "titleZh": "跑团桌",
-      "icon": "ui/icon.svg"
+      "title": "Tabletop Desk · RPG Tracker",
+      "titleZh": "跑团桌 · 掷骰与轮次",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -27,8 +28,8 @@
             {
               "id": "tabletop-desk.main",
               "key": "main",
-              "title": "Tabletop Desk",
-              "titleZh": "跑团桌",
+              "title": "Tabletop Desk · RPG Tracker",
+              "titleZh": "跑团桌 · 掷骰与轮次",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

@@ -1,14 +1,15 @@
 {
   "name": "pocket-arcade-workbench",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0-rc.4",
   "type": "module",
   "penguin": {
-    "version": "2026.11.23.2",
+    "version": "2026.12.15.3",
     "appCenter": {
       "show": true,
       "title": "Pocket Arcade",
       "titleZh": "口袋街机厅",
-      "icon": "ui/icon.svg"
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {

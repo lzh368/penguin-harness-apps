@@ -1,5 +1,5 @@
 {
- "hash": "fb52b082a20ed78e17da55a4c3e1aca8a8b1245d2a517b229f077ab88ccb5e76",
+ "hash": "5881cfdab093c48ae4c4a8b8d28f3ae72a521165af18041cc80fea47ce53b2eb",
  "ifaces": {
   "@penguinharness/party-charades#PartyCharadesPlugin": {
    "name": "PartyCharadesPlugin",
@@ -26,7 +26,8 @@
       "shortDescription": "Pass one screen between two teams for timed rounds of charades.",
       "shortDescriptionZh": "两队轮流看词比划，限时猜词计分。",
       "category": "entertainment",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Show me how to get started with Party Charades in the App Center.",

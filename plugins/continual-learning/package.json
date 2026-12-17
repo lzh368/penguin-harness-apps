@@ -1,7 +1,7 @@
 {
   "name": "@penguinharness/continual-learning",
-  "version": "0.2.20",
-  "description": "Continual learning: a stop hook that, when the task that just ended ran more than 30 completed turns, hands a condensed excerpt of that task to a background subagent, which folds the durable findings into the agent's own skills.",
+  "version": "0.2.21",
+  "description": "After a task of more than 30 completed turns, a background subagent folds its durable findings into the agent's own skills.",
   "keywords": [
     "penguin-plugin",
     "penguinharness",

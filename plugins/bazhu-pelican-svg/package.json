@@ -1,0 +1,36 @@
+{
+  "name": "@penguinharness/bazhu-pelican-svg",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "description": "A 2D SVG animation of a pelican riding a bicycle. Click or press Space to make it react. By 白龙娘 on 粑猪游戏厅, made with Gemini 4 Krypton. Runs offline.",
+  "license": "SEE LICENSE IN NOTICE.md",
+  "author": "Prism-Shadow",
+  "contributors": [
+    {
+      "name": "白龙娘",
+      "url": "https://play.gros-michel.com/animations/dacce0be022b2b5f/details/"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/bazhu-pelican-svg"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
+    "ifaces.json",
+    "workbenches",
+    "original",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "README.zh.md"
+  ],
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "animation"
+  ]
+}

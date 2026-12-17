@@ -8,13 +8,21 @@
 | --- | --- | --- |
 | [考研记忆卡](plugins/kaoyan-flashcards/README.zh.md) | 考研题库、间隔复习与背诵资料 | [PenguinHarness #1586](https://github.com/Prism-Shadow/penguin-harness/pull/1586) |
 | [英语学习工作台](plugins/english-workbench/README.zh.md) | 点读、收藏词句、间隔复习和跟读练习 | [PenguinHarness #1587](https://github.com/Prism-Shadow/penguin-harness/pull/1587) |
-| [AI 角色对话](plugins/character-chat/README.zh.md) | 与四位原创立绘角色聊天，编辑角色卡和各自的记忆本 | [PenguinHarness #1590](https://github.com/Prism-Shadow/penguin-harness/pull/1590) |
+| [AI 角色对话](plugins/character-chat/README.zh.md) | 体验四位原创角色的分支故事，在视觉小说场景中对话、编辑角色卡和记忆本 | [PenguinHarness #1590](https://github.com/Prism-Shadow/penguin-harness/pull/1590) |
 | [拼豆创作工作台](plugins/perler-studio/README.zh.md) | 把图片转为拼豆图纸，编辑色卡，导出或打印 | [PenguinHarness #1586](https://github.com/Prism-Shadow/penguin-harness/pull/1586) |
 | [猪猪的摸鱼小世界](plugins/piglet-stickers/README.zh.md) | 布置贴纸场景，挑战主题关卡，保存自己的作品 | [PenguinHarness #1587](https://github.com/Prism-Shadow/penguin-harness/pull/1587) |
-| [雪线滑手](plugins/penguin-snowboard/README.zh.md) | 企鹅踩板滑过南极雪脊，腾空翻转并平稳着陆得分 | 原创工作台 |
-| [学习框图](plugins/study-map/README.zh.md) | 把代码或文档变成可逐行核对的交互框图 | [Archify](https://github.com/tt-a1i/archify) |
-| [全球总决赛主题曲](plugins/worlds-anthems/README.zh.md) | 通过 SoundCloud 播放八首全球总决赛主题曲及官方改编版本 | PenguinHarness 示例任务 |
+| [雪线滑手](plugins/penguin-snowboard/README.zh.md) | 挑战无尽雪道或旗门赛，腾空翻转、收集星星并刷新纪录 | 原创工作台 |
+| [问答助手](plugins/question-desk/README.zh.md) | 对照文档追问，按状态检索、置顶和导出产品问答 | [PenguinHarness 内置问答助手](https://github.com/Prism-Shadow/penguin-harness/tree/78311ef72db2a5905256e9fa4c97485bcae50faf/plugins/penguin-support) |
+| [学习框图](plugins/study-map/README.zh.md) | 按目录查找章节，在 Archify 框图和原文间双向跳转 | [Archify](https://github.com/tt-a1i/archify) |
+| [企鹅小课堂](plugins/penguin-classroom/README.zh.md) | 用论文、链接或主题开课，逐节提问、答题和复习 | 原创工作台 |
+| [全球总决赛主题曲](plugins/worlds-anthems/README.zh.md) | 在线播放八首总决赛曲目，也可离线收听三首器乐曲 | PenguinHarness 示例任务 |
 | [LaTeX 论文写作台](plugins/latex-desk/README.zh.md) | 像 Overleaf 一样管理论文工程，源码旁看 PDF，编译消息归位到行，Agent 改写与审稿意见先看 Diff | 原创工作台 |
+| [Screen Studio 录屏工坊](plugins/screen-studio/README.zh.md) | 带弹簧物理自动缩放与原生鼠标追踪的录屏与演示视频工坊 | 原创工作台 |
+| [遥测与外传检测](plugins/privacy-guard/README.zh.md) | 本地拆解 macOS 应用包并监测实时网络流量，排查统计遥测、会话历史与本地代码库外传风险 | 原创工作台 |
+| [电子圣诞树](plugins/christmas-tree/README.zh.md) | 七层枝冠的星尘圣诞树，支持 14 秒开场长镜头、落雪、烟花、无极调色、挂照片、背景音乐与摄像头手势指挥 | 原创工作台 |
+| [设计风格库](plugins/design-styles/README.zh.md) | 十种界面设计风格 Skill 的图鉴，复制到你选择的 Agent，每种附参考卡片和可离线打开的示例页 | 原创工作台 |
+| [企鹅小屋](plugins/penguin-hut/README.zh.md) | 插画风格的两间小屋，一只小企鹅自己过日子：陪伴计时、小纸条、手账、翻牌小游戏与纪念卡 | 原创工作台 |
+| [墨析 · 科研数据分析台](plugins/inklens/README.zh.md) | 导入表格、文献与粘贴文本，分词与共现、编码信度、问卷统计，可编辑的科研图表与报告导出 | 原创工作台 |
 
 原始代码中的提交记录保留了 Yaowei Zheng（hiyouga）及社区贡献者的署名。各包保留原有许可证、致谢、包名和工作台标识。角色对话依赖宿主的[应用数据目录](https://github.com/Prism-Shadow/penguin-harness/pull/1579)与[禁用工具的会话](https://github.com/Prism-Shadow/penguin-harness/pull/1588)，旧角色卡和记忆本的迁移方式见其说明。
 
@@ -22,7 +30,9 @@
 
 [口袋街机厅](plugins/pocket-arcade/README.zh.md)收录十款原创键盘与触屏小游戏，每款均可离线打开。
 
-[企鹅午夜节拍](plugins/midnight-rhythm/README.zh.md)是一款原创双轨音乐游戏，支持键盘和触屏。
+[粑猪游戏厅](bazhu/README.md)收录白龙娘的 13 款游戏与动画，每款一个插件，离线运行原始单文件 HTML，并附生成它的提示词与署名。这些作品注明作者后再分发，不适用 Apache-2.0 许可。
+
+[企鹅午夜节拍](plugins/midnight-rhythm/README.zh.md)是一款原创双轨音乐游戏，支持键盘和触屏。五首歌均为内置录音，谱面按每首歌的实际起音编写，提供轻松、标准和双押三种玩法。
 
 [从 GitHub Releases 下载工作台安装包](https://github.com/Prism-Shadow/penguin-harness-apps/releases)。
 
@@ -32,6 +42,7 @@
 
 - A2UI 交互式回答与外部插件移植为默认 Agent 提供技能。
 - Humanizer、Claude Code 与 Firecrawl 搜索提供随选写作、编码与网页搜索技能，持续学习提供停止钩子。
+- Keenable 搜索提供随选网页搜索技能和一个无需 key 的 MCP 服务器，源码来自 [PenguinHarness #2139](https://github.com/Prism-Shadow/penguin-harness/tree/fb48aed0194f32a6bbbad8b9a71860d497993622/plugins/use-keenable)，由 Ilya Bogin 贡献。
 - 会议行动项、每日抽签、冰箱管家、聚会猜词、阅读书桌与桌游台提供随选工作台，阅读书桌另附书库技能。
 
 ## 打包
@@ -41,6 +52,8 @@
 ## 发布
 
 各插件保留自己的版本号。同一次 GitHub 发布收录 `main` 上同一份已验证代码的全部插件，以日期标签标识。`v2026.11.23-rc.1` 是预发布，当天再次预发布时递增 RC 序号；`v2026.11.23` 是正式发布。先在 [CHANGELOG.md](CHANGELOG.md) 写下同名版本节，待源码与说明合并、验证通过后，再为该提交打标签。
+
+单个插件也可以单独发布，标签为 `<插件标识>-v<插件版本>`，例如 `penguin-hut-v0.1.0`。版本必须与 `plugins/<插件标识>/package.json` 一致，发布说明取 [CHANGELOG.md](CHANGELOG.md) 中该插件的 `### @penguinharness/<插件标识> <插件版本>` 一节。这样的发布只附带 `<插件标识>-<插件版本>.tgz` 和只有一行的 `packages.json`；插件版本是预发布版本时，它也是预发布，且不会成为最新发布。
 
 [发布工作流](.github/workflows/release.yml)运行检查、重建街机游戏，并为每个插件打包两次。每份发布都附上 `<插件标识>-<插件版本>.tgz` 和 `packages.json`；清单记录包名、版本、文件名与 SHA-512 摘要。工作流核对既有发布，确保同一包版本的内容一致。重试发布时会校验已上传的附件，再向草稿补发缺失文件。
 

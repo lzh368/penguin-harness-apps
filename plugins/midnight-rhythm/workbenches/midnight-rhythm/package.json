@@ -1,14 +1,15 @@
 {
   "name": "midnight-rhythm-workbench",
-  "version": "0.2.0-rc.2",
+  "version": "0.2.0-rc.8",
   "type": "module",
   "penguin": {
-    "version": "2026.11.23.3",
+    "version": "2026.12.15.7",
     "appCenter": {
       "show": true,
       "title": "Midnight Rhythm",
-      "titleZh": "企鹅午夜节拍",
-      "icon": "ui/icon.svg"
+      "titleZh": "企鹅午夜节拍 · 节奏游戏",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -22,7 +23,7 @@
               "id": "midnight-rhythm.game",
               "key": "game",
               "title": "Midnight Rhythm",
-              "titleZh": "企鹅午夜节拍",
+              "titleZh": "企鹅午夜节拍 · 节奏游戏",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

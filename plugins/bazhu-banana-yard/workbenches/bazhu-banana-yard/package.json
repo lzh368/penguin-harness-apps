@@ -1,0 +1,38 @@
+{
+  "name": "bazhu-banana-yard-workbench",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.2",
+    "appCenter": {
+      "show": true,
+      "title": "Banana Yard · Rat Defense",
+      "titleZh": "蕉园保卫战 · 龙战鼠群",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "bazhu-banana-yard.game",
+              "key": "game",
+              "title": "Banana Yard · Rat Defense",
+              "titleZh": "蕉园保卫战 · 龙战鼠群",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

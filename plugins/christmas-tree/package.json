@@ -1,0 +1,33 @@
+{
+  "name": "@penguinharness/christmas-tree",
+  "version": "1.0.2",
+  "type": "module",
+  "description": "An interactive 3D stardust Christmas tree workbench with a 14-second cinematic intro, snowfall, fireworks, unlimited color tuning, photo ornaments, built-in music, and webcam hand-gesture controls.",
+  "keywords": [
+    "penguin-plugin",
+    "penguinharness",
+    "workbench",
+    "christmas-tree",
+    "entertainment"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "zhaozhao1220yy",
+    "url": "https://github.com/zhaozhao1220yy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/christmas-tree"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
+    "workbenches",
+    "ifaces.json",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "pybot-workbench",
+  "version": "0.1.0",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.2",
+    "appCenter": {
+      "show": true,
+      "title": "PyBot · Self-Evolving Bot",
+      "titleZh": "PyBot · 自进化规则机器人",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "requires": {
+          "host": {
+            "iface": "@prismshadow/penguin-server#WorkbenchHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "pybot-workbench.main",
+              "key": "main",
+              "title": "PyBot · Self-Evolving Bot",
+              "titleZh": "PyBot · 自进化规则机器人",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

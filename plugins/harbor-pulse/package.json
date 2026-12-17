@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/harbor-pulse",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "type": "module",
   "description": "Play the original Transport Ship on its 3D cargo deck. Play offline from the first launch.",
   "license": "SEE LICENSE IN THIRD-PARTY-NOTICES.txt",
@@ -12,6 +12,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "ifaces.json",
     "workbenches",
     "LICENSE",

@@ -1,0 +1,39 @@
+{
+  "name": "bazhu-undertow-workbench",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.2",
+    "appCenter": {
+      "show": true,
+      "title": "Undertow · Dockyard FPS",
+      "titleZh": "暗潮 · 雨夜码头射击",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "bazhu-undertow.game",
+              "key": "game",
+              "title": "Undertow · Dockyard FPS",
+              "titleZh": "暗潮 · 雨夜码头射击",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html",
+                  "pointerLock": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 {
- "hash": "00d3f68ab1b1ffb62b28430e1bd519851fba2b6058c524e887ecb536a9c86640",
+ "hash": "022036b0804eddf96f4c6e399e6f0fdfaa11ef0412ea9ff0c7bcbffd0ab84334",
  "ifaces": {
   "@penguinharness/reading-desk#ReadingDeskPlugin": {
    "name": "ReadingDeskPlugin",
@@ -27,7 +27,8 @@
       "shortDescriptionZh": "读电子书、标记段落，留下一本阅读笔记。",
       "category": "utilities",
       "preinstall": false,
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "quickStart": {
        "prompt": "Help me turn my Reading Desk notebook into a chapter-by-chapter study guide.",
        "promptZh": "帮我把阅读工作台导出的笔记整理成按章节复习的提纲。",

@@ -140,7 +140,7 @@ export function mapDiagram(
     title,
     output: "diagram.html",
     locale: zh ? "zh-CN" : "en",
-    visual_preset: isHierarchy ? "editorial" : "signal-flow",
+    visual_preset: "classic",
   };
   const binding = new Map(nodes.map((n) => [key(n.id), n.id]));
   const groups = new Map();
@@ -224,7 +224,6 @@ export function mapDiagram(
         meta: {
           ...meta,
           title,
-          visual_preset: "editorial",
           subtitle: zh ? "按引用来源查看连线" : "Relationships by source",
         },
         layout: { direction: "right" },
@@ -251,7 +250,6 @@ export function mapDiagram(
       diagram_type: "tree",
       meta: {
         ...meta,
-        visual_preset: "editorial",
         subtitle: zh ? "章节与出处" : "Sections and sources",
       },
       layout: { direction: total > 6 ? "right" : "down" },

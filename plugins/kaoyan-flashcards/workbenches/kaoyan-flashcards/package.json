@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.11.22.1",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
       "title": "Kaoyan Flashcards",
       "titleZh": "考研记忆卡",
-      "icon": "ui/icon.svg"
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {

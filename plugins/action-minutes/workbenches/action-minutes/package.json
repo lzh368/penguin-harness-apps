@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.11.21.1",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
       "title": "Action Minutes",
-      "titleZh": "会议行动簿",
-      "icon": "ui/icon.svg"
+      "titleZh": "会议行动簿 · 纪要转待办",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -28,7 +29,7 @@
               "id": "action-minutes.main",
               "key": "main",
               "title": "Action Minutes",
-              "titleZh": "会议行动簿",
+              "titleZh": "会议行动簿 · 纪要转待办",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

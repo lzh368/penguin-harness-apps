@@ -1,0 +1,55 @@
+name: 粑猪游戏厅 packages
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/bazhu.yml"
+      - "bazhu/**"
+      - "plugins/bazhu-*/**"
+      - "LICENSE"
+      - "package*.json"
+  push:
+    branches: [main]
+    paths: ["bazhu/**", "plugins/bazhu-*/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node bazhu/build.mjs
+      - name: Check the plugins match the generator
+        run: git diff --exit-code -- plugins/
+      - run: npm test -- bazhu/
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A work takes a minute or two in Chromium without a GPU, so the works are spread over jobs.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7]
+    env:
+      BAZHU_SHARD: ${{ matrix.shard }}/7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The runner image already has Chromium's libraries. `--with-deps` would only add fonts
+      # these checks do not need, and its apt-get update fails when an image package source is down.
+      - name: Install Chromium for playwright-core
+        run: npx playwright-core install --only-shell chromium
+      - name: Each work starts offline and takes the keyboard in an app's frame
+        run: node --test bazhu/originals.browser.mjs

@@ -1,0 +1,51 @@
+{
+  "hash": "3c75e1f37ae69365aff9d87ed1b0b81d73ee6cef4ca17e077932ecdcb75eaead",
+  "ifaces": {
+    "@penguinharness/bazhu-pelican-svg#BazhuPelicanSvgPlugin": {
+      "name": "BazhuPelicanSvgPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "BazhuPelicanSvgPlugin": {
+      "name": "BazhuPelicanSvgPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "BazhuPelicanSvgPlugin": "@penguinharness/bazhu-pelican-svg#BazhuPelicanSvgPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "bazhu-pelican-svg.card",
+            "title": "Pelican on a Bike · Cartoon",
+            "titleZh": "鹈鹕骑自行车 · 动画",
+            "shortDescription": "A 2D SVG animation of a pelican riding a bicycle. Click or press Space to make it react. By 白龙娘 on 粑猪游戏厅, made with Gemini 4 Krypton. Runs offline.",
+            "shortDescriptionZh": "鹈鹕骑自行车的 2D SVG 动画，点击画面或按空格互动。白龙娘发布于粑猪游戏厅，由 Gemini 4 Krypton 生成，离线运行。",
+            "descriptionZh": "鹈鹕骑自行车的 2D SVG 动画，点击画面或按空格互动。白龙娘发布于粑猪游戏厅，由 Gemini 4 Krypton 生成，离线运行。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "bazhu-pelican-svg.workbench.bazhu-pelican-svg",
+            "name": "bazhu-pelican-svg",
+            "path": "workbenches/bazhu-pelican-svg"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "BazhuPelicanSvgPlugin"
+    ],
+    "replaces": []
+  }
+}

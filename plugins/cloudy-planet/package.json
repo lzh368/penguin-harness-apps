@@ -1,0 +1,30 @@
+{
+  "name": "@penguinharness/cloudy-planet",
+  "version": "1.0.1",
+  "type": "module",
+  "description": "Cloudy Planet is an illustrated companion workbench for chats and mood journaling.",
+  "keywords": [
+    "penguin-plugin",
+    "penguinharness",
+    "workbench",
+    "journaling"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Chloe-nly",
+    "url": "https://github.com/Chloe-nly"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/cloudy-planet"
+  },
+  "files": [
+    "icon.svg",
+    "ifaces.json",
+    "workbenches",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ]
+}

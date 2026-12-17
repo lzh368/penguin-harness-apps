@@ -1,0 +1,38 @@
+{
+  "name": "bazhu-sea-breeze-workbench",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.2",
+    "appCenter": {
+      "show": true,
+      "title": "Sea Breeze · Pelican Ride",
+      "titleZh": "乘着海风 · 鹈鹕骑行动画",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "bazhu-sea-breeze.animation",
+              "key": "animation",
+              "title": "Sea Breeze · Pelican Ride",
+              "titleZh": "乘着海风 · 鹈鹕骑行动画",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

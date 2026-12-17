@@ -1,0 +1,55 @@
+{
+ "hash": "ad05e5cfbacc010474ea95db96769c6b59632af76243c735b983d31004e8e9b6",
+ "ifaces": {
+  "@penguinharness/design-styles#DesignStylesPlugin": {
+   "name": "DesignStylesPlugin",
+   "methods": {},
+   "slots": {}
+  }
+ },
+ "types": {},
+ "modules": {
+  "DesignStylesPlugin": {
+   "name": "DesignStylesPlugin",
+   "kind": "component",
+   "requires": {},
+   "provides": {
+    "DesignStylesPlugin": "@penguinharness/design-styles#DesignStylesPlugin"
+   },
+   "contributes": {
+    "PluginLibraryModule.cards": [
+     {
+      "id": "design-styles.card",
+      "title": "Design Style Library",
+      "titleZh": "设计风格库",
+      "descriptionZh": "十种界面设计风格 Skill 的图鉴：每种风格附参考卡片、设计令牌、字体与组件规范和一个可离线打开的示例页。选一个目标 Agent，一键把选中的风格装上去，或随时卸载。",
+      "shortDescription": "Pick UI design style Skills from a gallery and install them on any Agent.",
+      "shortDescriptionZh": "从图鉴中挑选界面设计风格 Skill，装到任一 Agent。",
+      "category": "software-development",
+      "colorIcon": "color-icon.svg",
+      "icon": "icon.svg",
+      "preinstall": false,
+      "quickStart": {
+       "prompt": "Open the Design Style Library from the App Center and install a style on this Agent.",
+       "promptZh": "从应用中心打开设计风格库，给这个 Agent 装一种设计风格。"
+      }
+     }
+    ],
+    "PluginLibraryModule.workbenches": [
+     {
+      "id": "design-styles.workbench.design-styles",
+      "name": "design-styles",
+      "path": "workbenches/design-styles"
+     }
+    ]
+   },
+   "children": []
+  }
+ },
+ "plugin": {
+  "modules": [
+   "DesignStylesPlugin"
+  ],
+  "replaces": []
+ }
+}

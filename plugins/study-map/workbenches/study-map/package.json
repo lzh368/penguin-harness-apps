@@ -1,14 +1,15 @@
 {
   "name": "study-map-workbench",
-  "version": "1.2.0",
+  "version": "1.3.0-rc.6",
   "type": "module",
   "penguin": {
-    "version": "2026.11.23.1",
+    "version": "2026.12.15.6",
     "appCenter": {
       "show": true,
-      "title": "Study Map",
-      "titleZh": "学习框图",
-      "icon": "ui/icon.svg"
+      "title": "Study Map · Code Reader",
+      "titleZh": "学习框图 · 读代码与文档",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -27,8 +28,8 @@
             {
               "id": "study-map.main",
               "key": "main",
-              "title": "Study Map",
-              "titleZh": "学习框图",
+              "title": "Study Map · Code Reader",
+              "titleZh": "学习框图 · 读代码与文档",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

@@ -10,6 +10,9 @@ export function phaseOf(hour) {
 export function scene(name, phase) {
   const set = SCENES.includes(name) ? name : "plain";
   const light = ["day", "dusk", "night"].includes(phase) ? phase : "day";
-  const art = set === "plain" ? "" : `<img alt="" src="./art/${set}.svg" />`;
+  const art =
+    set === "plain"
+      ? ""
+      : `<img alt="" src="./art/${set === "rooftop" ? "bay.webp" : set + ".svg"}" />`;
   return `<div class="scene" data-scene="${set}" data-phase="${light}">${art}</div>`;
 }

@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Industrial hardware style — example</title>
+    <style>
+      :root {
+        --te-bg: #ecece8;
+        --te-panel: #dfdfd9;
+        --te-line: #b5b5ac;
+        --te-accent: #ff4f00;
+        --te-screen: #121210;
+        --te-key: #f3f4ef;
+        --te-key-travel: #bdbdb3;
+        --te-cursor: #58dfe5;
+        --te-ch-2: #e2a82b;
+        --te-ch-3: #5b8eb9;
+        --te-ch-4: #8e8e86;
+        --te-text: #1a1a18;
+        --te-text-2: #5e5e57;
+        --te-text-3: #8a8a82;
+        --te-screen-text: #9a9a92;
+        --te-panel-hover: #d6d6cf;
+        --te-panel-pressed: #cdcdc5;
+        --te-accent-hover: #ff6519;
+        --te-accent-pressed: #e04600;
+        --te-disabled-text: #a9a9a1;
+        --te-disabled-face: #e6e6e1;
+        --te-success: #3f8f5a;
+        --te-warning: #e2a82b;
+        --te-danger: #d7261e;
+        --sans:
+          "DINish", "D-DIN", "Barlow", "Bahnschrift", "Roboto Condensed",
+          "Arial Narrow", system-ui, sans-serif;
+        --mono:
+          "Space Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace,
+          "SF Mono", Menlo, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--te-bg);
+        color: var(--te-text);
+        font: 15px/1.5 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      .label {
+        font: 11px/1.2 var(--mono);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--te-text-2);
+      }
+      .mono {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums slashed-zero;
+      }
+
+      /* nav */
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 16px 32px;
+        border-bottom: 1px solid var(--te-line);
+      }
+      .brand {
+        font: 700 20px/1 var(--sans);
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand-mark {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid var(--te-text);
+        display: grid;
+        place-items: center;
+      }
+      .brand-mark::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--te-accent);
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-left: 16px;
+      }
+      .nav .spacer {
+        flex: 1;
+      }
+
+      .wrap {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 32px;
+      }
+      .head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--te-line);
+        padding-bottom: 20px;
+        margin-bottom: 24px;
+      }
+      h1 {
+        font: 700 56px/0.95 var(--sans);
+        letter-spacing: -0.03em;
+        margin: 0;
+        text-transform: lowercase;
+      }
+      h2 {
+        font: 600 20px/1.2 var(--sans);
+        letter-spacing: -0.01em;
+        margin: 0;
+        text-transform: lowercase;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 16px;
+      }
+      .col-5 {
+        grid-column: span 5;
+      }
+      .col-7 {
+        grid-column: span 7;
+      }
+      .col-6 {
+        grid-column: span 6;
+      }
+      .stack {
+        display: grid;
+        gap: 16px;
+        align-content: start;
+      }
+
+      /* panel */
+      .panel {
+        background: var(--te-panel);
+        border: 1px solid var(--te-line);
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.7) inset,
+          0 10px 30px rgba(40, 40, 30, 0.08);
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+
+      /* screen */
+      .screen {
+        background: var(--te-screen);
+        border: 1px solid #000;
+        border-radius: 6px;
+        padding: 16px 20px 14px;
+        color: var(--te-screen-text);
+        font: 13px/1 var(--mono);
+        letter-spacing: 0.06em;
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+      }
+      .screen-top {
+        display: flex;
+        justify-content: space-between;
+        text-transform: uppercase;
+      }
+      .screen .on {
+        color: var(--te-accent);
+        font-weight: 700;
+      }
+      .screen svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-top: 12px;
+      }
+
+      /* knobs */
+      .knobs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin: 22px 0 18px;
+      }
+      .knob-cell {
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+      }
+      .knob {
+        width: 60px;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--te-key);
+        border: 1px solid var(--te-line);
+        display: grid;
+        place-items: center;
+        box-shadow:
+          0 3px 6px rgba(40, 40, 30, 0.18),
+          inset 0 -2px 0 rgba(0, 0, 0, 0.05);
+        cursor: grab;
+      }
+      .knob::after {
+        content: "";
+        width: 44%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--knob-color, var(--te-accent));
+      }
+
+      /* keys */
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+      }
+      .key {
+        height: 40px;
+        min-width: 48px;
+        padding: 0 14px;
+        background: var(--te-key);
+        color: var(--te-text);
+        border: 1px solid var(--te-line);
+        border-radius: 4px;
+        box-shadow: 0 2px 0 var(--te-key-travel);
+        font: 400 12px/1 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          transform 70ms linear,
+          box-shadow 70ms linear,
+          background 120ms ease-out;
+      }
+      .key:hover {
+        background: #fff;
+      }
+      .key:active,
+      .key[aria-pressed="true"] {
+        transform: translateY(2px);
+        box-shadow: none;
+        background: var(--te-panel-pressed);
+      }
+      .key:focus-visible,
+      .field:focus-visible {
+        outline: 2px solid var(--te-accent);
+        outline-offset: 2px;
+      }
+      .key.primary {
+        background: var(--te-accent);
+        border-color: var(--te-accent-pressed);
+        color: #fff;
+        font-weight: 700;
+        box-shadow: 0 2px 0 #b83800;
+      }
+      .key.primary:hover {
+        background: var(--te-accent-hover);
+      }
+      .key.primary:active,
+      .key.primary[aria-pressed="true"] {
+        background: var(--te-accent-pressed);
+      }
+      .key:disabled {
+        background: var(--te-disabled-face);
+        color: var(--te-disabled-text);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      .key.sm {
+        height: 32px;
+        font-size: 11px;
+      }
+
+      /* led */
+      .led {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: 11px/1 var(--mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--te-text-2);
+      }
+      .led::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--led, var(--te-text-3));
+      }
+      .led.on {
+        --led: var(--te-accent);
+        color: var(--te-text);
+      }
+      .led.ok {
+        --led: var(--te-success);
+      }
+      .blink::before {
+        animation: blink 1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      /* table */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th {
+        text-align: left;
+        padding: 0 10px 10px;
+        border-bottom: 1px solid var(--te-line);
+      }
+      td {
+        padding: 0 10px;
+        height: 38px;
+        border-bottom: 1px solid var(--te-line);
+      }
+      td.num,
+      th.num {
+        text-align: right;
+      }
+      tbody tr {
+        cursor: pointer;
+      }
+      tbody tr:hover {
+        background: var(--te-panel-hover);
+      }
+      tbody tr.sel {
+        background: var(--te-panel-pressed);
+        box-shadow: inset 3px 0 0 var(--te-accent);
+      }
+      .chip {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--c);
+        vertical-align: middle;
+        margin-right: 8px;
+      }
+
+      /* form */
+      .form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 16px;
+      }
+      .form .full {
+        grid-column: 1 / -1;
+      }
+      .fieldset {
+        display: grid;
+        gap: 6px;
+      }
+      .field {
+        height: 36px;
+        padding: 0 10px;
+        background: var(--te-key);
+        border: 1px solid var(--te-line);
+        border-radius: 4px;
+        font: 13px var(--mono);
+        color: var(--te-text);
+        width: 100%;
+      }
+      .stepper {
+        display: grid;
+        grid-template-columns: 36px 1fr 36px;
+        gap: 6px;
+      }
+      .stepper .field {
+        text-align: center;
+      }
+      .stepper .key {
+        min-width: 0;
+        padding: 0;
+      }
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      /* empty */
+      .empty .screen {
+        display: grid;
+        place-items: center;
+        gap: 14px;
+        padding: 28px 20px;
+        text-align: center;
+      }
+      .empty .screen svg {
+        height: 18px;
+        width: 70%;
+        margin: 0;
+      }
+      .empty .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 16px;
+      }
+
+      @media (max-width: 900px) {
+        .col-5,
+        .col-7,
+        .col-6 {
+          grid-column: span 12;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .blink::before {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="nav" aria-label="Main">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>pocket sampler
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="key sm" role="tab" aria-pressed="true">Library</button>
+        <button class="key sm" role="tab">Sequence</button>
+        <button class="key sm" role="tab">Mixer</button>
+        <button class="key sm" role="tab">Settings</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="led ok">Sync</span>
+      <span class="label mono">BAT 82%</span>
+    </nav>
+
+    <main class="wrap">
+      <div class="head">
+        <div>
+          <div class="label" style="margin-bottom: 10px">
+            06 · Project / Field Kit
+          </div>
+          <h1>sample library</h1>
+        </div>
+        <div style="display: flex; gap: 10px">
+          <button class="key">Import</button>
+          <button class="key primary">New Kit</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- Card's sample component: the synth panel -->
+        <section class="col-5 stack">
+          <div class="panel" aria-label="Synth module">
+            <div class="screen">
+              <div class="screen-top">
+                <span>Synth · <span class="on">Pulse</span></span
+                ><span class="mono">128 BPM</span>
+              </div>
+              <svg viewBox="0 0 560 100" aria-hidden="true">
+                <line
+                  x1="0"
+                  y1="48"
+                  x2="560"
+                  y2="48"
+                  stroke="#3A3A36"
+                  stroke-width="2"
+                  stroke-dasharray="3 7"
+                />
+                <polyline
+                  fill="none"
+                  stroke="#FF4F00"
+                  stroke-width="4"
+                  stroke-linejoin="miter"
+                  points="10,72 70,72 70,22 168,22 168,84 262,84 262,16 400,16 400,78 490,78 490,26 550,26"
+                />
+                <circle cx="400" cy="16" r="7" fill="#58DFE5" />
+              </svg>
+            </div>
+            <div class="knobs">
+              <div class="knob-cell">
+                <div
+                  class="knob"
+                  style="--knob-color: #ff4f00"
+                  role="slider"
+                  aria-label="Frequency"
+                  aria-valuenow="64"
+                  tabindex="0"
+                ></div>
+                <span class="label">Freq</span>
+              </div>
+              <div class="knob-cell">
+                <div
+                  class="knob"
+                  style="--knob-color: #e2a82b"
+                  role="slider"
+                  aria-label="Modulation"
+                  aria-valuenow="40"
+                  tabindex="0"
+                ></div>
+                <span class="label">Mod</span>
+              </div>
+              <div class="knob-cell">
+                <div
+                  class="knob"
+                  style="--knob-color: #5b8eb9"
+                  role="slider"
+                  aria-label="Envelope"
+                  aria-valuenow="72"
+                  tabindex="0"
+                ></div>
+                <span class="label">Env</span>
+              </div>
+              <div class="knob-cell">
+                <div
+                  class="knob"
+                  style="--knob-color: #8e8e86"
+                  role="slider"
+                  aria-label="Mix"
+                  aria-valuenow="50"
+                  tabindex="0"
+                ></div>
+                <span class="label">Mix</span>
+              </div>
+            </div>
+            <div class="keys">
+              <button class="key mono" aria-pressed="true">01</button>
+              <button class="key mono">02</button>
+              <button class="key mono">03</button>
+              <button class="key mono">04</button>
+              <button class="key primary" id="rec">Rec</button>
+            </div>
+          </div>
+
+          <div class="panel empty">
+            <div class="panel-head">
+              <span class="label">Bank B · Slot 05</span
+              ><span class="led">Empty</span>
+            </div>
+            <div class="screen">
+              <svg
+                viewBox="0 0 300 10"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <line
+                  x1="0"
+                  y1="5"
+                  x2="300"
+                  y2="5"
+                  stroke="#5E5E57"
+                  stroke-width="2"
+                  stroke-dasharray="3 7"
+                />
+              </svg>
+              <span
+                >NO SAMPLE · PRESS <span class="on">REC</span> TO CAPTURE</span
+              >
+            </div>
+            <div class="row">
+              <span class="label">Input · Mic 1</span>
+              <button class="key primary">Rec</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="col-7 stack">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>kit · field recordings</h2>
+              <span class="label mono">08 Samples · 12.4 MB</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th class="label">#</th>
+                  <th class="label">Name</th>
+                  <th class="label">Channel</th>
+                  <th class="label num">Length</th>
+                  <th class="label num">Key</th>
+                  <th class="label num">State</th>
+                </tr>
+              </thead>
+              <tbody class="mono">
+                <tr>
+                  <td>01</td>
+                  <td>kick_tape_low</td>
+                  <td><span class="chip" style="--c: #ff4f00"></span>CH 1</td>
+                  <td class="num">00:01.2</td>
+                  <td class="num">C2</td>
+                  <td class="num"><span class="led ok">Ready</span></td>
+                </tr>
+                <tr class="sel">
+                  <td>02</td>
+                  <td>snare_room</td>
+                  <td><span class="chip" style="--c: #e2a82b"></span>CH 2</td>
+                  <td class="num">00:00.8</td>
+                  <td class="num">D2</td>
+                  <td class="num"><span class="led on blink">Armed</span></td>
+                </tr>
+                <tr>
+                  <td>03</td>
+                  <td>hat_closed_05</td>
+                  <td><span class="chip" style="--c: #5b8eb9"></span>CH 3</td>
+                  <td class="num">00:00.3</td>
+                  <td class="num">F#2</td>
+                  <td class="num"><span class="led ok">Ready</span></td>
+                </tr>
+                <tr>
+                  <td>04</td>
+                  <td>field_rain_04</td>
+                  <td><span class="chip" style="--c: #8e8e86"></span>CH 4</td>
+                  <td class="num">00:12.6</td>
+                  <td class="num">—</td>
+                  <td class="num"><span class="led">Idle</span></td>
+                </tr>
+                <tr>
+                  <td>05</td>
+                  <td>vox_chop_a</td>
+                  <td><span class="chip" style="--c: #5b8eb9"></span>CH 3</td>
+                  <td class="num">00:02.0</td>
+                  <td class="num">A3</td>
+                  <td class="num"><span class="led ok">Ready</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>sample settings</h2>
+              <span class="label">02 · snare_room</span>
+            </div>
+            <form class="form" onsubmit="return false;">
+              <label class="fieldset full"
+                ><span class="label">Name</span
+                ><input class="field" value="snare_room"
+              /></label>
+              <div class="fieldset">
+                <span class="label">Tempo</span>
+                <div class="stepper">
+                  <button class="key sm" type="button" aria-label="Decrease">
+                    −</button
+                  ><input
+                    class="field"
+                    value="128"
+                    aria-label="Tempo in BPM"
+                  /><button class="key sm" type="button" aria-label="Increase">
+                    +
+                  </button>
+                </div>
+              </div>
+              <label class="fieldset"
+                ><span class="label">Channel</span>
+                <select class="field">
+                  <option>CH 2 · Mustard</option>
+                  <option>CH 1</option>
+                  <option>CH 3</option>
+                  <option>CH 4</option>
+                </select></label
+              >
+              <div class="fieldset full">
+                <span class="label">Playback</span>
+                <div style="display: flex; gap: 8px">
+                  <button class="key sm" type="button" aria-pressed="true">
+                    One-shot</button
+                  ><button class="key sm" type="button">Loop</button
+                  ><button class="key sm" type="button">Reverse</button
+                  ><button class="key sm" type="button" disabled>
+                    Stretch
+                  </button>
+                </div>
+              </div>
+            </form>
+            <div class="actions">
+              <button class="key">Revert</button
+              ><button class="key primary">Save</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script>
+      document
+        .querySelectorAll(".keys .key:not(.primary), .tabs .key")
+        .forEach(function (k) {
+          k.addEventListener("click", function () {
+            k.parentElement
+              .querySelectorAll(".key:not(.primary)")
+              .forEach(function (o) {
+                o.removeAttribute("aria-pressed");
+              });
+            k.setAttribute("aria-pressed", "true");
+          });
+        });
+      document.getElementById("rec").addEventListener("click", function (e) {
+        var on = e.currentTarget.getAttribute("aria-pressed") === "true";
+        e.currentTarget.setAttribute("aria-pressed", on ? "false" : "true");
+      });
+    </script>
+  </body>
+</html>

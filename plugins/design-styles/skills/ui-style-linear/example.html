@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Precision Dark — style example</title>
+    <style>
+      /* Precision Dark (ui-style-linear). Offline: no external fonts or assets.
+         Bundle Inter and Geist Mono (SIL OFL) as WOFF2 when the project allows. */
+      :root {
+        color-scheme: dark;
+        --bg: #08090a;
+        --surface-1: #141517;
+        --surface-2: #1c1d22;
+        --surface-3: #232429;
+        --border: #26272b;
+        --hairline: rgba(255, 255, 255, 0.08);
+        --hairline-strong: rgba(255, 255, 255, 0.14);
+        --specular: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.22) 50%,
+          transparent
+        );
+        --accent: #5e6ad2;
+        --accent-hover: #6e79db;
+        --accent-pressed: #4f5abf;
+        --accent-soft: #26283f;
+        --accent-soft-border: #3b3b6d;
+        --accent-text: #c7c8ff;
+        --text-1: #f7f8f8;
+        --text-2: #8a8f98;
+        --text-3: #62666d;
+        --text-disabled: #3e4046;
+        --success: #4cb782;
+        --warning: #f0bf4c;
+        --danger: #eb5757;
+        --focus-ring: 0 0 0 1px #5e6ad2, 0 0 0 4px rgba(94, 106, 210, 0.25);
+        --font-sans:
+          "Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI",
+          Roboto, sans-serif;
+        --font-mono:
+          "Geist Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo,
+          Consolas, monospace;
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text-1);
+        font: 400 14px/20px var(--font-sans);
+        letter-spacing: -0.01em;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono {
+        font-family: var(--font-mono);
+        letter-spacing: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      svg.icon {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 232px 1fr;
+        min-height: 100vh;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        border-right: 1px solid var(--hairline);
+        padding: 12px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .ws {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px 14px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .ws-mark {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: var(--surface-3);
+        border: 1px solid var(--hairline-strong);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        color: var(--text-2);
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 30px;
+        padding: 0 8px;
+        border-radius: 6px;
+        color: var(--text-2);
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 13px;
+        transition:
+          background 120ms var(--ease),
+          color 120ms var(--ease);
+      }
+      .nav-item:hover {
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-1);
+      }
+      .nav-item[aria-current="page"] {
+        background: var(--surface-2);
+        color: var(--text-1);
+      }
+      .nav-item .count {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--text-3);
+      }
+      .nav-label {
+        padding: 16px 8px 6px;
+        font: 500 11px/16px var(--font-mono);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex: none;
+      }
+      .dot.muted {
+        background: var(--text-3);
+      }
+
+      /* Main */
+      .main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .topbar {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .crumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-2);
+        font-weight: 500;
+      }
+      .crumb .sep {
+        color: var(--text-3);
+      }
+      .crumb .here {
+        color: var(--text-1);
+      }
+      .spacer {
+        flex: 1;
+      }
+      kbd {
+        font: 500 11px/16px var(--font-mono);
+        color: var(--text-2);
+        background: var(--surface-2);
+        border: 1px solid var(--hairline-strong);
+        border-radius: 5px;
+        padding: 2px 6px;
+      }
+      .content {
+        position: relative;
+        padding: 32px 24px 48px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 24px;
+        align-items: start;
+        background:
+          radial-gradient(
+            640px 280px at 30% 0,
+            rgba(94, 106, 210, 0.1),
+            transparent 70%
+          ),
+          radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 /
+            24px 24px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        min-width: 0;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .sub {
+        margin: 4px 0 0;
+        color: var(--text-2);
+        font-size: 13px;
+      }
+
+      /* Raised container: lighter surface + 1px hairline + specular top edge. No shadow. */
+      .raised {
+        position: relative;
+        background: var(--surface-1);
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+      }
+      .raised::before {
+        content: "";
+        position: absolute;
+        inset: -1px 24px auto;
+        height: 1px;
+        background: var(--specular);
+        pointer-events: none;
+      }
+      .panel-head {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px 0 20px;
+        border-bottom: 1px solid var(--hairline);
+        font-size: 15px;
+        font-weight: 500;
+      }
+
+      /* The card's sample component */
+      .focus-card {
+        position: relative;
+        margin: 16px;
+        padding: 18px 20px 20px;
+        background: var(--surface-2);
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+      }
+      .focus-card::before {
+        content: "";
+        position: absolute;
+        inset: -1px 32px auto;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(94, 106, 210, 0.7) 50%,
+          transparent
+        );
+      }
+      .fc-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-3);
+      }
+      .fc-top .icon {
+        color: var(--accent);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 500;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-soft-border);
+        color: var(--accent-text);
+      }
+      .fc-title {
+        margin: 10px 0 14px;
+        font-size: 17px;
+        line-height: 24px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .meter-label {
+        display: flex;
+        justify-content: space-between;
+        font: 400 12px/16px var(--font-mono);
+        letter-spacing: 0.04em;
+        color: var(--text-3);
+        margin-bottom: 8px;
+      }
+      .meter-label b {
+        color: var(--text-1);
+        font-weight: 500;
+      }
+      .meter {
+        height: 4px;
+        background: var(--border);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .meter > i {
+        display: block;
+        height: 100%;
+        width: 72%;
+        background: var(--accent);
+        border-radius: inherit;
+      }
+      .rows {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 72px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        height: 44px;
+        padding: 0 20px;
+        border-top: 1px solid var(--hairline);
+        transition: background 120ms var(--ease);
+      }
+      .row:hover {
+        background: var(--surface-2);
+      }
+      .row .id {
+        color: var(--text-3);
+        font-size: 13px;
+      }
+      .row .state {
+        color: var(--text-2);
+        font-size: 12px;
+      }
+
+      /* Issue table */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th {
+        text-align: left;
+        font: 500 11px/16px var(--font-mono);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-3);
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--hairline);
+      }
+      td {
+        padding: 0 16px;
+        height: 40px;
+        border-bottom: 1px solid var(--hairline);
+        white-space: nowrap;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:hover {
+        background: var(--surface-2);
+      }
+      tbody tr[aria-selected="true"] {
+        background: var(--surface-3);
+        box-shadow: inset 2px 0 0 var(--accent);
+      }
+      .t-title {
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 280px;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-2);
+        font-size: 13px;
+      }
+      .status i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1.5px solid currentColor;
+      }
+      .s-done {
+        color: var(--success);
+      }
+      .s-done i {
+        background: currentColor;
+      }
+      .s-risk {
+        color: var(--warning);
+      }
+      .s-block {
+        color: var(--danger);
+      }
+      .avatar {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--surface-3);
+        border: 1px solid var(--hairline-strong);
+        display: inline-grid;
+        place-items: center;
+        font-size: 10px;
+        color: var(--text-2);
+      }
+      .muted {
+        color: var(--text-3);
+      }
+
+      /* Command bar */
+      .cmd {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 48px;
+        padding: 0 12px 0 20px;
+        background: var(--surface-1);
+        border: 1px solid rgba(94, 106, 210, 0.35);
+        border-radius: 12px;
+      }
+      .cmd input {
+        flex: 1;
+        background: none;
+        border: 0;
+        outline: 0;
+        color: var(--text-1);
+        font: inherit;
+        font-size: 15px;
+      }
+      .cmd input::placeholder {
+        color: var(--text-2);
+      }
+
+      /* Form */
+      form {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-2);
+        margin-bottom: 8px;
+      }
+      .field {
+        width: 100%;
+        height: 34px;
+        padding: 0 12px;
+        background: var(--bg);
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        color: var(--text-1);
+        font: inherit;
+        transition:
+          border-color 120ms var(--ease),
+          box-shadow 120ms var(--ease);
+      }
+      textarea.field {
+        height: 76px;
+        padding: 8px 12px;
+        resize: vertical;
+      }
+      .field::placeholder {
+        color: var(--text-3);
+      }
+      .field:focus {
+        outline: 0;
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+      }
+      .field.invalid {
+        border-color: var(--danger);
+      }
+      .err {
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--danger);
+      }
+      .seg {
+        display: flex;
+        padding: 2px;
+        gap: 2px;
+        background: var(--bg);
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+      }
+      .seg button {
+        flex: 1;
+        height: 28px;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: var(--text-2);
+        font: 500 13px/1 var(--font-sans);
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface-3);
+        color: var(--text-1);
+      }
+
+      /* Buttons */
+      .btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 6px;
+        border: 1px solid var(--hairline);
+        background: var(--surface-2);
+        color: var(--text-1);
+        font: 500 13px/1 var(--font-sans);
+        letter-spacing: -0.01em;
+        cursor: pointer;
+        transition:
+          background 120ms var(--ease),
+          border-color 120ms var(--ease);
+      }
+      .btn:hover {
+        background: var(--surface-3);
+        border-color: var(--hairline-strong);
+      }
+      .btn:focus-visible {
+        outline: 0;
+        box-shadow: var(--focus-ring);
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: rgba(255, 255, 255, 0.12);
+        color: #fff;
+      }
+      .btn.primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn.primary:active {
+        background: var(--accent-pressed);
+      }
+      .btn.ghost {
+        background: none;
+        border-color: transparent;
+        color: var(--text-2);
+      }
+      .btn.ghost:hover {
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-1);
+      }
+      .btn.danger {
+        color: var(--danger);
+      }
+      .btn:disabled {
+        background: var(--surface-1);
+        color: var(--text-disabled);
+        border-color: var(--hairline);
+        cursor: not-allowed;
+      }
+      .btn kbd {
+        padding: 0 4px;
+        font-size: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.12);
+        color: inherit;
+      }
+      .form-foot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 4px;
+      }
+
+      /* Empty state */
+      .empty {
+        padding: 36px 24px;
+        text-align: center;
+      }
+      .empty .icon {
+        width: 32px;
+        height: 32px;
+        color: var(--text-3);
+        stroke-width: 1.25;
+      }
+      .empty h3 {
+        margin: 12px 0 4px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .empty p {
+        margin: 0 0 16px;
+        color: var(--text-2);
+        font-size: 13px;
+      }
+      .section-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-2);
+        margin: 0 0 10px;
+      }
+
+      @media (max-width: 1180px) {
+        .content {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Workspace navigation">
+        <div class="ws"><span class="ws-mark">N</span> Northwind</div>
+        <a class="nav-item" href="#"
+          ><svg class="icon" viewBox="0 0 16 16">
+            <path d="M2 9h3l1 2h4l1-2h3M2.5 9 4 3.5h8L13.5 9v3.5h-11z" /></svg
+          >Inbox<span class="count mono">4</span></a
+        >
+        <a class="nav-item" href="#"
+          ><svg class="icon" viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="5.5" />
+            <path d="m5.8 8 1.5 1.5 3-3" /></svg
+          >My issues</a
+        >
+        <div class="nav-label">Teams</div>
+        <a class="nav-item" href="#" aria-current="page"
+          ><span class="dot"></span>Core</a
+        >
+        <a class="nav-item" href="#"
+          ><svg class="icon" viewBox="0 0 16 16">
+            <path d="M8 2.5a5.5 5.5 0 1 0 5.5 5.5H8z" />
+            <path d="M10 2.9A5.5 5.5 0 0 1 13.1 6H10z" /></svg
+          >Cycles</a
+        >
+        <a class="nav-item" href="#"
+          ><svg class="icon" viewBox="0 0 16 16">
+            <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+            <path d="M2.5 6.5h11" /></svg
+          >Projects</a
+        >
+        <a class="nav-item" href="#"><span class="dot muted"></span>Platform</a>
+        <a class="nav-item" href="#"><span class="dot muted"></span>Mobile</a>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <nav class="crumb" aria-label="Breadcrumb">
+            <span class="dot"></span><span>Core</span><span class="sep">/</span
+            ><span class="here">Cycle 14</span>
+          </nav>
+          <div class="spacer"></div>
+          <button class="btn ghost" type="button">
+            <svg class="icon" viewBox="0 0 16 16">
+              <path d="M3 4h10M5 8h6M7 12h2" /></svg
+            >Display
+          </button>
+          <button class="btn primary" type="button">
+            New issue <kbd>C</kbd>
+          </button>
+        </header>
+
+        <div class="content">
+          <div class="col">
+            <div>
+              <h1>Cycle 14</h1>
+              <p class="sub">
+                Ends in 6 days · <span class="mono">18 / 25</span> issues
+                complete
+              </p>
+            </div>
+
+            <!-- Sample component from the reference card -->
+            <section class="raised" aria-label="Cycle panel">
+              <div class="panel-head">
+                <span class="dot"></span
+                ><span style="color: var(--text-2)">Core</span
+                ><span style="color: var(--text-3)">/</span
+                ><span>Cycle 14</span>
+                <div class="spacer"></div>
+                <kbd>⌘K</kbd>
+              </div>
+              <div class="focus-card">
+                <div class="fc-top">
+                  <svg class="icon" viewBox="0 0 16 16">
+                    <circle cx="8" cy="8" r="6" />
+                    <path
+                      d="M8 8V2a6 6 0 0 1 6 6z"
+                      fill="currentColor"
+                      stroke="none"
+                    />
+                  </svg>
+                  <span class="mono">ENG-402</span>
+                  <div class="spacer"></div>
+                  <span class="badge">In Progress</span>
+                </div>
+                <div class="fc-title">Refine 1px specular border tokens</div>
+                <div class="meter-label">
+                  <span>LUMINOSITY · 6% WHITE</span><b>72%</b>
+                </div>
+                <div class="meter"><i></i></div>
+              </div>
+              <ul class="rows">
+                <li class="row">
+                  <span class="id mono">ENG-401</span
+                  ><span>Zero drop-shadow elevation</span
+                  ><span class="state mono">Done</span>
+                </li>
+                <li class="row">
+                  <span class="id mono">ENG-403</span
+                  ><span>Tabular mono timestamps</span
+                  ><span class="state mono">Review</span>
+                </li>
+                <li class="row">
+                  <span class="id mono">ENG-404</span
+                  ><span>Keyboard-first command bar</span
+                  ><span class="state mono">Todo</span>
+                </li>
+              </ul>
+            </section>
+
+            <label class="cmd" aria-label="Command bar">
+              <svg
+                class="icon"
+                viewBox="0 0 16 16"
+                style="color: var(--text-3)"
+              >
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="m10.5 10.5 3 3" />
+              </svg>
+              <input placeholder="Filter issues or run action" />
+              <kbd>ESC</kbd>
+            </label>
+
+            <section class="raised" aria-label="All issues">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 92px">ID</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Owner</th>
+                    <th style="text-align: right">Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono muted">ENG-398</td>
+                    <td class="t-title">
+                      Migrate surface tokens to the luminance ladder
+                    </td>
+                    <td>
+                      <span class="status s-done"><i></i>Done</span>
+                    </td>
+                    <td><span class="avatar">AK</span></td>
+                    <td class="mono muted" style="text-align: right">09:41</td>
+                  </tr>
+                  <tr aria-selected="true">
+                    <td class="mono muted">ENG-402</td>
+                    <td class="t-title">Refine 1px specular border tokens</td>
+                    <td><span class="badge">In Progress</span></td>
+                    <td><span class="avatar">ML</span></td>
+                    <td class="mono muted" style="text-align: right">11:02</td>
+                  </tr>
+                  <tr>
+                    <td class="mono muted">ENG-405</td>
+                    <td class="t-title">
+                      Audit focus ring contrast on charcoal
+                    </td>
+                    <td>
+                      <span class="status s-risk"><i></i>At risk</span>
+                    </td>
+                    <td><span class="avatar">JS</span></td>
+                    <td class="mono muted" style="text-align: right">
+                      Yesterday
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="mono muted">ENG-407</td>
+                    <td class="t-title">
+                      Command palette loses selection on resize
+                    </td>
+                    <td>
+                      <span class="status s-block"><i></i>Blocked</span>
+                    </td>
+                    <td><span class="avatar">RT</span></td>
+                    <td class="mono muted" style="text-align: right">Dec 08</td>
+                  </tr>
+                  <tr>
+                    <td class="mono muted">ENG-409</td>
+                    <td class="t-title">Document keyboard shortcuts</td>
+                    <td>
+                      <span class="status"><i></i>Todo</span>
+                    </td>
+                    <td><span class="avatar">—</span></td>
+                    <td class="mono muted" style="text-align: right">Dec 07</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+
+          <div class="col">
+            <section class="raised" aria-label="New issue">
+              <div class="panel-head">
+                New issue
+                <div class="spacer"></div>
+                <kbd>C</kbd>
+              </div>
+              <form onsubmit="return false;">
+                <div>
+                  <label for="t">Title</label>
+                  <input
+                    id="t"
+                    class="field"
+                    placeholder="Short, specific summary"
+                  />
+                </div>
+                <div>
+                  <label for="s">Team key</label>
+                  <input id="s" class="field invalid" value="core team" />
+                  <div class="err">Use 2–5 uppercase letters, e.g. ENG.</div>
+                </div>
+                <div>
+                  <label>Priority</label>
+                  <div class="seg" role="group">
+                    <button type="button">Low</button
+                    ><button type="button" aria-pressed="true">Medium</button
+                    ><button type="button">High</button
+                    ><button type="button">Urgent</button>
+                  </div>
+                </div>
+                <div>
+                  <label for="d">Description</label>
+                  <textarea
+                    id="d"
+                    class="field"
+                    placeholder="Add context, links or acceptance criteria"
+                  ></textarea>
+                </div>
+                <div class="form-foot">
+                  <button class="btn ghost" type="button">Cancel</button>
+                  <button class="btn primary" type="submit">
+                    Create issue <kbd>⌘↵</kbd>
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section>
+              <p class="section-title">Button states</p>
+              <div class="btns">
+                <button class="btn primary" type="button">Primary</button>
+                <button class="btn" type="button">Secondary</button>
+                <button class="btn ghost" type="button">Ghost</button>
+                <button class="btn danger" type="button">Delete</button>
+                <button class="btn" type="button" disabled>Disabled</button>
+              </div>
+            </section>
+
+            <section class="raised empty" aria-label="Triage">
+              <svg class="icon" viewBox="0 0 16 16">
+                <path d="M2 9h3l1 2h4l1-2h3M2.5 9 4 3.5h8L13.5 9v3.5h-11z" />
+              </svg>
+              <h3>Triage is clear</h3>
+              <p>New issues from integrations land here for review.</p>
+              <button class="btn" type="button">
+                Create issue <kbd>C</kbd>
+              </button>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -7,1716 +7,1114 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <title>Midnight Rhythm</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      :root {
-        color-scheme: dark;
-        font:
-          15px/1.4 "Trebuchet MS",
-          system-ui,
-          sans-serif;
-        color: #f4edff;
-        background: #121126;
-      }
-      body {
-        margin: 0;
-        min-height: 100svh;
-        display: grid;
-        align-items: center;
-        background:
-          radial-gradient(ellipse at 72% 28%, #302248, transparent 65%), #121126;
-      }
-      body,
-      h1,
-      h2,
-      .stat b {
-        color: #f4f4ff;
-      }
-      main {
-        width: min(100%, 1080px);
-        margin: auto;
-        padding: clamp(10px, 2.8vw, 32px);
-      }
-      header,
-      .stats,
-      .pad,
-      .transport,
-      footer,
-      .buttons {
-        display: flex;
-        align-items: center;
-      }
-      header {
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 12px;
-      }
-      h1 {
-        font-size: clamp(18px, 3vw, 34px);
-        letter-spacing: -0.045em;
-        margin: 0;
-        line-height: 1.05;
-      }
-      .logo {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .logo img {
-        width: 34px;
-        height: 34px;
-      }
-      .stats {
-        gap: clamp(12px, 3vw, 30px);
-      }
-      .stat {
-        display: grid;
-        line-height: 1.14;
-      }
-      .stat small {
-        font-size: 10px;
-        letter-spacing: 0.08em;
-        color: #bdb3d4;
-      }
-      .stat b {
-        font-variant-numeric: tabular-nums;
-        font-size: clamp(17px, 2.5vw, 26px);
-      }
-      .stage {
-        position: relative;
-        isolation: isolate;
-        overflow: hidden;
-        border: 1px solid #685a84;
-        border-radius: 18px;
-        background: #241b44;
-        box-shadow: 0 12px 35px #09061770;
-      }
-      canvas {
-        display: block;
-        width: 100%;
-        height: clamp(220px, 49svh, 490px);
-      }
-      .stage svg.rider {
-        width: 104px;
-        height: 88px;
-        position: absolute;
-        inset: 0 auto auto 0;
-        transform-origin: 50% 50%;
-        pointer-events: none;
-        overflow: visible;
-      }
-      .rider [data-sprite] {
-        display: none;
-      }
-      .rider[data-pose="coast"] [data-sprite="coast"],
-      .rider[data-pose="land"] [data-sprite="carve"],
-      .rider[data-pose="carve"] [data-sprite="carve"],
-      .rider[data-pose="flight"] [data-sprite="flight"] {
-        display: inline;
-      }
-      .pad.struck {
-        box-shadow: inset 0 -3px 0 #4ac6ac;
-      }
-      .pad.low.struck {
-        box-shadow: inset 0 -3px 0 #dd8a54;
-      }
-      .meter {
-        height: 3px;
-        background: #3b2e53;
-      }
-      .meter i {
-        display: block;
-        background: #aaffdd;
-        height: 100%;
-        transform-origin: left;
-        transform: scaleX(0);
-      }
-      .panel {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        padding: clamp(12px, 4vw, 48px);
-        background: linear-gradient(90deg, #17132504, #17132559);
-      }
-      .card {
-        max-width: min(94%, 390px);
-        padding: clamp(14px, 2vw, 24px);
-        border: 1px solid #a6a5b6;
-        border-top: 3px solid #ffad8c;
-        border-radius: 14px;
-        background: #1d263bf5;
-        box-shadow: 0 5px 28px #11102380;
-      }
-      h2 {
-        font-size: clamp(23px, 4vw, 38px);
-        letter-spacing: -0.055em;
-        margin: 0;
-        line-height: 1.06;
-      }
-      .card p {
-        color: #d8cee5;
-        margin: 9px 0 13px;
-      }
-      button {
-        font: inherit;
-        color: inherit;
-        cursor: pointer;
-        touch-action: manipulation;
-      }
-      button:focus-visible {
-        outline: 3px solid #fff;
-        outline-offset: 2px;
-      }
-      button:disabled {
-        cursor: default;
-      }
-      .buttons {
-        gap: 9px;
-      }
-      .action {
-        font-weight: bold;
-        border: 0;
-        border-radius: 7px;
-        background: #acf5d6;
-        color: #182c29;
-        padding: 8px 18px;
-      }
-      .sub,
-      .transport button {
-        background: #302844;
-        border: 1px solid #635875;
-        color: #e4d9ef;
-        border-radius: 7px;
-        padding: 7px 12px;
-      }
-      .pads {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-top: 10px;
-      }
-      .pad {
-        justify-content: space-between;
-        min-height: 54px;
-        border-radius: 12px;
-        padding: 8px clamp(12px, 2vw, 25px);
-        touch-action: none;
-        font-weight: bold;
-        border: 1px solid #5d8d83;
-        background: #213b3d;
-        color: #b6ffe4;
-      }
-      .pad.low {
-        border-color: #997363;
-        background: #463139;
-        color: #ffd7bd;
-      }
-      .pad:active,
-      .pad.struck {
-        background: #bcf6e0;
-        color: #192c29;
-      }
-      .pad.low:active,
-      .pad.low.struck {
-        background: #f8bc92;
-        color: #372737;
-      }
-      .pad em {
-        font-style: normal;
-        font-size: 1.4em;
-        margin-right: 8px;
-      }
-      kbd {
-        font:
-          11px/1.3 ui-monospace,
-          monospace;
-        padding: 3px 5px;
-        border: 1px solid currentColor;
-        border-radius: 4px;
-        opacity: 0.8;
-      }
-      footer {
-        justify-content: space-between;
-        gap: 10px;
-        color: #c6b8d4;
-        margin-top: 10px;
-        font-size: 13px;
-      }
-      #time {
-        font-variant-numeric: tabular-nums;
-      }
-      .transport {
-        gap: 8px;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      .route-choice {
-        display: flex;
-        gap: 4px;
-        margin: 0 0 10px;
-      }
-      .route-choice button {
-        background: #28314a;
-        color: #e2e3ee;
-        border: 1px solid #75839d;
-        border-radius: 6px;
-        padding: 6px 12px;
-      }
-      .route-choice button[aria-pressed="true"] {
-        background: #abf6d7;
-        color: #0d2a27;
-        border-color: #abf6d7;
-      }
-      .section-name {
-        position: absolute;
-        top: 8px;
-        left: 12px;
-        padding: 3px 8px;
-        border-left: 2px solid #a4fbd9;
-        background: #151b32de;
-        color: #effdef;
-        font-weight: 700;
-        font-size: 12px;
-        pointer-events: none;
-      }
-      .card {
-        overflow: auto;
-        max-height: 100%;
-      }
-      .results {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 3px 15px;
-        margin: 10px 0;
-        color: #d8cee5;
-      }
-      .results b {
-        color: #fff;
-      }
-      @media (max-width: 500px) {
-        main {
-          padding: 10px;
-        }
-        .logo img {
-          display: none;
-        }
-        .stats {
-          gap: 12px;
-        }
-        canvas {
-          height: clamp(245px, 57svh, 490px);
-        }
-        .panel {
-          align-items: flex-start;
-          padding: 9px;
-        }
-        .card {
-          max-width: 83%;
-        }
-        .pad {
-          min-height: 66px;
-        }
-        footer {
-          flex-wrap: wrap;
-        }
-      }
-      @media (max-height: 460px) and (orientation: landscape) {
-        main {
-          padding: 5px 12px;
-        }
-        header {
-          margin: 0 0 4px;
-        }
-        .logo img {
-          height: 22px;
-          width: 22px;
-        }
-        canvas {
-          height: clamp(145px, 52svh, 235px);
-        }
-        .pad {
-          min-height: 40px;
-        }
-        .pads,
-        footer {
-          margin-top: 4px;
-        }
-        .card {
-          padding: 9px 16px;
-        }
-        .card p {
-          margin: 3px 0 6px;
-        }
-        .results {
-          margin: 4px 0;
-        }
-      }
-      @media (pointer: coarse) {
-        kbd {
-          display: none;
-        }
-        .transport button,
-        .action,
-        .route-choice button,
-        .sub {
-          min-height: 44px;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./club.css" />
+
+    <link rel="stylesheet" href="./poses.css" />
+    <link rel="stylesheet" href="./results.css" />
+    <link rel="stylesheet" href="./energy.css" />
   </head>
-  <body>
+  <body data-phase="ready">
+    <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path
+          d="m8 4 8 8-8 8"
+          stroke="currentColor"
+          stroke-width="4"
+          fill="none"
+        />
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 32 32">
+        <path
+          d="m15 1 5.8 9.5L31 12l-7 8.1 1.7 10-10-4.9L6 30l1-10L0 12l10-2Z"
+          fill="currentColor"
+        />
+      </symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24">
+        <path d="M2 8h4l6-5v18l-6-5H2z" fill="currentColor" />
+        <path
+          d="M15 8q4 4 0 8m3-11q7 7 0 14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.3"
+        />
+      </symbol>
+      <symbol id="i-muted" viewBox="0 0 24 24">
+        <path d="M2 8h4l6-5v18l-6-5H2z" fill="currentColor" />
+        <path
+          d="m16 9 6 6m-6 0 6-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.3"
+        />
+      </symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M6 2h12v6c0 4-2 7-5 7v4h4v3H7v-3h4v-4c-3 0-5-3-5-7z"
+        />
+        <path
+          d="M6 5H2q0 7 7 7m9-7h4q0 7-7 7"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="2.5"
+        />
+      </symbol>
+      <symbol id="i-sync" viewBox="0 0 24 24">
+        <path
+          d="M5 2v20m7-20v20m7-20v20"
+          stroke="currentColor"
+          stroke-width="2.5"
+        />
+        <path d="M2 9h6v5H2zm7-5h6v5H9zm7 10h6v5h-6z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M5 3h5v18H5zm9 0h5v18h-5z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M5 2 22 12 5 22Z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-note" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M7 5 21 2v14c0 4-8 6-8 1 0-2 3-3 5-3V8l-8 2v8c0 4-8 6-8 1 0-2 3-3 5-3z"
+        />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <g stroke="currentColor" stroke-width="2.5" fill="none">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 6v6l4 2" />
+        </g>
+      </symbol>
+    </svg>
     <main>
-      <header>
-        <div class="logo">
-          <img
-            src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjkwIiBoZWlnaHQ9IjkwIiByeD0iMjEiIGZpbGw9IiMyMDE5NDQiLz48cGF0aCBkPSJNMTcgNjloNjJNMTcgMzFoNjIiIHN0cm9rZT0iIzhiNzVjYiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTQ1IDU0VjI3bDI0LTZ2MjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E1ZmZkYyIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZWxsaXBzZSBjeD0iMzkiIGN5PSI1OCIgcng9IjEwIiByeT0iNyIgZmlsbD0iI2E1ZmZkYyIvPjxlbGxpcHNlIGN4PSI2MiIgY3k9IjUxIiByeD0iMTAiIHJ5PSI3IiBmaWxsPSIjZmZhNjdiIi8+PHBhdGggZD0ibTIyIDc4IDEwLTUgOCAzIDE2LTcgOCAzIDEzLTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U5YWRmZiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4K"
-            alt=""
-          />
-          <h1 id="name"></h1>
-        </div>
-        <div class="stats">
-          <div class="stat">
-            <small id="scoreLabel"></small><b id="score">0</b>
-          </div>
-          <div class="stat">
-            <small id="comboLabel"></small><b id="combo">0×</b>
-          </div>
-        </div>
-      </header>
       <section class="stage">
-        <canvas id="scene" aria-label="Two note lanes"></canvas>
+        <canvas id="scene"></canvas>
         <svg
+          xmlns="http://www.w3.org/2000/svg"
           id="rider"
           class="rider"
           data-pose="coast"
           aria-hidden="true"
           viewBox="0 0 104 88"
+          width="104"
+          height="88"
+          stroke-linejoin="round"
+          stroke-linecap="round"
         >
           <defs>
-            <g id="bird-art">
+            <!-- The two tails turn about the knot, independently of the head and wings. -->
+            <g id="mr-streamer">
               <path
-                d="M49 6C64 1 79 7 82 22C87 39 82 54 69 63C55 74 32 70 23 56C15 42 21 25 33 19C37 13 43 8 49 6Z"
-                fill="#0d1c35"
-                stroke="#91bace"
-                stroke-width="1.7"
+                d="M35 42C25 34 21 41 13 35L2 37L6 42L1 47C15 53 23 39 33 48Z"
+                fill="#b82a55"
+                stroke="#171632"
+                stroke-width="2.1"
+              />
+              <path d="M6 46C15 48 19 43 23 43L15 43Z" fill="#ff7e71" />
+              <path
+                d="M35 42C27 27 10 39 -2 23L-1 32L-7 33C1 42 15 41 23 41Q27 41 31 47Z"
+                fill="#ff4757"
+                stroke="#171632"
+                stroke-width="2.3"
               />
               <path
-                d="M69 14C80 16 80 29 76 38C77 45 72 57 62 62C51 67 40 65 35 58C32 53 33 47 36 43C47 43 53 37 55 26C57 17 63 12 69 14Z"
-                fill="#fdf3dc"
+                d="M0 27C9 36 24 30 31 39C22 34 10 39 0 31Z"
+                fill="#ff9582"
               />
               <path
-                d="M68 16C74 13 78 15 79 19L81 22L77 24C74 20 71 20 68 20Z"
-                fill="#223149"
-              />
-              <ellipse cx="72" cy="24" rx="2.2" ry="3.1" fill="#132139" />
-              <circle cx="73" cy="23" r=".7" fill="#fff" />
-              <path d="M77 28L91 33L77 36Z" fill="#ffb86c" />
-              <path d="M77 33L91 33L77 36Z" fill="#dc704f" />
-              <path d="M29 33Q45 40 57 34L60 39Q43 45 27 39Z" fill="#ff786a" />
-              <path
-                d="M27 32Q15 23 3 26L12 32L3 35Q16 38 29 37Z"
-                fill="#fd6c63"
-              />
-              <path
-                d="M26 35Q11 35 7 44L17 42L17 46Q23 41 30 39Z"
-                fill="#e04755"
+                d="M8 32L5 38M12 33L10 39"
+                fill="none"
+                stroke="#ffe59b"
+                stroke-width="1.8"
               />
             </g>
-            <g id="sled-art">
+            <g id="mr-chest">
               <path
-                d="M8 70Q38 75 73 69Q84 67 94 59"
-                fill="none"
-                stroke="#fbbd70"
-                stroke-width="5.5"
-                stroke-linecap="round"
+                d="M33 36C24 39 18 51 18 56L12 54Q13 64 23 65C30 72 54 72 62 63Q70 52 60 38Z"
+                fill="#3c389a"
+                stroke="#171632"
+                stroke-width="2.6"
               />
               <path
-                d="M11 72Q54 78 77 69"
-                fill="none"
-                stroke="#fff1cd"
-                stroke-width="1.4"
+                d="M24 60Q33 68 46 63L57 55L52 67Q32 71 24 60"
+                fill="#242157"
               />
               <path
-                d="M25 61L27 69M71 57L74 66"
-                fill="none"
-                stroke="#d09468"
-                stroke-width="3"
+                d="M44 42C32 49 29 60 36 65Q42 70 55 66Q70 60 60 43Z"
+                fill="#fff9de"
               />
               <path
-                d="M13 60L72 55Q80 55 87 49L86 54Q79 62 74 63L15 66Z"
-                fill="#c75d4e"
+                d="M35 59Q45 67 62 57Q60 66 48 67Q36 68 35 59"
+                fill="#f7cfae"
+              />
+            </g>
+            <g id="mr-collar">
+              <path
+                d="M30 36C41 41 56 41 66 37Q70 41 65 46Q50 55 30 46Z"
+                fill="#ff4056"
+                stroke="#171632"
+                stroke-width="2.1"
+              />
+              <path d="M38 44Q52 48 66 42Q62 48 49 48Z" fill="#bf254d" />
+              <path
+                d="M35 42L41 45M55 43L62 41"
+                stroke="#ff9c80"
+                stroke-width="2"
               />
               <path
-                d="M15 60L73 55Q82 54 87 49"
-                fill="none"
-                stroke="#ffde93"
+                d="M28 38Q34 36 36 43Q37 49 29 50Q22 48 24 42Z"
+                fill="#ff4856"
+                stroke="#171632"
+                stroke-width="2"
+              />
+              <path d="M27 42L31 40" stroke="#ffab81" stroke-width="1.7" />
+            </g>
+            <!-- Broad, slightly curved wing. The visible face and underside have separate ink. -->
+            <g id="mr-wing">
+              <path
+                d="M2 -5Q-2 -9 -12 -6Q-23 -4 -28 2Q-27 6 -17 7Q-4 9 3 4"
+                fill="#4542ac"
+                stroke="#171632"
                 stroke-width="2.5"
               />
+              <path d="M-26 2Q-12 -7 -2 -5Q-13 -6 -20 -2Z" fill="#9291ff" />
+              <path d="M-24 3Q-15 6 1 1Q-9 10 -24 3" fill="#252064" />
+              <path d="M-6 -4L-9 4" stroke="#7375ed" stroke-width="1.7" />
             </g>
-          </defs>
-          <g data-sprite="coast">
-            <use href="#sled-art" />
-            <g transform="translate(9 0) scale(.85)">
-              <use href="#bird-art" />
-              <path d="M34 37Q19 46 24 57Q29 59 41 43" fill="#36445e" />
+            <g id="mr-foot">
               <path
-                d="M39 63Q44 65 49 67L35 68Z M55 63L70 64L60 68Z"
-                fill="#f9ab61"
+                d="M-7 -6Q-1 -10 4 -6L6 -4Q12 -5 13 -2Q16 2 10 3L-7 3Q-12 0 -7 -6Z"
+                fill="#ffc82f"
+                stroke="#171632"
+                stroke-width="2.3"
+              />
+              <path d="M-8 -1Q-4 1 13 0Q11 2 -6 2Z" fill="#f28337" />
+              <path d="M-4 -5L1 -5" stroke="#fff6a9" stroke-width="1.9" />
+              <path d="M6 -4L8 -2" stroke="#cb602c" stroke-width="1.3" />
+            </g>
+            <g id="mr-eye">
+              <ellipse rx="4.4" ry="6.8" fill="#181331" />
+              <path d="M-3 2Q1 6 3 1Q3 5 0 5Q-3 5 -3 2" fill="#7963df" />
+              <circle cx="-1.1" cy="-2.8" r="1.9" fill="white" />
+              <circle cx="1.7" cy="1.2" r="0.85" fill="#fffbdb" />
+            </g>
+            <g id="mr-star">
+              <path
+                d="M0 -8L2.65 -2.8L8 -2L4 2L5 7.5L0 4.8L-5 7.5L-4.1 2L-8 -2L-2.6 -2.8Z"
               />
             </g>
-          </g>
-          <g data-sprite="carve">
-            <use href="#sled-art" />
-            <g transform="translate(1 7) rotate(15 60 41) scale(.95 .79)">
-              <use href="#bird-art" />
-              <path d="M37 38Q23 41 12 50Q26 55 46 44" fill="#354962" />
-              <path d="M47 64L59 66L52 70L42 67Z" fill="#f7ad62" />
-            </g>
-          </g>
-          <g data-sprite="flight">
-            <g transform="translate(2 -2) rotate(-12 60 38)">
-              <use href="#bird-art" />
+            <g id="mr-head">
+              <!-- Far ear cup, asymmetric feathers, indigo cap, cream heart-shaped mask. -->
               <path
-                d="M38 38Q16 31 7 10Q9 39 23 49Q31 48 43 41Z"
-                fill="#324761"
-                stroke="#9cbdd0"
+                d="M68 15C83 10 88 34 76 36L72 34Z"
+                fill="#ffd337"
+                stroke="#171632"
+                stroke-width="2.5"
+              />
+              <path
+                d="M32 31Q27 16 40 9L36 2Q44 1 49 6Q55 0 65 2L60 7C72 7 79 15 79 26Q83 36 73 41Q61 47 40 40Z"
+                fill="#423da6"
+                stroke="#171632"
+                stroke-width="2.8"
+              />
+              <path d="M40 4L48 8L44 10ZM51 8L60 4L57 8Z" fill="#8982ff" />
+              <path
+                d="M41 30Q35 11 67 11Q57 11 53 16Q47 17 41 30"
+                fill="#7874ef"
+              />
+              <path
+                d="M38 30C41 13 54 11 61 20C67 12 74 14 77 25Q83 35 72 40Q58 47 43 39Z"
+                fill="#fff9e5"
+              />
+              <path d="M43 35Q59 44 77 35Q66 47 44 39" fill="#ffdfbe" />
+              <path
+                d="M39 13Q47 3 60 8"
+                fill="none"
+                stroke="#938aff"
+                stroke-width="2.7"
+              />
+              <path
+                d="M40 30Q41 15 53 15Q58 15 61 20Q68 11 74 18"
+                fill="none"
+                stroke="#211b52"
+                stroke-width="1.35"
+              />
+              <ellipse cx="49.5" cy="34" rx="5" ry="2.55" fill="#ff938b" />
+              <ellipse cx="75.1" cy="32" rx="2.7" ry="2.1" fill="#ff938b" />
+              <path
+                d="M47 35L48 33M50 35L51 33"
+                stroke="#e86271"
+                stroke-width="1"
+              />
+              <g class="mr-eyes">
+                <g style="display: var(--mr-open, inline)">
+                  <use href="#mr-eye" x="54.6" y="26.9" />
+                  <use
+                    href="#mr-eye"
+                    transform="translate(70.6 25.4) scale(.83 .93)"
+                  />
+                </g>
+                <path
+                  d="M50 29L58 27L51 23M68 26L73 22M68 26L74 28"
+                  style="display: var(--mr-squeeze, none)"
+                  fill="none"
+                  stroke="#211634"
+                  stroke-width="2.8"
+                />
+                <g
+                  style="display: var(--mr-focus, none)"
+                  stroke="#211634"
+                  stroke-width="2.5"
+                >
+                  <path d="M48 22L58 26M67 25L74 21" fill="none" />
+                  <path
+                    d="M52 24Q51 32 55 31Q58 31 57 26ZM69 25Q69 31 72 29Q74 28 72 23Z"
+                    fill="#211634"
+                  />
+                  <path
+                    d="M54 26L55 26M71 25L71 25.4"
+                    stroke="white"
+                    stroke-width="1.5"
+                  />
+                </g>
+                <g style="display: var(--mr-wink, none)">
+                  <path
+                    d="M49 29Q54 23 58 28L51 24"
+                    fill="none"
+                    stroke="#211634"
+                    stroke-width="2.75"
+                  />
+                  <use
+                    href="#mr-eye"
+                    transform="translate(70.6 25.4) scale(.83 .93)"
+                  />
+                </g>
+              </g>
+              <path
+                d="M58.5 33.4Q64 29 70 33Q69 39 65.5 39Q61 39 58.5 33.4Z"
+                fill="#ff7e3b"
+                stroke="#241738"
+                stroke-width="1.85"
+              />
+              <path
+                d="M59 33.4Q64 28.6 70.5 33Q65 36 59 33.4Z"
+                fill="#ffd034"
+                stroke="#241738"
                 stroke-width="1.4"
               />
+              <path d="M62 35.6Q65 36 68 35Q66 38.3 62 35.6" fill="#c72448" />
+              <!-- An over-ear band wraps behind the tuft. -->
               <path
-                d="M20 61L6 63L16 69L29 65 M39 66L24 73L35 76L47 68"
-                fill="#ffae66"
+                d="M28 27C27 9 46 -4 63 6Q38 3 36 27Z"
+                fill="#ffc528"
+                stroke="#171632"
+                stroke-width="2.4"
               />
+              <path
+                d="M31 17Q36 5 49 5"
+                fill="none"
+                stroke="#fff5af"
+                stroke-width="2"
+              />
+              <path
+                d="M29 17L37 18L36 24L28 24Z"
+                fill="#ff9045"
+                stroke="#171632"
+                stroke-width="1.75"
+              />
+              <ellipse
+                cx="35"
+                cy="28.8"
+                rx="12.4"
+                ry="14.3"
+                fill="#222044"
+                stroke="#171632"
+                stroke-width="2.2"
+              />
+              <circle
+                cx="31.5"
+                cy="28.5"
+                r="13.2"
+                fill="#ffad21"
+                stroke="#171632"
+                stroke-width="2.5"
+              />
+              <circle cx="31" cy="27.3" r="11.6" fill="#ffde35" />
+              <path
+                d="M22 24Q25 18 31 18"
+                stroke="#fffaca"
+                stroke-width="2.55"
+                fill="none"
+              />
+              <path
+                d="M34 38Q40 36 41 31"
+                stroke="#eb772c"
+                stroke-width="1.6"
+                fill="none"
+              />
+              <use
+                href="#mr-star"
+                transform="translate(31.6 28.1) rotate(-13) scale(1.03)"
+                fill="#ff3648"
+                stroke="#bd273d"
+                stroke-width="1"
+              />
+              <path
+                d="M25.5 28L29 26.5L29.6 24"
+                stroke="#ff9073"
+                stroke-width="1.2"
+                fill="none"
+              />
+            </g>
+            <!-- Rocket tail, deck, and suspension are kept separate from the bird's center of mass. -->
+            <g id="mr-jet">
+              <path
+                d="M27 69L3 66L7 70L-8 73L11 76L6 79L27 75Z"
+                fill="#3fe6ed"
+                stroke="#17204c"
+                stroke-width="1.6"
+              />
+              <path d="M26 71L9 70L13 73L1 73L26 75Z" fill="#e1fff0" />
+            </g>
+            <g id="mr-board">
+              <path
+                d="M24 69L65 69L54 78L30 78L25 75L20 76L19 69Z"
+                fill="#4a46bb"
+                stroke="#151534"
+                stroke-width="2.4"
+              />
+              <path
+                d="M27 73L36 73M47 75L55 75M40 74L42 74"
+                stroke="#b5ffed"
+                stroke-width="2.4"
+              />
+              <path
+                d="M13 64Q43 70 68 64L81 58Q80 66 69 70Q44 75 21 70Z"
+                fill="#09c9d0"
+                stroke="#121637"
+                stroke-width="2.7"
+              />
+              <path
+                d="M19 66Q45 71 68 65L77 61Q74 67 64 67Q44 72 24 68Z"
+                fill="#aaffeb"
+              />
+              <path
+                d="M26 76L29 71M30 77L33 72"
+                stroke="#22184f"
+                stroke-width="1.9"
+              />
+              <path
+                d="M56 72L61 68L65 68L60 72ZM63 71L67 67L71 67L68 70Z"
+                fill="#f6ffec"
+              />
+            </g>
+            <g id="mr-tailwind">
+              <path
+                d="M18 71L-12 70M12 64L-2 63M25 80L9 80"
+                fill="none"
+                stroke="#b9fff4"
+                stroke-width="1.8"
+              />
+            </g>
+            <g id="mr-shine">
+              <path
+                d="M0 -6Q1 -1 5 0Q1 1 0 6Q-1 1 -5 0Q-1 -1 0 -6"
+                fill="#fffccd"
+                stroke="#ffab39"
+                stroke-width="1.2"
+              />
+            </g>
+            <!-- Removable stage costume. The star on the cuffs echoes the headphones. -->
+            <g id="mr-mitt" stroke="#151434" stroke-width="2.6">
+              <path
+                d="M-16 -8Q-13 -18 -1 -18L9 -17Q19 -15 20 -5Q22 5 16 12Q10 18 -6 15L-19 8Z"
+                fill="var(--mitt)"
+              />
+              <path
+                d="M-5 -16Q13 -19 17 -9L15 1Q10 -12 -10 -9Z"
+                fill="var(--mitt-lit)"
+                stroke="none"
+              />
+              <path
+                d="M-6 -14Q-3 -17 7 -14"
+                stroke="white"
+                stroke-width="2.6"
+                fill="none"
+              />
+              <path
+                d="M17 -5Q19 9 11 12L-5 14L-9 7Q8 11 17 -5Z"
+                fill="var(--mitt-dark)"
+                stroke="none"
+              />
+              <path
+                d="M-16 -1Q-7 -6 -2 0Q3 0 2 5Q1 11 -8 10Q-13 10 -16 7"
+                fill="var(--mitt)"
+                stroke-width="2.2"
+              />
+              <path
+                d="M-12 0Q-7 -2 -4 1"
+                stroke="var(--mitt-lit)"
+                fill="none"
+                stroke-width="2"
+              />
+              <path
+                d="M-1 -7Q7 -5 8 -1M10 -9Q14 -8 15 -5"
+                fill="none"
+                stroke="var(--mitt-dark)"
+                stroke-width="1.5"
+              />
+              <path
+                d="M-25 -10L-14 -11Q-11 -3 -13 12L-25 11Q-28 -1 -25 -10Z"
+                fill="#5253cb"
+              />
+              <path
+                d="M-26 -6L-14 -7L-14 -3L-26 -2ZM-25 7L-14 7L-14 10L-25 10Z"
+                stroke="none"
+                fill="#faffdd"
+              />
+              <use
+                href="#mr-star"
+                transform="translate(-18 1) scale(.78)"
+                fill="#ffe239"
+                stroke-width="1.9"
+              />
+            </g>
+            <!-- Foreshortened high-top with a chunky rubber sole and a winged ankle patch. -->
+            <g id="mr-boot" stroke="#171532" stroke-width="2.5">
+              <path
+                d="M-20 6L-25 -10L-12 -13L-4 -10L6 -19Q14 -21 17 -13L18 10Q15 18 4 18Q-2 17 -14 11Z"
+                fill="var(--boot)"
+              />
+              <path
+                d="M-15 9L-3 -1L7 -7L14 -6L14 12L6 15L-1 14Z"
+                fill="var(--boot-dark)"
+                stroke="none"
+              />
+              <path
+                d="M-4 -10Q8 -25 15 -13L15 -7Q8 -13 -1 -5Z"
+                fill="#fff2c5"
+                stroke-width="1.9"
+              />
+              <path
+                d="M13 -18Q17 -19 19 -12L20 11Q19 20 9 19L1 17L1 12Q11 14 11 7Z"
+                fill="#ffdb43"
+              />
+              <path
+                d="M19 -5L15 -5M20 0L15 0M20 5L15 5M18 11L14 10"
+                fill="none"
+                stroke-width="1.8"
+              />
+              <path
+                d="M-6 -8L-2 -4M-11 -8L-6 -3"
+                stroke="#fff7d4"
+                stroke-width="2.5"
+              />
+              <path
+                d="M-22 -7L-26 -17L-8 -3L-17 3L-28 -5Z"
+                fill="#fff4ba"
+                stroke-width="1.8"
+              />
+              <circle cx="-11" cy="4" r="7" fill="#ffdb43" stroke-width="2.1" />
+              <use
+                href="#mr-star"
+                transform="translate(-11 4) rotate(-9) scale(.63)"
+                stroke="none"
+                fill="#cd2757"
+              />
+              <path d="M1 2L7 -1M2 6L7 3" stroke="#fff5cf" stroke-width="2.4" />
+            </g>
+            <g id="mr-battle-face">
+              <use href="#mr-head" />
+              <circle
+                cx="31.5"
+                cy="28.5"
+                r="10.5"
+                fill="none"
+                stroke="var(--mr-ring,transparent)"
+                stroke-width="1.8"
+              />
+              <path
+                d="M58 34Q62 36 70 33Q70 43 65 43Q60 42 58 34Z"
+                fill="#9a203e"
+                stroke="#231532"
+                stroke-width="1.6"
+              />
+              <path d="M62 40Q64 37 68 39Q67 43 62 40" fill="#ff8193" />
+              <path
+                d="M20 18L18 12L25 15L25 9L32 15"
+                fill="#ffe445"
+                stroke="#211635"
+                stroke-width="1.8"
+                style="display: var(--mr-crown, none)"
+              />
+              <g style="display: var(--mr-spark-eyes, none)">
+                <use
+                  href="#mr-star"
+                  transform="translate(54.5 27) scale(.49)"
+                  fill="#ffe434"
+                />
+                <use
+                  href="#mr-star"
+                  transform="translate(70.5 25.4) scale(.42)"
+                  fill="#ffe434"
+                />
+              </g>
+            </g>
+            <g id="mr-twisted">
+              <path
+                d="M29 37Q19 40 17 53L8 57L17 61Q23 74 47 68Q65 64 60 39Z"
+                fill="#443aa2"
+                stroke="#151434"
+                stroke-width="2.7"
+              />
+              <path d="M13 57L24 56Q25 65 41 67Q22 70 19 59Z" fill="#27225a" />
+              <path
+                d="M42 42Q28 55 37 64Q47 71 57 59Q65 49 51 42Z"
+                fill="#fff6de"
+              />
+              <path d="M37 58Q47 65 58 54Q50 71 37 62Z" fill="#fcd4b8" />
+            </g>
+            <g id="mr-seated">
+              <path
+                d="M17 47L45 32Q64 34 69 59Q64 71 42 69Q24 68 17 47Z"
+                fill="#43399e"
+                stroke="#151434"
+                stroke-width="2.7"
+              />
+              <path
+                d="M34 46Q57 39 66 58Q56 66 44 65Q36 62 34 46Z"
+                fill="#fff8e5"
+              />
+              <path d="M40 55Q47 62 62 58Q47 69 40 55" fill="#fbd4bb" />
+            </g>
+          </defs>
+
+          <g class="mr-combo" display="none">
+            <path
+              d="M39 52L-8 48L7 54L-19 56L32 64Z"
+              fill="#ffe63a"
+              stroke="#191633"
+              stroke-width="2"
+            />
+            <path d="M25 55L3 52L15 56L-1 57L25 59Z" fill="#fffadc" />
+            <path
+              d="M26 73L-16 74L-4 77L-23 83L26 78Z"
+              fill="#ff6a43"
+              stroke="#191633"
+              stroke-width="2"
+            />
+            <path d="M21 75L-7 78L11 78L8 80L23 77Z" fill="#fff366" />
+            <g class="mr-gold">
+              <use
+                href="#mr-star"
+                transform="translate(14 12) rotate(-22) scale(.78)"
+                fill="#ffdd32"
+                stroke="#211934"
+                stroke-width="2.3"
+              />
+              <use href="#mr-shine" x="6" y="2" />
+              <use href="#mr-shine" x="67" y="-3" />
+            </g>
+          </g>
+          <g data-sprite="coast">
+            <use href="#mr-tailwind" />
+            <use href="#mr-jet" class="mr-boost" />
+            <use href="#mr-board" />
+            <g class="mr-breathe">
+              <g transform="translate(58 48) rotate(163) scale(.84 .78)">
+                <use href="#mr-wing" />
+              </g>
+              <use href="#mr-chest" />
+              <use href="#mr-streamer" class="mr-ribbon" />
+              <use href="#mr-collar" />
+              <g transform="translate(31 50) rotate(-30) scale(.83)">
+                <use href="#mr-wing" class="mr-flap" />
+              </g>
+              <g class="mr-nod"><use href="#mr-head" /></g>
+            </g>
+            <use
+              href="#mr-foot"
+              transform="translate(35 64) rotate(2) scale(.95 .88)"
+            />
+            <use
+              href="#mr-foot"
+              transform="translate(58 62.7) rotate(-6) scale(.96 .92)"
+            />
+          </g>
+
+          <g
+            data-sprite="flight"
+            display="none"
+            style="--mr-open: none; --mr-wink: inline"
+          >
+            <path
+              d="M39 71Q19 82 -3 75L9 81L-4 82Q19 89 41 74Z"
+              fill="#a8fff1"
+            />
+            <g class="mr-kick">
+              <g transform="rotate(-15 44 68) translate(1 2)">
+                <use href="#mr-jet" class="mr-boost" />
+                <use href="#mr-board" />
+              </g>
+            </g>
+            <g transform="translate(-2 -4) rotate(-8 47 40)">
+              <g transform="translate(60 47) rotate(192) scale(.84 .92)">
+                <use href="#mr-wing" />
+              </g>
+              <g transform="rotate(-30 32 42)">
+                <use href="#mr-streamer" class="mr-ribbon" />
+              </g>
+              <use href="#mr-chest" />
+              <use href="#mr-collar" />
+              <g transform="translate(31 47) rotate(50) scale(1.17 .94)">
+                <use href="#mr-wing" class="mr-flap" />
+              </g>
+              <use href="#mr-head" />
+            </g>
+            <use
+              href="#mr-foot"
+              transform="translate(31 63) rotate(17) scale(.93 1)"
+            />
+            <use
+              href="#mr-foot"
+              transform="translate(60 58) rotate(-33) scale(1.04 1.2)"
+            />
+            <use href="#mr-shine" x="82" y="12" />
+          </g>
+
+          <g
+            data-sprite="carve"
+            transform="translate(-3 0)"
+            display="none"
+            style="--mr-open: none; --mr-focus: inline"
+          >
+            <path
+              d="M53 63L3 55L13 61L-9 60L7 66L-9 66L34 71Z"
+              fill="#ff7853"
+              stroke="#191632"
+              stroke-width="1.8"
+            />
+            <path d="M25 65L2 62L13 66Z" fill="#ffef86" />
+            <use href="#mr-jet" class="mr-boost" />
+            <use
+              href="#mr-board"
+              transform="rotate(6 51 67) translate(-1 -1)"
+            />
+            <g transform="translate(-2 12) scale(1 .8)">
+              <g transform="translate(58 51) rotate(215) scale(.81 1.08)">
+                <use href="#mr-wing" />
+              </g>
+              <use href="#mr-chest" />
+              <g transform="rotate(17 33 43) scale(1.1 1)">
+                <use href="#mr-streamer" class="mr-ribbon" />
+              </g>
+              <use href="#mr-collar" />
+            </g>
+            <use
+              href="#mr-foot"
+              transform="translate(29 62) rotate(7) scale(.92 .81)"
+            />
+            <use
+              href="#mr-foot"
+              transform="translate(55 63) rotate(-5) scale(.94 .87)"
+            />
+            <g transform="translate(32 49) rotate(22) scale(1.12 .93)">
+              <use href="#mr-wing" class="mr-flap" />
+            </g>
+            <g class="mr-hunker">
+              <use
+                href="#mr-head"
+                transform="translate(-1 10) rotate(15 55 32)"
+              />
+            </g>
+            <path
+              class="mr-skid"
+              d="M28 80Q45 85 83 72Q70 83 24 85L32 83Z"
+              fill="#fff2a8"
+              stroke="#f5874a"
+              stroke-width=".8"
+            />
+          </g>
+
+          <g
+            data-sprite="land"
+            display="none"
+            style="--mr-open: none; --mr-squeeze: inline"
+          >
+            <g
+              class="mr-puff"
+              fill="#e2fffa"
+              stroke="#3acada"
+              stroke-width="1.35"
+            >
+              <path d="M33 78L-4 80L7 75Q-1 66 11 68Q7 60 18 65L20 71Z" />
+              <path d="M60 79L78 70Q89 66 85 73Q91 74 88 78Z" />
+              <path d="M32 80L27 85L51 81L58 84L63 79Z" />
+            </g>
+            <use href="#mr-board" />
+            <g transform="translate(1 16) scale(1 .75)">
+              <g transform="translate(60 47) rotate(173) scale(.93 1.04)">
+                <use href="#mr-wing" />
+              </g>
+              <use href="#mr-chest" />
+              <use href="#mr-streamer" />
+              <use href="#mr-collar" />
+              <g transform="translate(32 47) rotate(6)">
+                <use href="#mr-wing" />
+              </g>
+            </g>
+            <use href="#mr-foot" transform="translate(29 64) rotate(4)" />
+            <use href="#mr-foot" transform="translate(61 62) rotate(-9)" />
+            <use href="#mr-head" transform="translate(0 13) scale(1 .9)" />
+          </g>
+          <!-- The stage advances these cels from its audio clock. No animation timer owns a hit. -->
+          <g class="mr-action" display="none">
+            <g class="mr-deck">
+              <use href="#mr-jet" class="mr-boost" />
+              <use href="#mr-board" />
+            </g>
+
+            <g class="mr-striker">
+              <g class="mr-lift">
+                <g transform="translate(-4 4) rotate(-32 31 42)">
+                  <use href="#mr-streamer" class="mr-stream" />
+                </g>
+                <use href="#mr-twisted" />
+                <use
+                  href="#mr-collar"
+                  transform="translate(-5 -2) rotate(-7 45 44)"
+                />
+                <g transform="translate(27 47)">
+                  <use href="#mr-wing" class="mr-backhand" />
+                </g>
+                <use href="#mr-foot" transform="translate(25 64) rotate(17)" />
+                <use
+                  href="#mr-foot"
+                  class="mr-knee"
+                  transform="translate(54 59) rotate(-33)"
+                />
+                <g transform="translate(-8 -1) rotate(-7 48 36)">
+                  <use href="#mr-battle-face" class="mr-attack-head" />
+                </g>
+              </g>
+
+              <g class="mr-slide">
+                <use
+                  href="#mr-wing"
+                  transform="translate(54 40) rotate(157) scale(1.02 .9)"
+                />
+                <use href="#mr-seated" />
+                <g
+                  transform="translate(-10 -3) rotate(12 31 42) scale(1.2 1.1)"
+                >
+                  <use href="#mr-streamer" class="mr-stream" />
+                </g>
+                <use
+                  href="#mr-collar"
+                  transform="translate(-8 6) rotate(8 45 44)"
+                />
+                <path
+                  d="M29 46Q15 47 5 68Q4 72 12 70Q26 66 34 51"
+                  fill="#534ebc"
+                  stroke="#171632"
+                  stroke-width="2.8"
+                />
+                <path d="M9 66L23 56L15 65Z" fill="#797ffd" />
+                <use href="#mr-foot" transform="translate(43 64) rotate(3)" />
+                <g transform="translate(-15 4) rotate(11 42 34)">
+                  <use href="#mr-battle-face" class="mr-attack-head" />
+                </g>
+              </g>
+            </g>
+
+            <g class="mr-strike-leg">
+              <path
+                class="mr-long"
+                d="M49 57Q61 48 70 51L89 48L92 65L65 66Q52 70 49 57Z"
+                fill="#343277"
+                stroke="#171632"
+                stroke-width="2.6"
+              />
+              <path
+                class="mr-long"
+                d="M57 55L79 52L80 56L56 60Z"
+                fill="#8886fb"
+              />
+              <path
+                class="mr-long"
+                d="M72 52L74 64M77 52L79 64"
+                stroke="#fff4bf"
+                stroke-width="2.2"
+              />
+              <path
+                class="mr-fold"
+                d="M50 57Q52 48 58 49Q63 47 72 59L69 66Q60 69 54 64Z"
+                fill="#4944a1"
+                stroke="#151434"
+                stroke-width="2.5"
+              />
+              <path
+                class="mr-fold"
+                d="M53 56Q55 49 60 52L64 56Z"
+                fill="#8886fb"
+              />
+              <g class="mr-shoe">
+                <use href="#mr-boot" />
+              </g>
+            </g>
+
+            <g class="mr-strike-arm">
+              <path
+                class="mr-long"
+                d="M44 48Q52 40 62 41L88 27L94 39L65 54Q46 62 44 48Z"
+                fill="#4c47bb"
+                stroke="#171532"
+                stroke-width="2.8"
+              />
+              <path
+                class="mr-long"
+                d="M49 48L63 44L83 33L83 37L61 48Z"
+                fill="#979aff"
+              />
+              <path
+                class="mr-long"
+                d="M47 51Q55 55 67 49L83 41Q57 59 47 51Z"
+                fill="#2d2569"
+              />
+              <path
+                class="mr-fold"
+                d="M39 50Q44 46 57 47L68 42Q79 42 75 53Q63 56 56 59Q44 61 39 55Z"
+                fill="#4b43a8"
+                stroke="#171532"
+                stroke-width="2.6"
+              />
+              <path
+                class="mr-fold"
+                d="M43 51Q48 48 65 47L54 52Z"
+                fill="#958eff"
+              />
+              <g class="mr-punch">
+                <use href="#mr-mitt" />
+              </g>
             </g>
           </g>
         </svg>
-        <div class="meter"><i id="meter"></i></div>
-        <span id="station" class="section-name" hidden></span>
-        <div class="panel" id="panel">
-          <div class="card">
-            <h2 id="heading"></h2>
-            <p id="details"></p>
-            <div class="results" id="results" hidden></div>
-            <div class="route-choice" id="routes">
-              <button type="button" id="tour"></button>
-              <button type="button" id="encore"></button>
-            </div>
-            <div class="buttons">
-              <button type="button" class="action" id="start"></button
-              ><button type="button" class="sub" id="retry" hidden></button>
-            </div>
+
+        <div class="board">
+          <div class="score">
+            <small id="scoreLabel"></small><b id="score">0</b>
+          </div>
+          <div class="combo">
+            <b id="combo">0×</b> <small id="comboLabel"></small>
           </div>
         </div>
-      </section>
-      <div class="pads">
-        <button class="pad" id="high" type="button">
-          <span><em>↑</em><span id="fly"></span></span><kbd>F / ↑</kbd></button
-        ><button class="pad low" id="low" type="button">
-          <span><em>↓</em><span id="sled"></span></span><kbd>J / ↓</kbd>
-        </button>
-      </div>
-      <footer>
-        <span><b id="track"></b> · 112 BPM · <span id="time">0:00</span></span>
-        <div class="transport">
-          <button id="sound" type="button"></button
-          ><button id="pause" type="button" disabled></button>
+        <output id="chain" hidden></output>
+        <div class="playing-song">
+          <b id="track"></b><span id="station" hidden></span
+          ><span id="time">0:00</span>
         </div>
-      </footer>
+        <div class="meter"><i id="meter"></i></div>
+        <div class="pads">
+          <button class="pad" id="high" type="button">
+            <em>↑</em><span id="fly"></span><kbd>F / ↑</kbd>
+          </button>
+          <button class="pad low" id="low" type="button">
+            <em>↓</em><span id="sled"></span><kbd>J / ↓</kbd>
+          </button>
+        </div>
+      </section>
+      <div id="panel">
+        <div class="card">
+          <div class="art" id="gallery">
+            <div class="vinyl"><div></div></div>
+            <div class="jacket"><div id="cover" class="artwork"></div></div>
+            <svg class="sticker" viewBox="0 0 90 90" aria-hidden="true">
+              <path
+                d="M10 30 34 27 44 4 55 26 83 28 64 50 70 78 45 66 20 79 24 51Z"
+                fill="#ffdf48"
+                stroke="#191638"
+                stroke-width="5"
+              />
+              <path
+                d="M27 39h33m-25-5v13m18-13v13"
+                fill="none"
+                stroke="#191638"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+              <path
+                d="M34 53q11 10 20 0"
+                fill="none"
+                stroke="#191638"
+                stroke-width="4"
+              />
+            </svg>
+            <button id="listen" type="button" aria-pressed="false">
+              <svg><use href="#i-play" /></svg><span></span
+              ><i class="bars" aria-hidden="true"
+                ><i></i><i></i><i></i><i></i><i></i
+              ></i>
+            </button>
+          </div>
+          <div class="info">
+            <div class="label-row">
+              <div class="track-no">TRACK <b id="number"></b></div>
+              <div class="hi">
+                <svg><use href="#i-trophy" /></svg><span id="best-label"></span>
+                <b id="record"></b>
+              </div>
+            </div>
+            <h2 id="heading" aria-live="polite"></h2>
+            <span id="mix"></span>
+            <div class="meta">
+              <span
+                ><svg><use href="#i-note" /></svg><b id="bpm"></b> BPM</span
+              ><span
+                ><svg><use href="#i-clock" /></svg><b id="length"></b></span
+              ><span id="notes-count"></span>
+            </div>
+            <div id="results" hidden></div>
+            <div id="settings">
+              <div role="group" id="variants">
+                <button id="easy" type="button"></button
+                ><button
+                  id="standard"
+                  type="button"
+                  aria-pressed="true"
+                ></button
+                ><button id="duet" type="button"></button>
+              </div>
+            </div>
+            <p id="details"></p>
+            <div class="buttons">
+              <button type="button" class="action" id="start"></button
+              ><button type="button" class="sub" id="practice"></button>
+              <button type="button" class="sub" id="full-song" hidden></button>
+              <button type="button" class="sub" id="retry" hidden></button>
+              <button
+                type="button"
+                class="sub"
+                id="select-song"
+                hidden
+              ></button>
+            </div>
+          </div>
+          <div class="selector">
+            <button type="button" class="stepper" id="previous">
+              <svg><use href="#i-arrow" /></svg>
+            </button>
+            <div id="routes" role="group">
+              <button type="button" id="tour"></button
+              ><button type="button" id="encore"></button>
+              <button type="button" id="plains"></button
+              ><button type="button" id="summit"></button
+              ><button type="button" id="rush"></button>
+            </div>
+            <button type="button" class="stepper" id="next">
+              <svg><use href="#i-arrow" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle
+              cx="32"
+              cy="32"
+              r="28"
+              fill="#191638"
+              stroke="#fff8ed"
+              stroke-width="3"
+            />
+            <path
+              d="M10 29A22 22 0 0 1 29 10m25 26A22 22 0 0 1 37 54"
+              stroke="#ff4378"
+              fill="none"
+              stroke-width="3"
+            />
+            <use
+              href="#i-star"
+              x="15"
+              y="15"
+              width="34"
+              height="34"
+              color="#ffdf48"
+            />
+          </svg>
+          <h1 id="name"></h1>
+        </div>
+        <nav>
+          <button type="button" id="adjust"></button>
+          <button type="button" id="how">?</button>
+          <button type="button" id="sound"></button>
+          <button type="button" id="pause" disabled></button>
+        </nav>
+      </header>
+      <dialog id="trainer" aria-labelledby="trainer-title">
+        <h2 id="trainer-title"></h2>
+        <p id="trainer-copy"></p>
+        <label
+          ><span id="part-label"></span
+          ><select id="part"></select
+        ></label>
+        <label
+          ><span id="speed-label"></span
+          ><select id="speed">
+            <option value="0.7">70%</option>
+            <option value="0.85" selected>85%</option>
+            <option value="1">100%</option>
+          </select></label
+        >
+        <div class="buttons">
+          <button type="button" class="sub" id="cancel-practice"></button>
+          <button type="button" class="action" id="run-practice"></button>
+        </div>
+      </dialog>
+      <dialog id="sync" aria-labelledby="sync-title">
+        <h2 id="sync-title"></h2>
+        <p id="sync-copy"></p>
+        <label
+          ><span id="offset-label"></span>
+          <output id="offset-value" for="offset"></output>
+          <input
+            type="range"
+            min="-180"
+            max="180"
+            step="5"
+            id="offset"
+            value="0"
+        /></label>
+        <div class="buttons">
+          <button type="button" class="sub" id="zero"></button>
+          <button type="button" class="action" id="apply"></button>
+        </div>
+      </dialog>
+
+      <dialog id="help" aria-labelledby="help-title">
+        <div class="dj artwork"></div>
+        <h2 id="help-title"></h2>
+        <div id="tutorial"></div>
+        <div class="buttons">
+          <button type="button" class="action" id="got-it"></button>
+        </div>
+      </dialog>
     </main>
-    <script>
-      "use strict";
-      const $ = (id) => document.getElementById(id);
-      const zh = (() => {
-        try {
-          return (
-            (window.parent !== window &&
-              window.parent.document.documentElement.lang) ||
-            navigator.language
-          ).startsWith("zh");
-        } catch {
-          return navigator.language.startsWith("zh");
-        }
-      })();
-      const words = zh
-        ? {
-            name: "企鹅午夜节拍",
-            track: "午夜末班车",
-            encoreTrack: "桥上回声",
-            released: "提前松开",
-            play: "开始演奏",
-            pause: "暂停",
-            resume: "继续演奏",
-            restart: "重新开始",
-            complete: "演奏结束",
-            paused: "已暂停",
-            intro:
-              "音符过星门时击打，有光带的长按到尾端。准确率达到 65% 通关。",
-            wait: "准备好时，从刚才的节拍继续。",
-            score: "得分",
-            combo: "连击",
-            best: "最长连击",
-            fly: "展翅起飞",
-            sled: "雪橇滑行",
-            sound: "声音",
-            routes: ["夜班", "安可"],
-            stations: ["发车", "灯市", "跨江桥", "终点站"],
-            hold: "长按",
-            held: "长音",
-            stray: "空拍",
-            early: "偏早",
-            late: "偏晚",
-            accuracy: "准确率",
-            record: "本档最高",
-            practice: "练习",
-            clear: "通关",
-            again: "再演奏一次",
-            error: "音频无法启动，请重试。",
-            scenery: "上下两条节奏轨道",
-          }
-        : {
-            name: "Midnight Rhythm",
-            track: "Last Train After Midnight",
-            encoreTrack: "Echoes on the Bridge",
-            released: "Released early",
-            play: "Play track",
-            pause: "Pause",
-            resume: "Resume",
-            restart: "Restart",
-            complete: "Track complete",
-            paused: "Paused",
-            intro:
-              "Strike at the star gate. Hold ribbon notes to the end. Finish with 65% accuracy to clear the route.",
-            wait: "Pick up from the same beat when you are ready.",
-            score: "Score",
-            combo: "Combo",
-            best: "Best combo",
-            fly: "Take flight",
-            sled: "Ride the sled",
-            sound: "Sound",
-            routes: ["Night ride", "Encore"],
-            stations: [
-              "Departure",
-              "Lantern market",
-              "River bridge",
-              "Terminus",
-            ],
-            hold: "Hold",
-            held: "Holds",
-            stray: "Off beat",
-            early: "Early",
-            late: "Late",
-            accuracy: "Accuracy",
-            record: "Route best",
-            practice: "Practice",
-            clear: "Cleared",
-            again: "Play again",
-            error: "Audio could not start. Try again.",
-            scenery: "Upper and lower rhythm lanes",
-          };
-      document.documentElement.lang = zh ? "zh" : "en";
-      document.title = words.name;
-      for (const [id, key] of [
-        ["name", "name"],
-        ["track", "track"],
-        ["fly", "fly"],
-        ["sled", "sled"],
-        ["scoreLabel", "score"],
-        ["comboLabel", "combo"],
-        ["pause", "pause"],
-        ["retry", "restart"],
-      ])
-        $(id).textContent = words[key];
-      $("scene").setAttribute("aria-label", words.scenery);
-      const beat = 60 / 112,
-        bars = 16,
-        endBeat = bars * 4 + 2,
-        duration = endBeat * beat;
-      // Each four-bar station has its own phrase. The optional third value is a sustain in beats.
-      const stations = [
-        [
-          [0, 0],
-          [2, 1],
-          [4, 1],
-          [6, 0],
-          [8, 0, 1.5],
-          [10, 1],
-          [12, 0],
-          [14, 1],
-        ],
-        [
-          [0, 1],
-          [1.5, 0],
-          [3, 1],
-          [4, 0, 2],
-          [7, 1],
-          [8, 1],
-          [9.5, 0],
-          [11, 0],
-          [12, 1, 2],
-          [15, 0],
-        ],
-        [
-          [0, 0, 2],
-          [3, 1],
-          [4, 0],
-          [5.5, 1],
-          [7, 0],
-          [8, 1, 2],
-          [11, 0],
-          [12, 1],
-          [13.5, 0],
-          [15, 1],
-        ],
-        [
-          [0, 1],
-          [1, 0],
-          [2, 1],
-          [4, 0, 1.5],
-          [6, 1],
-          [7, 0],
-          [8, 1],
-          [9.5, 0],
-          [11, 1],
-          [12, 0, 1.5],
-        ],
-      ];
-      const fills = [
-        [
-          [1, 1],
-          [3, 0],
-          [7, 1],
-          [11, 0],
-          [13, 1],
-          [15, 0],
-        ],
-        [
-          [0.5, 0],
-          [2.5, 1],
-          [6.5, 0],
-          [8.5, 1],
-          [10.5, 0],
-          [14.5, 1],
-        ],
-        [
-          [2.5, 0],
-          [4.5, 1],
-          [6.5, 1],
-          [10.5, 0],
-          [12.5, 1],
-          [14.5, 0],
-        ],
-        [
-          [0.5, 0],
-          [2.5, 0],
-          [3.5, 1],
-          [5.5, 0],
-          [7.5, 1],
-          [10.5, 1],
-          [13.5, 1],
-          [14, 0],
-        ],
-      ];
-      let route = 0;
-      let chart = [];
-      const records = [0, 0];
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem("midnight-rhythm.route-bests") || "[]",
-        );
-        for (let i = 0; i < 2; i++)
-          if (Number.isSafeInteger(saved[i]) && saved[i] > 0)
-            records[i] = saved[i];
-      } catch {}
-      function chooseRoute(index) {
-        route = index;
-        chart = stations.flatMap((phrase, section) => {
-          const steps = route
-            ? [...phrase, ...fills[section]].sort((a, b) => a[0] - b[0])
-            : phrase;
-          return steps.map(([step, lane, length = 0]) => ({
-            time: (2 + 16 * section + step) * beat,
-            lane,
-            length: length * beat,
-          }));
-        });
-        $("track").textContent = route ? words.encoreTrack : words.track;
-        ["tour", "encore"].forEach((id, i) => {
-          $(id).textContent = words.routes[i];
-          $(id).setAttribute("aria-pressed", String(i === route));
-        });
-      }
-      chooseRoute(0);
-      for (const [index, id] of ["tour", "encore"].entries())
-        $(id).onclick = () => {
-          chooseRoute(index);
-          setPanel("ready");
-          draw(0);
-        };
-      const mint = "#a4fbd9",
-        peach = "#ffc398",
-        canvas = $("scene"),
-        ctx = canvas.getContext("2d"),
-        motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let audio = null,
-        bus = null,
-        noise = null,
-        origin = 0,
-        nextTick = 0,
-        timer = 0,
-        frame = 0,
-        phase = "ready",
-        muted = false,
-        notes = [],
-        points = 0,
-        combo = 0,
-        best = 0,
-        counts = [0, 0, 0],
-        missedPresses = 0,
-        heldNotes = 0,
-        activeHold = null,
-        lastHit = null,
-        action = null;
-      const elapsed = () =>
-        audio ? Math.max(0, audio.currentTime - origin) : 0;
-      function tone(hz, when, length, volume, wave = "sine", endHz = hz) {
-        const osc = audio.createOscillator(),
-          env = audio.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(hz, when);
-        osc.frequency.exponentialRampToValueAtTime(endHz, when + length);
-        env.gain.setValueAtTime(0.0001, when);
-        env.gain.exponentialRampToValueAtTime(volume, when + 0.012);
-        env.gain.exponentialRampToValueAtTime(0.0001, when + length);
-        osc.connect(env).connect(bus);
-        osc.start(when);
-        osc.stop(when + length + 0.02);
-      }
-      function hiss(when, length, volume, cutoff) {
-        const src = audio.createBufferSource(),
-          filter = audio.createBiquadFilter(),
-          env = audio.createGain();
-        src.buffer = noise;
-        filter.type = "highpass";
-        filter.frequency.value = cutoff;
-        env.gain.setValueAtTime(volume, when);
-        env.gain.exponentialRampToValueAtTime(0.0001, when + length);
-        src.connect(filter).connect(env).connect(bus);
-        src.start(when);
-        src.stop(when + length);
-      }
-      const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
-      const roots = [50, 46, 53, 48],
-        encoreRoots = [53, 48, 50, 46],
-        encoreLead = [
-          [12, 10, 7, 5, 3, 7, 10, 7],
-          [7, 5, 3, 0, 3, 7, 5, 10],
-          [5, 7, 12, 10, 7, 3, 5, 7],
-          [10, 7, 5, 3, 7, 10, 12, 15],
-        ],
-        lead = [
-          [0, 7, 10, 7, 12, 10, 7, 3],
-          [0, 5, 7, 10, 7, 5, 3, 0],
-          [0, 3, 7, 12, 10, 7, 3, 7],
-          [0, 7, 5, 3, 0, 3, 5, 7],
-        ];
-      function schedule() {
-        if (phase !== "playing") return;
-        while (
-          nextTick < endBeat * 2 &&
-          origin + (nextTick * beat) / 2 < audio.currentTime + 0.2
-        ) {
-          const tick = nextTick++,
-            bar = Math.floor(tick / 8),
-            pos = tick % 8,
-            when = origin + (tick * beat) / 2;
-          if (when < audio.currentTime - 0.03) continue;
-          const section = Math.floor(bar / 4);
-          const root =
-            (route ? encoreRoots : roots)[bar % 4] + (section === 3 ? 5 : 0);
-          if (bar >= bars) {
-            if (pos === 0) tone(hz(62), when, beat * 1.8, 0.12);
-            continue;
-          }
-          if (pos % 4 === 0) tone(130, when, 0.16, 0.28, "sine", 44);
-          if (pos % 4 === 2) {
-            hiss(when, 0.11, 0.11, 1250);
-            tone(155, when, 0.09, 0.045, "triangle", 90);
-          }
-          if (section >= 2 && (pos === 3 || pos === 7))
-            tone(hz(root + 19), when, beat * 0.18, 0.045, "sine");
-          if (section === 1 && pos % 2 === 1)
-            tone(hz(root + 24), when, beat * 0.24, 0.032, "sine");
-          hiss(when, pos % 2 ? 0.055 : 0.035, pos % 2 ? 0.022 : 0.038, 5800);
-          if (pos % 2 === 0)
-            tone(
-              hz(root - 12 + (pos === 6 ? 7 : 0)),
-              when,
-              beat * 0.7,
-              0.17,
-              "triangle",
-            );
-          if (pos === 0 || pos === 4) {
-            for (const n of [0, bar % 4 === 0 || bar % 4 === 3 ? 3 : 4, 7])
-              tone(hz(root + n + 12), when, beat * 1.22, 0.035, "sine");
-          }
-          if (route && (pos === 3 || pos === 6)) {
-            tone(hz(root + 7), when, beat * 0.32, 0.09, "triangle");
-          }
-          const melody = route ? encoreLead : lead;
-          const pitch = hz(
-            root + 12 + melody[bar % 4][pos] + (bar >= 8 && bar < 12 ? 12 : 0),
-          );
-          if (pos !== 3 || bar % 2 === 1)
-            tone(
-              pitch,
-              when,
-              beat * (pos % 4 === 0 ? 0.75 : 0.36),
-              pos % 2 ? 0.054 : 0.086,
-              "triangle",
-            );
-        }
-      }
-      function syncSound() {
-        if (bus)
-          bus.gain.setTargetAtTime(muted ? 0 : 0.64, audio.currentTime, 0.015);
-        $("sound").setAttribute("aria-pressed", String(!muted));
-        $("sound").textContent = words.sound + (muted ? " ×" : " ♪");
-      }
-      $("sound").onclick = () => {
-        muted = !muted;
-        syncSound();
-      };
-      syncSound();
-      function scoreView() {
-        $("score").textContent = points.toLocaleString();
-        $("combo").textContent = combo + "×";
-      }
-      function setPanel(state) {
-        phase = state;
-        const p = $("panel");
-        p.hidden = state === "playing";
-        $("results").hidden = state !== "done";
-        $("retry").hidden = state !== "paused";
-        $("routes").hidden = state === "playing" || state === "paused";
-        $("station").hidden = state !== "playing";
-        $("pause").disabled = state !== "playing";
-        $("high").disabled = $("low").disabled = state !== "playing";
-        $("heading").textContent =
-          state === "done"
-            ? words.complete
-            : state === "paused"
-              ? words.paused
-              : $("track").textContent;
-        $("details").textContent =
-          state === "done"
-            ? words.score + " · " + points.toLocaleString()
-            : state === "paused"
-              ? words.wait
-              : words.intro;
-        $("start").textContent =
-          state === "done"
-            ? words.again
-            : state === "paused"
-              ? words.resume
-              : words.play;
-        if (state === "done") {
-          const holds = chart.filter((note) => note.length > 0).length;
-          const accuracy = Math.round(
-            (100 * (counts[0] + 0.7 * counts[1] + 0.5 * heldNotes)) /
-              (chart.length + 0.5 * holds + missedPresses),
-          );
-          const grade =
-            accuracy >= 95
-              ? "S"
-              : accuracy >= 85
-                ? "A"
-                : accuracy >= 75
-                  ? "B"
-                  : accuracy >= 65
-                    ? "C"
-                    : "D";
-          $("details").textContent =
-            words.routes[route] +
-            " · " +
-            (accuracy >= 65 ? words.clear : words.practice) +
-            " " +
-            grade +
-            " · " +
-            accuracy +
-            "% " +
-            words.accuracy;
-          records[route] = Math.max(records[route], points);
-          try {
-            localStorage.setItem(
-              "midnight-rhythm.route-bests",
-              JSON.stringify(records),
-            );
-          } catch {}
-          $("panel").dataset.grade = grade;
-          $("results").replaceChildren();
-          for (const [name, val] of [
-            ["Perfect", counts[0]],
-            ["Great", counts[1]],
-            ["Miss", counts[2]],
-            [words.best, best],
-            [words.held, heldNotes + "/" + holds],
-            [words.record, records[route]],
-          ]) {
-            const item = document.createElement("span");
-            item.textContent = name + " · ";
-            const b = document.createElement("b");
-            b.textContent = val;
-            item.append(b);
-            $("results").append(item);
-          }
-        }
-      }
-      async function start() {
-        if (phase === "starting") return;
-        const resume = phase === "paused";
-        phase = "starting";
-        try {
-          if (!resume) {
-            if (audio && audio.state !== "closed") await audio.close();
-            audio = new (window.AudioContext || window.webkitAudioContext)();
-            bus = audio.createGain();
-            bus.connect(audio.destination);
-            noise = audio.createBuffer(
-              1,
-              Math.ceil(audio.sampleRate * 0.16),
-              audio.sampleRate,
-            );
-            const v = noise.getChannelData(0);
-            for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
-            notes = chart.map((note) => ({ ...note, hit: false }));
-            points = combo = best = nextTick = 0;
-            missedPresses = heldNotes = 0;
-            activeHold = null;
-            lastHit = null;
-            action = null;
-            counts = [0, 0, 0];
-            scoreView();
-            syncSound();
-          }
-          await audio.resume();
-          if (!resume) origin = audio.currentTime + 0.12;
-          setPanel("playing");
-          schedule();
-          clearInterval(timer);
-          timer = setInterval(schedule, 35);
-          tick();
-        } catch {
-          setPanel("ready");
-          $("details").textContent = words.error;
-        }
-      }
-      async function pause() {
-        if (phase !== "playing") return;
-        activeHold = null;
-        setPanel("paused");
-        cancelAnimationFrame(frame);
-        clearInterval(timer);
-        await audio.suspend();
-        $("start").focus();
-      }
-      $("start").onclick = start;
-      $("pause").onclick = pause;
-      $("retry").onclick = () => {
-        setPanel("ready");
-        start();
-      };
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) void pause();
-      });
-      function finishHold(t) {
-        if (activeHold && t >= activeHold.note.time + activeHold.note.length) {
-          const lane = activeHold.note.lane;
-          heldNotes++;
-          points += 80;
-          activeHold = null;
-          lastHit = { t, lane, label: words.held + " +80" };
-          tone(hz(lane ? 69 : 81), audio.currentTime, 0.13, 0.085);
-          scoreView();
-        }
-      }
-      function release(control) {
-        if (activeHold?.control !== control) return;
-        if (phase === "playing") {
-          const t = elapsed();
-          finishHold(t);
-          if (activeHold) {
-            lastHit = {
-              t,
-              lane: activeHold.note.lane,
-              label: words.released,
-              miss: true,
-            };
-          }
-        }
-        activeHold = null;
-      }
-      function strike(lane, control) {
-        if (phase !== "playing") return;
-        const t = elapsed();
-        action = { lane, t };
-        judge(lane, t, control);
-        draw(t);
-      }
-      function judge(lane, t, control) {
-        let nearest = null,
-          diff = 0.205;
-        for (const n of notes) {
-          const d = Math.abs(n.time - t);
-          if (!n.hit && n.lane === lane && d <= diff) {
-            nearest = n;
-            diff = d;
-          }
-        }
-        if (!nearest) {
-          if (t >= chart[0].time - 0.205) {
-            missedPresses++;
-            points = Math.max(0, points - 25);
-            combo = 0;
-            lastHit = { t, lane, label: words.stray, miss: true };
-            scoreView();
-          }
-          return;
-        }
-        nearest.hit = true;
-        const perfect = diff <= 0.125;
-        counts[perfect ? 0 : 1]++;
-        combo++;
-        best = Math.max(best, combo);
-        points += (perfect ? 120 : 75) + Math.min(40, (combo - 1) * 2);
-        if (nearest.length && control) activeHold = { note: nearest, control };
-        lastHit = {
-          t,
-          lane,
-          label: nearest.length
-            ? words.hold
-            : perfect
-              ? "Perfect"
-              : t < nearest.time
-                ? words.early
-                : words.late,
-        };
-        tone(
-          hz(lane ? 62 : 74),
-          audio.currentTime,
-          0.082,
-          perfect ? 0.085 : 0.055,
-          "sine",
-        );
-        scoreView();
-      }
-      const keyLane = { f: 0, ArrowUp: 0, j: 1, ArrowDown: 1 };
-      document.addEventListener("keydown", (e) => {
-        if (
-          e.repeat &&
-          (e.key === "Enter" || e.key === " ") &&
-          e.target.closest(".pad")
-        )
-          e.preventDefault();
-        if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
-        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        if (phase === "playing" && key in keyLane) {
-          e.preventDefault();
-          strike(keyLane[key], "key:" + e.code);
-        } else if (
-          key === " " &&
-          phase === "playing" &&
-          !e.target.closest("button")
-        ) {
-          e.preventDefault();
-          void pause();
-        }
-      });
-      document.addEventListener("keyup", (e) => release("key:" + e.code));
-      window.addEventListener("blur", () => {
-        activeHold = null;
-      });
-      for (const [id, lane] of [
-        ["high", 0],
-        ["low", 1],
-      ]) {
-        const pad = $(id);
-        pad.onpointerdown = (e) => {
-          if (e.button !== 0) return;
-          e.preventDefault();
-          pad.setPointerCapture(e.pointerId);
-          strike(lane, "pointer:" + e.pointerId);
-        };
-        pad.onpointerup =
-          pad.onpointercancel =
-          pad.onlostpointercapture =
-            (e) => release("pointer:" + e.pointerId);
-        pad.onkeydown = (e) => {
-          if (e.key !== " " && e.key !== "Enter") return;
-          e.preventDefault();
-          if (!e.repeat) strike(lane, "key:" + e.code);
-        };
-        pad.onclick = (e) => {
-          if (e.detail === 0) strike(lane);
-        };
-      }
-      function tick() {
-        if (phase !== "playing") return;
-        const t = elapsed();
-        finishHold(t);
-        for (const n of notes) {
-          if (!n.hit && t > n.time + 0.205) {
-            n.hit = true;
-            combo = 0;
-            counts[2]++;
-            lastHit = { t, lane: n.lane, label: "Miss", miss: true };
-            scoreView();
-          }
-        }
-        draw(t);
-        if (t >= duration) {
-          clearInterval(timer);
-          setPanel("done");
-          $("start").focus();
-          return;
-        }
-        frame = requestAnimationFrame(tick);
-      }
-      function ellipse(x, y, rx, ry, colour, rotation = 0) {
-        ctx.fillStyle = colour;
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      function line(x1, y1, x2, y2, colour, weight) {
-        ctx.strokeStyle = colour;
-        ctx.lineWidth = weight;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-      function shape(points, colour) {
-        ctx.fillStyle = colour;
-        ctx.beginPath();
-        ctx.moveTo(...points[0]);
-        for (const p of points.slice(1)) ctx.lineTo(...p);
-        ctx.closePath();
-        ctx.fill();
-      }
-      function stars(w, h, t) {
-        for (let i = 0; i < 38; i++) {
-          const x = (i * 173.1 + 64) % w,
-            y = (i * i * 7.3 + 23) % (h * 0.68);
-          const glow = 0.35 + 0.3 * Math.sin(i + (motion ? t * 0.6 : 0));
-          ctx.fillStyle = "rgba(255,244,213," + glow + ")";
-          ctx.fillRect(x, y, i % 5 ? 1.2 : 2, i % 5 ? 1.2 : 2);
-        }
-      }
-      const daylight = matchMedia("(prefers-color-scheme: light)");
-      function nightRail(w, h, t) {
-        const drift = motion ? t : 0,
-          day = daylight.matches;
-        const glow = ctx.createLinearGradient(0, h * 0.13, w, h * 0.38);
-        glow.addColorStop(0, "#57d6de02");
-        glow.addColorStop(0.42, day ? "#fac3df88" : "#66e3e982");
-        glow.addColorStop(0.62, day ? "#ffbd8c66" : "#a586fb77");
-        glow.addColorStop(1, "#b1d5ff05");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.12, h * 0.34);
-        ctx.bezierCurveTo(
-          w * 0.18,
-          h * 0.02,
-          w * 0.29,
-          h * 0.38,
-          w * 0.51,
-          h * 0.19,
-        );
-        ctx.bezierCurveTo(
-          w * 0.7,
-          -h * 0.04,
-          w * 0.88,
-          h * 0.2,
-          w * 1.1,
-          h * 0.025,
-        );
-        ctx.bezierCurveTo(
-          w * 0.78,
-          h * 0.38,
-          w * 0.75,
-          h * 0.04,
-          w * 0.53,
-          h * 0.26,
-        );
-        ctx.bezierCurveTo(
-          w * 0.28,
-          h * 0.5,
-          w * 0.21,
-          h * 0.13,
-          -w * 0.12,
-          h * 0.41,
-        );
-        ctx.fill();
-        const moonX = w * 0.78,
-          moonY = h * 0.23,
-          radius = Math.min(w * 0.113, h * 0.142);
-        const halo = ctx.createRadialGradient(
-          moonX,
-          moonY,
-          radius * 0.75,
-          moonX,
-          moonY,
-          radius * 1.72,
-        );
-        halo.addColorStop(0, day ? "#ffdbb8c2" : "#fcba9b9c");
-        halo.addColorStop(1, "#ffc7b100");
-        ctx.fillStyle = halo;
-        ctx.fillRect(
-          moonX - radius * 1.72,
-          moonY - radius * 1.72,
-          radius * 3.44,
-          radius * 3.44,
-        );
-        ellipse(moonX, moonY, radius, radius, day ? "#fff1cf" : "#ffe3b8");
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(moonX, moonY, radius, 0, Math.PI * 2);
-        ctx.clip();
-        for (let i = 0; i < 6; i++)
-          line(
-            moonX - radius,
-            moonY + i * radius * 0.15,
-            moonX + radius,
-            moonY + i * radius * 0.15,
-            day ? "#f1bcab" : "#edaeb3",
-            1 + i * 0.35,
-          );
-        ctx.restore();
-        for (let layer = 0; layer < 2; layer++) {
-          const span = h * (layer ? 0.31 : 0.44),
-            speed = drift * (layer ? 9 : 3),
-            bottom = h * (layer ? 0.66 : 0.6);
-          const shift = speed % span,
-            first = Math.floor(speed / span);
-          for (let j = -1; j <= w / span + 1; j++) {
-            const i = first + j,
-              x = j * span - shift,
-              peak =
-                bottom -
-                h * (0.11 + 0.17 * Math.abs(Math.sin(i * 1.73 + 0.8 + layer)));
-            shape(
-              [
-                [x - span * 0.4, bottom],
-                [x + span * 0.36, peak],
-                [x + span * 1.2, bottom],
-              ],
-              layer ? "#484f79" : "#656690",
-            );
-            shape(
-              [
-                [x + span * 0.36, peak],
-                [x + span * 0.49, peak + (bottom - peak) * 0.26],
-                [x + span * 0.39, peak + (bottom - peak) * 0.2],
-                [x + span * 0.29, peak + (bottom - peak) * 0.28],
-              ],
-              layer ? "#a2a5bc" : "#c4b6ce",
-            );
-          }
-        }
-        const valley = ctx.createLinearGradient(0, h * 0.54, 0, h * 0.87);
-        valley.addColorStop(0, "#555675");
-        valley.addColorStop(1, "#21334c");
-        ctx.fillStyle = valley;
-        ctx.beginPath();
-        ctx.moveTo(0, h * 0.69);
-        ctx.bezierCurveTo(
-          w * 0.18,
-          h * 0.6,
-          w * 0.35,
-          h * 0.72,
-          w * 0.51,
-          h * 0.65,
-        );
-        ctx.bezierCurveTo(w * 0.66, h * 0.6, w * 0.77, h * 0.71, w, h * 0.59);
-        ctx.lineTo(w, h * 0.9);
-        ctx.lineTo(0, h * 0.9);
-        ctx.fill();
-        const spacingPine = Math.max(26, h * 0.082),
-          treeOffset = drift * 18;
-        for (let k = -1; k < w / spacingPine + 2; k++) {
-          const n = k + Math.floor(treeOffset / spacingPine),
-            x = k * spacingPine - (treeOffset % spacingPine);
-          const snowLine = h * (0.745 + Math.sin(n * 1.76) * 0.012),
-            tall = h * (0.062 + 0.049 * Math.abs(Math.sin(n * 8.23)));
-          const ink = n % 3 ? "#243e53" : "#32475f";
-          shape(
-            [
-              [x, snowLine - tall],
-              [x + tall * 0.2, snowLine - tall * 0.49],
-              [x + tall * 0.12, snowLine - tall * 0.5],
-              [x + tall * 0.31, snowLine],
-              [x - tall * 0.32, snowLine],
-              [x - tall * 0.12, snowLine - tall * 0.46],
-              [x - tall * 0.21, snowLine - tall * 0.46],
-            ],
-            ink,
-          );
-        }
-        // The lit windows and overhead wire move at separate depths from the playing lanes.
-        const rail = h * 0.63,
-          unit = Math.max(63, h * 0.25),
-          track = w + unit * 4;
-        const trainX = w * 0.87 - ((drift * 16) % track);
-        for (let copy = -1; copy <= 1; copy++) {
-          const front = trainX + copy * track;
-          for (let car = 0; car < 3; car++) {
-            const x = front - car * (unit + 3);
-            if (x < -unit || x > w) continue;
-            const top = rail - h * 0.068,
-              hood = car === 0 ? unit * 0.14 : 0;
-            shape(
-              [
-                [x, rail],
-                [x, top + 4],
-                [x + 4, top],
-                [x + unit - hood - 3, top],
-                [x + unit, top + h * 0.042],
-                [x + unit, rail],
-              ],
-              "#363851",
-            );
-            line(
-              x + 3,
-              rail - h * 0.013,
-              x + unit - 3,
-              rail - h * 0.013,
-              "#ed8c78",
-              2.4,
-            );
-            for (let k = 0; k < 7; k++) {
-              const wx = x + unit * (0.06 + k * 0.12);
-              ctx.fillStyle = k % 3 === 0 ? "#ffdfa3" : "#b0a8aa";
-              ctx.fillRect(wx, top + h * 0.018, unit * 0.07, h * 0.018);
-            }
-            if (car === 0)
-              ellipse(x + unit - 2, rail - h * 0.017, 3, 1.5, "#fff2b8");
-          }
-        }
-        line(0, rail, w, rail, "#272a42", 4);
-        const spacing = h * 0.23,
-          slide = (drift * 11) % spacing;
-        for (let j = -1; j < w / spacing + 1; j++) {
-          const x = j * spacing - slide;
-          line(x, rail, x + spacing * 0.5, rail + h * 0.09, "#393b55", 3);
-          line(
-            x + spacing * 0.5,
-            rail + h * 0.09,
-            x + spacing,
-            rail,
-            "#393b55",
-            3,
-          );
-        }
-        const base = h * 0.86;
-        ctx.fillStyle = "#203047";
-        ctx.fillRect(0, base, w, h - base);
-        shape(
-          [
-            [0, base - 3],
-            [w, base - 3],
-            [w, base + 4],
-            [0, base + 7],
-          ],
-          "#d5dbe8",
-        );
-        const tie = Math.max(28, h * 0.09);
-        for (let x = -tie - ((drift * 66) % tie); x < w + tie; x += tie) {
-          line(x, base + 3, x - tie * 0.82, h, "#435068", 3);
-        }
-        line(0, h * 0.92, w, h * 0.92, "#e69386", 2);
-        line(0, h * 0.94, w, h * 0.94, "#1a213b", 3);
-      }
-      function paintRider(w, h, gate, lanes, t) {
-        // The strike owns the pose even before a note arrives. Only judge() owns score and timing.
-        const age =
-          activeHold && activeHold.note.lane === action?.lane
-            ? 0.2
-            : action
-              ? Math.max(0, t - action.t)
-              : Infinity;
-        const size = Math.max(0.68, Math.min(1.44, w / 620, h / 290));
-        const x = gate - 36 * size;
-        const ground = lanes[1] - 18 * size;
-        const high = lanes[0] - 3 * size;
-        let y = ground,
-          angle = 0,
-          pose = "coast";
-        if (action?.lane === 0 && age < 0.56) {
-          pose = "flight";
-          const lift =
-            age < 0.13
-              ? 0.73 + 0.27 * Math.sin(((age / 0.13) * Math.PI) / 2)
-              : age < 0.29
-                ? 1
-                : 1 - Math.pow((age - 0.29) / 0.27, 1.65);
-          y = motion ? ground + (high - ground) * lift : high;
-          angle = motion ? -10 + 18 * Math.max(0, (age - 0.29) / 0.27) : -4;
-        } else if (action && (action.lane === 1 ? age < 0.43 : age < 0.7)) {
-          pose = action.lane === 1 ? "carve" : "land";
-          y = ground + (motion ? 7 + 3 * Math.sin(age * 16) : 9) * size;
-          angle = -2;
-        } else if (motion) {
-          y -= (1 - Math.cos((t / beat) * Math.PI * 2)) * 1.5 * size;
-        }
-        const rider = $("rider");
-        rider.dataset.pose = pose;
-        rider.style.transform =
-          "translate(" +
-          (x - 52) +
-          "px," +
-          (y - 44) +
-          "px) scale(" +
-          size +
-          ") rotate(" +
-          angle +
-          "deg)";
-        $("high").classList.toggle("struck", action?.lane === 0 && age < 0.15);
-        $("low").classList.toggle("struck", action?.lane === 1 && age < 0.15);
-        if (!motion || !action) return;
-        const burst = action.lane === 0 && age >= 0.56 ? age - 0.56 : age;
-        if (burst > 0.3) return;
-        ctx.save();
-        ctx.globalAlpha = (1 - burst / 0.3) * 0.85;
-        const originY =
-          action.lane === 0 && age < 0.56 ? y + 13 * size : y + 23 * size;
-        for (let i = 0; i < 7; i++) {
-          const length = (9 + (i % 4) * 5) * size;
-          const dx = (28 + burst * (66 + i * 29)) * size;
-          const dy = (i - 3) * (2 + burst * 13) * size;
-          line(
-            x - dx,
-            originY + dy,
-            x - dx - length,
-            originY + dy + 3 * size,
-            i % 2 ? "#ffe5ae" : "#a5fff4",
-            (2.8 - (i % 3) * 0.5) * size,
-          );
-        }
-        ctx.restore();
-      }
-      function note(x, y, r, lane) {
-        ctx.save();
-        ctx.translate(x, y);
-        const colour = lane ? peach : mint;
-        // Each note carries the arrow from its pad, including in monochrome.
-        shape(
-          [
-            [0, -r],
-            [r, 0],
-            [0, r],
-            [-r, 0],
-          ],
-          colour,
-        );
-        ctx.scale(1, lane ? -1 : 1);
-        line(-r * 0.43, r * 0.18, 0, -r * 0.32, "#142338", 2.5);
-        line(0, -r * 0.32, r * 0.43, r * 0.18, "#142338", 2.5);
-        ctx.restore();
-      }
-      function draw(t) {
-        const box = canvas.getBoundingClientRect(),
-          w = box.width,
-          h = box.height;
-        if (!w || !h) return;
-        const dpr = Math.min(2, devicePixelRatio || 1);
-        if (
-          canvas.width !== Math.round(w * dpr) ||
-          canvas.height !== Math.round(h * dpr)
-        ) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const sky = ctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, daylight.matches ? "#646ea2" : "#171b42");
-        sky.addColorStop(0.55, daylight.matches ? "#d6a7b4" : "#545b91");
-        sky.addColorStop(1, daylight.matches ? "#ffcb97" : "#c485a0");
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, w, h);
-        stars(w, h, t);
-        nightRail(w, h, t);
-        // A streak lights the windows of a passing sound desk, four beats per bar.
-        if (combo >= 4) {
-          const lit = Math.min(8, Math.floor(combo / 4) + 1);
-          const step = motion ? Math.floor(t / beat) % 4 : 0;
-          const x = Math.max(12, w - 72);
-          for (let i = 0; i < 8; i++) {
-            const height = i < lit ? 5 + 3 * ((i + step) % 4) : 3;
-            ctx.fillStyle =
-              i < lit ? (route ? "#ffd09e" : "#afffe0") : "#445073";
-            ctx.fillRect(x + i * 7, 24 - height, 4, height);
-          }
-        }
-        const gate = Math.max(54, w * 0.2),
-          lanes = [h * 0.42, h * 0.76],
-          scale = Math.min(h / 230, w / 440, 1.65);
-        for (let lane = 0; lane < 2; lane++) {
-          const y = lanes[lane],
-            ink = lane ? peach : mint;
-          ctx.fillStyle = lane ? "#221b34c9" : "#192439bd";
-          ctx.fillRect(0, y - h * 0.057, w, h * 0.115);
-          line(0, y, w, y, ink + "90", 1.3);
-          const pitch = Math.max(32, ((w - gate) * beat) / 2.45);
-          for (
-            let xx = gate + (motion ? ((-t / beat) % 1) * pitch : 0);
-            xx < w;
-            xx += pitch
-          ) {
-            line(xx, y - 2, xx, y + 2, ink + "99", 1.5);
-          }
-          const pulse = motion ? Math.max(0, 1 - ((t / beat) % 1) * 3) : 0;
-          line(
-            gate - 11 * scale,
-            y + 12 * scale,
-            gate + 10 * scale,
-            y + 12 * scale,
-            ink,
-            1.8,
-          );
-          ellipse(
-            gate,
-            y,
-            13 * scale + pulse * 3,
-            13 * scale + pulse * 3,
-            ink + "32",
-          );
-          ctx.save();
-          ctx.translate(gate, y);
-          ctx.rotate(Math.PI / 4);
-          ctx.strokeStyle = ink;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(-6 * scale, -6 * scale, 12 * scale, 12 * scale);
-          ctx.restore();
-        }
-        const visible = phase === "ready" ? chart : notes,
-          approach = 2.45;
-        for (const n of visible) {
-          const offset = n.time - t;
-          const end = offset + (n.length || 0);
-          if (
-            n.length &&
-            end >= 0 &&
-            offset < approach &&
-            (!n.hit || activeHold?.note === n)
-          ) {
-            const x1 = gate + (Math.max(0, offset) * (w - gate)) / approach;
-            const x2 = gate + (end * (w - gate)) / approach;
-            const ink = n.lane ? peach : mint;
-            line(
-              x1,
-              lanes[n.lane],
-              x2,
-              lanes[n.lane],
-              ink + "b8",
-              Math.max(5, 7 * scale),
-            );
-            line(x2, lanes[n.lane] - 6, x2, lanes[n.lane] + 6, ink, 3);
-            if (activeHold?.note === n) {
-              const progress = Math.max(
-                0,
-                Math.min(1, (t - n.time) / n.length),
-              );
-              ctx.beginPath();
-              ctx.arc(
-                gate,
-                lanes[n.lane],
-                17 * scale,
-                -Math.PI / 2,
-                -Math.PI / 2 + progress * Math.PI * 2,
-              );
-              ctx.strokeStyle = "#ffffff";
-              ctx.lineWidth = 4;
-              ctx.stroke();
-            }
-          }
-          if (n.hit) continue;
-          if (offset < -0.28 || offset > approach * 1.1) continue;
-          note(
-            gate + (offset * (w - gate)) / approach,
-            lanes[n.lane],
-            Math.max(12, 13 * scale),
-            n.lane,
-          );
-        }
-        paintRider(w, h, gate, lanes, t);
-        if (lastHit && t - lastHit.t < 0.65) {
-          const dt = t - lastHit.t;
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, (0.65 - dt) * 5);
-          if (!lastHit.miss && motion && dt < 0.34) {
-            ctx.strokeStyle = lastHit.lane ? peach : mint;
-            ctx.lineWidth = Math.max(1, 3 * (1 - dt / 0.34));
-            ctx.beginPath();
-            ctx.arc(
-              gate,
-              lanes[lastHit.lane],
-              (11 + dt * 68) * scale,
-              0,
-              Math.PI * 2,
-            );
-            ctx.stroke();
-            for (let k = 0; k < 6; k++) {
-              const angle = (k * Math.PI) / 3,
-                r = (13 + dt * 83) * scale;
-              line(
-                gate + Math.cos(angle) * r,
-                lanes[lastHit.lane] + Math.sin(angle) * r,
-                gate + Math.cos(angle) * (r + 6),
-                lanes[lastHit.lane] + Math.sin(angle) * (r + 6),
-                lastHit.lane ? peach : mint,
-                2,
-              );
-            }
-          }
-          ctx.font = "bold " + Math.max(14, 16 * scale) + "px system-ui";
-          ctx.fillStyle = lastHit.miss
-            ? "#f8c2c6"
-            : lastHit.lane
-              ? peach
-              : mint;
-          ctx.textAlign = "center";
-          const label =
-            lastHit.label === "Miss" ? (zh ? "漏拍" : "Miss") : lastHit.label;
-          const labelX = Math.max(gate, ctx.measureText(label).width / 2 + 3);
-          const labelY = lanes[lastHit.lane] - (17 + dt * 13) * scale;
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = "#192236";
-          ctx.strokeText(label, labelX, labelY);
-          ctx.fillText(label, labelX, labelY);
-          ctx.restore();
-        }
-        const stop = Math.min(3, Math.max(0, Math.floor((t / beat - 2) / 16)));
-        if ($("station").dataset.stop !== String(stop)) {
-          $("station").dataset.stop = String(stop);
-          $("station").textContent =
-            stop + 1 + " / 4 · " + words.stations[stop];
-        }
-        $("meter").style.transform =
-          "scaleX(" + Math.min(1, t / duration) + ")";
-        $("time").textContent =
-          Math.floor(t / 60) +
-          ":" +
-          String(Math.floor(t) % 60).padStart(2, "0");
-      }
-      new ResizeObserver(() =>
-        draw(phase === "done" ? duration : elapsed()),
-      ).observe(canvas);
-      setPanel("ready");
-      draw(0);
-    </script>
+    <!-- Classic scripts also run directly from an unpacked file:// installation. -->
+    <script src="./charts.js"></script>
+    <script src="./strings.js"></script>
+    <script src="./setlist.js"></script>
+    <script src="./audio.js"></script>
+    <script src="./scoring.js"></script>
+    <script src="./scenery.js"></script>
+    <script src="./energy.js"></script>
+    <script src="./impact.js"></script>
+    <script src="./stage.js"></script>
+    <script src="./controls.js"></script>
+    <script src="./practice.js"></script>
+    <script src="./select.js"></script>
+    <script src="./results.js"></script>
+    <script src="./game.js"></script>
   </body>
 </html>

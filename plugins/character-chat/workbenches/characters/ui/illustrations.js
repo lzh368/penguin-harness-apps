@@ -104,16 +104,23 @@ let nextId = 0;
 
 // Restore just the painted eye inside the lid silhouette as it narrows. The
 // untouched sprite remains visible everywhere outside that silhouette.
-function lid(id, art, eye, index, openness) {
-  if (openness === 1) return "";
+function lid(id, art, eye, index, openness, live = false) {
+  if (openness === 1 && !live) return "";
   const pose = `translate(${art.crop}) scale(.5)`;
   const base = `<path d="${eye.outline}" fill="${art.lid}" stroke="${art.lid}" stroke-width="1"/>`;
-  if (openness < 0.15) {
+  if (openness < 0.15 && !live) {
     const crease = `<path d="${eye.lash}" fill="none" stroke="${art.lash}" stroke-width="5" stroke-linecap="round"/>`;
     return `<g transform="${pose}">${base}${crease}</g>`;
   }
   const clip = `${id}-eye-${index}`;
   const center = Number(art.crop.split(" ")[1]) + eye.center / 2;
+  if (live) {
+    return `<g class="rig-eye" opacity="${openness === 1 ? 0 : 1}"><defs><clipPath id="${clip}"><path d="${eye.outline}" transform="${pose}"/></clipPath></defs>
+      <g transform="${pose}">${base}<path class="rig-crease" opacity="${openness < 0.15 ? 1 : 0}" d="${eye.lash}" fill="none" stroke="${art.lash}" stroke-width="5" stroke-linecap="round"/></g>
+      <g class="rig-iris" style="transform-origin:0 ${center}px;transform:scaleY(${openness < 0.15 ? 0 : openness})">
+        <g clip-path="url(#${clip})"><use href="#${id}"/></g>
+      </g></g>`;
+  }
   const shift = center * (1 - openness);
   return `<defs><clipPath id="${clip}"><path d="${eye.outline}" transform="${pose}"/></clipPath></defs><g transform="${pose}">${base}</g><g transform="translate(0 ${shift}) scale(1 ${openness})"><g clip-path="url(#${clip})"><use href="#${id}"/></g></g>`;
 }
@@ -137,15 +144,51 @@ function mouth(art, penguin, mood, speaking) {
   return `<g transform="translate(${x} ${y})"><ellipse rx="${w + 4}" ry="9" fill="${art.skin}"/>${shape}</g>`;
 }
 
-export function illustratedPortrait(portrait, mood, face = false) {
+function openness(mood, index) {
+  const eyeAtRest = { sleepy: 0.32, pout: 0.57, thinking: 0.82, laugh: 0.09, shy: 0.84, sad: 0.68 };
+  return mood === "wink" && !index ? 0.07 : (eyeAtRest[mood] ?? 1);
+}
+function expression(id, art, mood, live) {
+  return art.eyes.map((eye, i) => lid(id, art, eye, i, openness(mood, i), live)).join("");
+}
+
+// Changing expression must not replace the loaded illustration. During rapid
+// page turns an uncached SVG image would otherwise leave just eyes and a mouth.
+export function pose(host, portrait, mood) {
+  const svg = host.firstElementChild;
+  const name = Object.hasOwn(ART, portrait) ? portrait : "pip";
+  if (svg?.dataset.art !== name) {
+    host.innerHTML = illustratedPortrait(name, mood, false, true);
+    const drawing = host.firstElementChild;
+    drawing.style.visibility = "hidden";
+    drawing.querySelector("image").addEventListener(
+      "load",
+      () => {
+        drawing.style.visibility = "";
+      },
+      { once: true },
+    );
+    return;
+  }
+  if (svg.dataset.mood === mood) return;
+  const art = ART[name];
+  svg.dataset.mood = MOODS.includes(mood) ? mood : "neutral";
+  svg.querySelectorAll(".rig-eye").forEach((eye, i) => {
+    const amount = openness(svg.dataset.mood, i);
+    eye.setAttribute("opacity", amount === 1 ? "0" : "1");
+    eye.querySelector(".rig-crease").setAttribute("opacity", amount < 0.15 ? "1" : "0");
+    eye.querySelector(".rig-iris").style.transform = "scaleY(" + (amount < 0.15 ? 0 : amount) + ")";
+  });
+  svg.querySelector(".rig-mouth-rest").innerHTML = mouth(art, name === "pip", mood, false);
+  svg.querySelector(".rig-mouth-talk").innerHTML = mouth(art, name === "pip", mood, true);
+}
+
+export function illustratedPortrait(portrait, mood, face = false, live = false) {
   const name = Object.hasOwn(ART, portrait) ? portrait : "pip";
   mood = MOODS.includes(mood) ? mood : "neutral";
   const art = ART[name];
   const id = `post-art-${++nextId}`;
-  const eyeAtRest = { sleepy: 0.32, pout: 0.57, thinking: 0.82, laugh: 0.09, shy: 0.84, sad: 0.68 };
-  const eyes = art.eyes
-    .map((eye, i) => lid(id, art, eye, i, mood === "wink" && !i ? 0.07 : (eyeAtRest[mood] ?? 1)))
-    .join("");
+  const eyes = expression(id, art, mood, live);
   const blink = art.eyes.map((eye, i) => lid(id, art, eye, i, 0.065)).join("");
   const [w, h] = art.size;
   return `<svg class="rig illustrated" viewBox="${face ? art.face : art.frame}" preserveAspectRatio="${face ? "xMidYMid slice" : "xMidYMax meet"}" data-art="${name}" data-mood="${mood}" aria-hidden="true" focusable="false"><defs><image id="${id}" href="./art/${name}.svg" width="${w}" height="${h}"/></defs><g class="rig-figure"><use href="#${id}"/><g class="rig-open">${eyes}</g><g class="rig-shut">${blink}</g><g class="rig-mouth-rest">${mouth(art, name === "pip", mood, false)}</g><g class="rig-mouth-talk">${mouth(art, name === "pip", mood, true)}</g></g></svg>`;

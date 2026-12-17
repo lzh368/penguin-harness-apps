@@ -17,8 +17,26 @@ export function openLocalTrack(id, onEvent) {
   };
   audio.onended = () => onEvent("FINISH");
   audio.onerror = () => onEvent("ERROR");
-  const src = URL.createObjectURL(originalRecording(id));
-  audio.src = src;
+  // Workbench file servers do not all implement Range. A local blob remains seekable.
+  const controller = new AbortController();
+  let src;
+  function attach(blob) {
+    if (closed) return;
+    src = URL.createObjectURL(blob);
+    audio.src = src;
+  }
+  if (id === "virtual-rush") {
+    fetch("./virtual-rush.mp3", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        attach(
+          new Blob([await response.arrayBuffer()], { type: "audio/mpeg" }),
+        );
+      })
+      .catch(() => {
+        if (!closed) onEvent("ERROR");
+      });
+  } else attach(originalRecording(id));
   return {
     close() {
       closed = true;
@@ -33,7 +51,8 @@ export function openLocalTrack(id, onEvent) {
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
-      URL.revokeObjectURL(src);
+      controller.abort();
+      if (src) URL.revokeObjectURL(src);
     },
     send(method, value) {
       if (method === "play")

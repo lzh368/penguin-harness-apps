@@ -1,0 +1,55 @@
+{
+  "hash": "3f89ca71a355d292dcfb16ca8ed7167c3a376a12c79854f51ff6c18e2b59e8a1",
+  "ifaces": {
+    "@penguinharness/christmas-tree#ChristmasTreePlugin": {
+      "name": "ChristmasTreePlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "ChristmasTreePlugin": {
+      "name": "ChristmasTreePlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "ChristmasTreePlugin": "@penguinharness/christmas-tree#ChristmasTreePlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "christmas-tree.card",
+            "title": "Stardust Christmas Tree",
+            "titleZh": "电子圣诞树",
+            "descriptionZh": "星尘拼成的七层枝冠圣诞树：自带 14 秒一镜到底开场运镜、深黑夜空、落雪、烟花、无极调色、挂照片、背景音乐与摄像头手势指挥。",
+            "shortDescription": "Light up an interactive stardust Christmas tree with snowfall, fireworks, photos, music, and gesture controls.",
+            "shortDescriptionZh": "点亮星尘圣诞树：落雪、放烟花、换颜色、挂照片，支持 14 秒开场长镜头与手势互动。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false,
+            "quickStart": {
+              "prompt": "Open the Stardust Christmas Tree workbench and add a new aurora color preset to its palette.",
+              "promptZh": "打开电子圣诞树工作台，在配色方案里增加一套极光配色。"
+            }
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "christmas-tree.workbench.christmas-tree",
+            "name": "christmas-tree",
+            "path": "workbenches/christmas-tree"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "ChristmasTreePlugin"
+    ],
+    "replaces": []
+  }
+}

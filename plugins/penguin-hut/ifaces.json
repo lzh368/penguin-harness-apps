@@ -1,0 +1,55 @@
+{
+ "hash": "b436e4c2e27052b2909cfcef1606533fd24ff7c646dc72a2d944d99058136f51",
+ "ifaces": {
+  "@penguinharness/penguin-hut#PenguinHutPlugin": {
+   "name": "PenguinHutPlugin",
+   "methods": {},
+   "slots": {}
+  }
+ },
+ "types": {},
+ "modules": {
+  "PenguinHutPlugin": {
+   "name": "PenguinHutPlugin",
+   "kind": "component",
+   "requires": {},
+   "provides": {
+    "PenguinHutPlugin": "@penguinharness/penguin-hut#PenguinHutPlugin"
+   },
+   "contributes": {
+    "PluginLibraryModule.cards": [
+     {
+      "id": "penguin-hut.card",
+      "title": "Penguin Hut · Virtual Pet",
+      "titleZh": "企鹅小屋 · 陪伴宠物",
+      "descriptionZh": "插画风格的卧室与客厅，住着一只自己过日子的小企鹅：陪伴计时、小纸条、手账、翻牌小游戏、纪念卡与合照，只有聊天才调用模型。",
+      "shortDescription": "A little hut where a penguin lives its day.",
+      "shortDescriptionZh": "一只小企鹅自己过日子的小屋。",
+      "category": "entertainment",
+      "icon": "icon.svg",
+      "colorIcon": "color-icon.svg",
+      "preinstall": false,
+      "quickStart": {
+       "prompt": "Open Penguin Hut, play a round of the star-pair game with the penguin, and tell me which keepsakes I unlocked.",
+       "promptZh": "打开企鹅小屋，陪小企鹅玩一局翻牌，然后告诉我解锁了哪些纪念。"
+      }
+     }
+    ],
+    "PluginLibraryModule.workbenches": [
+     {
+      "id": "penguin-hut.workbench.penguin-hut",
+      "name": "penguin-hut",
+      "path": "workbenches/penguin-hut"
+     }
+    ]
+   },
+   "children": []
+  }
+ },
+ "plugin": {
+  "modules": [
+   "PenguinHutPlugin"
+  ],
+  "replaces": []
+ }
+}

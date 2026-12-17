@@ -1,0 +1,220 @@
+/* The bar follows the app's theme through the workbench tokens (--wb-*), which the app maps onto
+   its own when it frames this page. The fallbacks apply when the page is opened on its own. */
+:root {
+  color-scheme: light dark;
+  --bar-bg: var(--wb-surface, light-dark(#f9fafb, #1a1a1a));
+  --bar-fg: var(--wb-fg, light-dark(#111827, #f5f5f5));
+  --bar-muted: var(--wb-muted, light-dark(#6b7280, #a1a1a1));
+  --bar-line: var(--wb-border, light-dark(#e5e7eb, #333333));
+  --bar-hover: var(--wb-hover, light-dark(#f3f4f6, #262626));
+  --bar-canvas: var(--wb-canvas, light-dark(#ffffff, #121212));
+  --bar-radius: var(--wb-radius, 6px);
+  font: 14px/1.45
+    var(
+      --wb-font,
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      "PingFang SC",
+      "Microsoft YaHei",
+      sans-serif
+    );
+  color: var(--bar-fg);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px 6px 12px;
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--bar-line);
+}
+.mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.titles {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.titles strong {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#byline {
+  color: var(--bar-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--bar-fg);
+  background: transparent;
+  border: 0;
+  border-radius: var(--bar-radius);
+  padding: 5px 9px;
+  cursor: pointer;
+}
+button.icon {
+  padding: 6px;
+}
+button:hover {
+  background: var(--bar-hover);
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--wb-accent, #2563eb);
+  outline-offset: 1px;
+}
+button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+main {
+  flex: auto;
+  min-height: 0;
+  position: relative;
+}
+iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+#shield {
+  position: absolute;
+  inset: 0;
+}
+dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  color: var(--bar-fg);
+  background: var(--bar-canvas);
+  border: 1px solid var(--bar-line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.28);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.sheet {
+  padding: 18px 22px 22px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+h3 {
+  margin: 18px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+p {
+  margin: 8px 0 0;
+}
+.meta,
+.note {
+  color: var(--bar-muted);
+  font-size: 12.5px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.round-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--bar-line);
+  padding-top: 12px;
+  margin-top: 14px;
+}
+.round-head h3 {
+  margin: 0;
+}
+.copy {
+  font-size: 12px;
+  padding: 3px 8px;
+  border: 1px solid var(--bar-line);
+}
+pre {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  max-height: 52vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  background: var(--bar-bg);
+  border: 1px solid var(--bar-line);
+  border-radius: var(--bar-radius);
+}
+@media (max-width: 640px) {
+  #byline {
+    display: none;
+  }
+  nav button:not(.icon) span {
+    display: none;
+  }
+}

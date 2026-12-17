@@ -1,0 +1,41 @@
+{
+  "id": "481edf10d2ca66a6",
+  "kind": "games",
+  "kindLabelZh": "游戏",
+  "title": "赤砂风暴 · DUSTFALL",
+  "titleParts": [
+    "赤砂风暴",
+    "DUSTFALL"
+  ],
+  "model": "GPT-6.3 Astra",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Max",
+  "rounds": 1,
+  "totalTime": "31 分钟 58 秒",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-06T15:17:55.000Z",
+    "display": "2026-12-06 23:17:55 (UTC+8)"
+  },
+  "downloadFilename": "赤砂风暴.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "31 分钟 58 秒",
+      "prompt": "从零做一款《三角洲行动》风格的单人第一人称射击游戏。画质拉满，要有电影感，打起来一定要爽。单局 4～5 分钟，所有素材和音效都用代码生成，做成一个离线能玩的 HTML。其余自由发挥。"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/games/481edf10d2ca66a6/details/",
+    "play": "https://play.gros-michel.com/games/481edf10d2ca66a6/play/",
+    "work": "https://play.gros-michel.com/games/481edf10d2ca66a6/",
+    "source": "https://play.gros-michel.com/games/481edf10d2ca66a6/source.bin",
+    "cover": "https://play.gros-michel.com/games/481edf10d2ca66a6/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 107819,
+    "sha256": "fea73b1889eb06a796f13ad9bd3017a0db62b191b129ad5274a597f756538174"
+  },
+  "downloadedAt": "2026-12-10"
+}

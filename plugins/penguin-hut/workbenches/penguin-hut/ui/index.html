@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="zh-CN" class="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>企鹅小屋 · Penguin Hut</title>
+    <link rel="stylesheet" href="/workbench-ui.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div class="hut">
+      <div
+        class="stage"
+        id="stage"
+        data-phase="dusk"
+        data-lamp="off"
+        data-curtain="open"
+      >
+        <div
+          class="frame"
+          id="frame"
+          data-phase="dusk"
+          data-lamp="off"
+          data-curtain="open"
+        >
+          <img class="bg" id="bg-open" alt="企鹅小屋的房间" draggable="false" />
+          <img
+            class="bg"
+            id="bg-closed"
+            alt=""
+            aria-hidden="true"
+            draggable="false"
+          />
+          <canvas
+            class="actor"
+            id="actor"
+            width="1536"
+            height="1024"
+            aria-label="小企鹅"
+            role="img"
+          ></canvas>
+          <div class="veil" id="veil" aria-hidden="true"></div>
+          <div class="glow" id="glow" aria-hidden="true" data-on="off"></div>
+          <div
+            class="glow glow--b"
+            id="glow-b"
+            aria-hidden="true"
+            data-on="off"
+          ></div>
+          <div
+            class="screenglow"
+            id="screenglow"
+            aria-hidden="true"
+            data-on="off"
+          ></div>
+
+          <div class="hotspots" id="hotspots"></div>
+          <button
+            class="pet"
+            id="pet"
+            type="button"
+            aria-label="摸摸企鹅"
+          ></button>
+          <div class="toast" id="toast" role="status" hidden></div>
+
+          <!-- 左上：小屋名与房间信息 -->
+          <div class="hud hud--meta">
+            <span class="hud__avatar" aria-hidden="true"></span>
+            <span class="hud__text">
+              <strong id="hut-name">企鹅小屋</strong>
+              <span class="hud__sub"
+                ><span id="room-label">卧室</span><i>·</i
+                ><span id="phase-label">傍晚</span><i>·</i
+                ><span id="clock">--:--</span></span
+              >
+            </span>
+          </div>
+
+          <!-- 右上：房间切换、陪伴、手账与设置 -->
+          <div class="hud hud--tools">
+            <div
+              class="seg"
+              id="room-switch"
+              role="group"
+              aria-label="切换房间"
+            >
+              <button type="button" class="is-on" data-room="bedroom">
+                卧室
+              </button>
+              <button type="button" data-room="living">客厅</button>
+            </div>
+            <button
+              class="hudbtn"
+              id="open-companion"
+              type="button"
+              aria-label="一起待一会儿"
+              aria-controls="companion-card"
+              aria-expanded="false"
+              title="一起待一会儿"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 20.2s-7.4-4.4-7.4-9.4a4.2 4.2 0 0 1 7.4-2.7 4.2 4.2 0 0 1 7.4 2.7c0 5-7.4 9.4-7.4 9.4Z"
+                />
+                <path d="M8.6 10.6h1.8l1.2-2 1.4 4 1.1-2h1.8" />
+              </svg>
+            </button>
+            <button
+              class="hudbtn"
+              id="open-diary"
+              type="button"
+              aria-label="陪伴手账"
+              title="陪伴手账"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 5.5C9.5 3.8 6.5 3.8 4 4.8v14.4c2.5-1 5.5-1 8 .7 2.5-1.7 5.5-1.7 8-.7V4.8c-2.5-1-5.5-1-8 .7Z"
+                />
+                <path
+                  d="M12 5.5v14.4M7 8.2l2.6.8M7 11.6l2.6.8M14.6 9l2.6-.8M14.6 12.4l2.6-.8"
+                />
+              </svg>
+            </button>
+            <button
+              class="hudbtn"
+              id="open-photo"
+              type="button"
+              aria-label="拍一张合照"
+              title="拍一张合照"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4.4 8.4h2.9l1.3-1.9h6.8l1.3 1.9h2.9c.9 0 1.6.7 1.6 1.6v7.2c0 .9-.7 1.6-1.6 1.6H4.4c-.9 0-1.6-.7-1.6-1.6V10c0-.9.7-1.6 1.6-1.6Z"
+                />
+                <circle cx="12" cy="13.6" r="3.1" />
+                <path d="M17.6 10.6h1.2" />
+              </svg>
+            </button>
+            <button
+              class="hudbtn"
+              id="open-settings"
+              type="button"
+              aria-label="小屋设置"
+              aria-controls="settings"
+              aria-expanded="false"
+              title="小屋设置"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="m9.6 3.4-.9 2.4-2.3.9-2.4-.6L2.6 8.7l2.2 1.6-.1 2.5-2 1.8 1.9 2.4 2.4-.8 2.3 1 .9 2.4h3.6l.9-2.4 2.3-.9 2.4.6 1.5-2.4-2.2-1.6.1-2.5 2-1.8-1.9-2.4-2.4.8-2.3-1-.9-2.4Z"
+                />
+                <circle cx="11.4" cy="10.9" r="3.2" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- 左上偏下：陪伴倒计时浮签（大房间仍是主画面） -->
+          <div
+            class="ctag"
+            id="companion-tag"
+            data-state="active"
+            role="status"
+            hidden
+          >
+            <div class="ctag__top">
+              <span class="ctag__mode" id="ctag-mode">陪我读书</span>
+              <span class="ctag__state" id="ctag-state">一起待着</span>
+            </div>
+            <strong class="ctag__time" id="ctag-time">15:00</strong>
+            <div class="ctag__btns">
+              <button type="button" data-cp="pause" id="ctag-pause">
+                暂停
+              </button>
+              <button type="button" data-cp="end" id="ctag-end">
+                提前结束
+              </button>
+            </div>
+          </div>
+
+          <!-- 左下：简短气泡 -->
+          <div class="hud hud--bubble" id="hud-bubble">
+            <p class="say" id="hud-say" hidden></p>
+            <div class="nowline">
+              <span class="chip" id="now-badge">发呆</span>
+              <p id="now-line">它站在地毯上发呆。</p>
+            </div>
+            <p class="bubble__meta">
+              <span id="now-room">卧室</span><i>·</i
+              ><span id="now-meta">傍晚，屋里点着灯</span>
+            </p>
+            <button class="bubble__cta" id="open-chat" type="button">
+              和它说说话 <span aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <!-- 右下：少量精致动作 -->
+          <div
+            class="hud hud--actions"
+            id="actions"
+            role="group"
+            aria-label="动作"
+          >
+            <button
+              class="act"
+              type="button"
+              data-action="look"
+              aria-label="观察"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12Z"
+                />
+                <circle cx="12" cy="12" r="2.7" />
+              </svg>
+              <span>观察</span>
+            </button>
+            <button
+              class="act"
+              type="button"
+              data-action="read"
+              aria-label="读书"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 6.2C9.2 4.4 6.2 4.4 3.4 5.4v13.2c2.8-1 5.8-1 8.6.8 2.8-1.8 5.8-1.8 8.6-.8V5.4c-2.8-1-5.8-1-8.6.8Z"
+                />
+                <path d="M12 6.2v13.2" />
+              </svg>
+              <span>读书</span>
+            </button>
+            <button
+              class="act"
+              type="button"
+              data-action="eat"
+              aria-label="点心"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="7.6" />
+                <circle
+                  cx="9.4"
+                  cy="9.6"
+                  r=".75"
+                  fill="currentColor"
+                  stroke="none"
+                />
+                <circle
+                  cx="14.6"
+                  cy="10.4"
+                  r=".75"
+                  fill="currentColor"
+                  stroke="none"
+                />
+                <circle
+                  cx="11"
+                  cy="14.8"
+                  r=".75"
+                  fill="currentColor"
+                  stroke="none"
+                />
+              </svg>
+              <span>点心</span>
+            </button>
+            <button
+              class="act"
+              type="button"
+              data-action="play"
+              aria-label="游戏"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M7.4 7.6h9.2c2.6 0 3.6 2.4 4.2 7.6.2 1.7-1.6 2.6-2.7 1.2l-2.4-2.9H8.3l-2.4 2.9c-1.1 1.4-2.9.5-2.7-1.2.6-5.2 1.6-7.6 4.2-7.6Z"
+                />
+                <path d="M7.6 9.8v3.4M5.9 11.5h3.4" />
+                <circle
+                  cx="16.4"
+                  cy="10.6"
+                  r=".75"
+                  fill="currentColor"
+                  stroke="none"
+                />
+                <circle
+                  cx="18"
+                  cy="12.9"
+                  r=".75"
+                  fill="currentColor"
+                  stroke="none"
+                />
+              </svg>
+              <span>游戏</span>
+            </button>
+            <button
+              class="act"
+              type="button"
+              data-action="rest"
+              aria-label="休息"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 14.6A7.6 7.6 0 0 1 9.4 4.8a8 8 0 1 0 9.6 9.8Z" />
+                <path d="m17 3.4.6 2 2 .6-2 .6-.6 2-.6-2-2-.6 2-.6Z" />
+              </svg>
+              <span>休息</span>
+            </button>
+            <button
+              class="act"
+              type="button"
+              data-action="pat"
+              aria-label="互动"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="m11.4 2.6 1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L4.4 9.6l5.1-1.9Z"
+                />
+                <path
+                  d="m18.6 15.6.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7Z"
+                />
+              </svg>
+              <span>互动</span>
+            </button>
+          </div>
+
+          <!-- 设置：光线、窗与灯、资料 -->
+          <section
+            class="card settings"
+            id="settings"
+            aria-label="小屋设置"
+            hidden
+          >
+            <header class="card__head">
+              <h2>小屋设置</h2>
+              <button
+                class="card__close"
+                id="close-settings"
+                type="button"
+                aria-label="关闭设置"
+              >
+                ✕
+              </button>
+            </header>
+            <div class="field">
+              <span class="field__label">光线</span>
+              <div
+                class="seg seg--phase"
+                id="phase-switch"
+                role="group"
+                aria-label="场景氛围"
+              >
+                <button type="button" data-phase="auto" class="is-on">
+                  跟随时间
+                </button>
+                <button type="button" data-phase="day">日间</button>
+                <button type="button" data-phase="dusk">傍晚</button>
+                <button type="button" data-phase="night">夜间</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field__label">窗与灯</span>
+              <div class="toggles">
+                <button
+                  class="toggle"
+                  id="toggle-curtain"
+                  type="button"
+                  data-shot="window"
+                >
+                  <span>窗帘</span><b>拉开</b>
+                </button>
+                <button
+                  class="toggle"
+                  id="toggle-lamp"
+                  type="button"
+                  data-shot="lamp"
+                >
+                  <span>暖光光晕</span><b>关着</b>
+                </button>
+              </div>
+            </div>
+            <label class="field">
+              <span class="field__label">企鹅昵称</span>
+              <input id="input-nickname" maxlength="12" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span class="field__label">小屋名字</span>
+              <input id="input-hutname" maxlength="16" autocomplete="off" />
+            </label>
+            <p class="card__meta">
+              <span class="savechip" id="save-chip" data-state="idle"
+                >已保存</span
+              >
+              <span class="card__savemeta" id="save-meta">还没有存档</span>
+            </p>
+            <p class="card__note">
+              底图是黄昏光照，暖光只叠加光晕；窗帘用配对底图切换。
+            </p>
+          </section>
+
+          <!-- 陪伴：时长与做什么 -->
+          <section
+            class="card companion-card"
+            id="companion-card"
+            aria-label="一起待一会儿"
+            hidden
+          >
+            <header class="card__head">
+              <h2>一起待一会儿</h2>
+              <button
+                class="card__close"
+                id="close-companion"
+                type="button"
+                aria-label="关闭"
+              >
+                ✕
+              </button>
+            </header>
+            <p class="card__lead">
+              它会抱上书，在桌边或软垫上陪你待一会儿。倒计时按真实时间走，暂停时不算。
+            </p>
+            <div class="field">
+              <span class="field__label">做什么</span>
+              <div
+                class="seg"
+                id="companion-mode"
+                role="group"
+                aria-label="陪我做什么"
+              >
+                <button type="button" data-mode="read" class="is-on">
+                  陪我读书
+                </button>
+                <button type="button" data-mode="tend">陪我做事</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field__label">待多久</span>
+              <div
+                class="seg"
+                id="companion-duration"
+                role="group"
+                aria-label="陪伴时长"
+              >
+                <button type="button" data-min="15" class="is-on">
+                  15 分钟
+                </button>
+                <button type="button" data-min="25">25 分钟</button>
+                <button type="button" data-min="45">45 分钟</button>
+              </div>
+            </div>
+            <button class="cbtn" id="start-companion" type="button">
+              开始陪着
+            </button>
+          </section>
+
+          <!-- 小选项：困了、或正在陪伴时被要求换动作 -->
+          <section
+            class="choice"
+            id="choice"
+            role="dialog"
+            aria-live="polite"
+            aria-label="小选项"
+            hidden
+          >
+            <p class="choice__text" id="choice-text"></p>
+            <div class="choice__opts" id="choice-opts"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 抽屉：近况 / 聊天 / 手账 / 小纸条 -->
+      <aside
+        class="drawer"
+        id="drawer"
+        aria-label="企鹅小屋"
+        aria-hidden="true"
+      >
+        <header class="drawer__head">
+          <div>
+            <h2 id="drawer-title">企鹅小屋</h2>
+            <p class="drawer__sub">
+              屋里的动静来自它自己的习惯，聊天回复来自 AI
+            </p>
+          </div>
+          <button
+            class="drawer__close"
+            id="close-drawer"
+            type="button"
+            aria-label="关闭"
+          >
+            ✕
+          </button>
+        </header>
+        <nav class="dtabs" id="drawer-tabs" aria-label="小屋栏目">
+          <button type="button" data-panel="now" class="is-on">近况</button>
+          <button type="button" data-panel="chat">聊天</button>
+          <button type="button" data-panel="journal">手账</button>
+          <button type="button" data-panel="memorials">纪念</button>
+          <button type="button" data-panel="notes">小纸条</button>
+        </nav>
+        <div class="drawer__body" id="drawer-body">
+          <section class="dpanel" data-panel="now">
+            <div class="dsec">
+              <h3>现在</h3>
+              <p class="now__desc" id="now-desc">它在这里过日子。</p>
+              <div class="meters" id="meters"></div>
+            </div>
+            <div class="dsec">
+              <h3>一起待着</h3>
+              <p class="cpsum" id="companion-summary">
+                还没一起待过。选个时长，它会抱书在你旁边坐下。
+              </p>
+              <button class="linkbtn" id="open-companion-2" type="button">
+                安排一次陪伴 <span aria-hidden="true">›</span>
+              </button>
+            </div>
+            <div class="dsec">
+              <h3>刚发生</h3>
+              <ul class="log__list" id="log-list"></ul>
+            </div>
+            <p class="dnote">
+              屋里的动作、数值和倒计时都是小屋自己的小规则；只有你发消息时，才会把场景和纸条交给
+              AI。
+            </p>
+          </section>
+
+          <section class="dpanel" data-panel="chat" hidden>
+            <div class="chat__list" id="chat-list">
+              <p class="chat__empty">
+                它现在住在这里。说句话，它会用自己的语气回你。
+              </p>
+            </div>
+          </section>
+
+          <section class="dpanel" data-panel="journal" hidden>
+            <p class="dnote">
+              按日期记下你们真一起做过的事。它自己待着的模拟时间不算在里面。
+            </p>
+            <div id="journal-list"></div>
+          </section>
+
+          <section class="dpanel" data-panel="memorials" hidden>
+            <p class="dnote">
+              只记真正发生过的事。每张纪念解锁一次，日期来自那次真实的事件。
+            </p>
+            <div class="mems" id="memorial-list"></div>
+          </section>
+
+          <section class="dpanel" data-panel="notes" hidden>
+            <p class="dnote">
+              写下想让它在下次聊天时记住的事。没写下来的，它不会知道。
+            </p>
+            <form class="noteform" id="note-form">
+              <textarea
+                id="note-input"
+                maxlength="200"
+                rows="3"
+                placeholder="比如：我在准备英语考试"
+              ></textarea>
+              <div class="noteform__foot">
+                <span class="noteform__count" id="note-count">0 / 200</span>
+                <button type="submit" class="send" id="note-save">
+                  记下来
+                </button>
+              </div>
+            </form>
+            <p class="dnote dnote--warn" id="note-limit" hidden>
+              小纸条已经写满 10 张，先删掉一张吧。
+            </p>
+            <ul class="notes" id="note-list"></ul>
+          </section>
+        </div>
+        <form class="chat__form" id="chat-form" hidden>
+          <input
+            id="chat-input"
+            type="text"
+            maxlength="120"
+            placeholder="比如：今天过得怎么样？"
+            autocomplete="off"
+          />
+          <button type="submit" class="send" id="chat-send" aria-label="发送">
+            发送
+          </button>
+        </form>
+      </aside>
+      <div class="scrim" id="scrim" hidden></div>
+    </div>
+
+    <!-- 翻牌小游戏：浮层，房间仍在后面，退出即回到原场景 -->
+    <section
+      class="game"
+      id="game"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="game-title"
+      hidden
+    >
+      <div class="game__card">
+        <header class="game__head">
+          <div class="game__title">
+            <h2 id="game-title">找到成对的星星</h2>
+            <p class="game__sub" id="game-sub">六对图案，一次翻两张</p>
+          </div>
+          <div class="game__stats">
+            <span><b id="game-moves">0</b><i>步</i></span>
+            <span><b id="game-time">00:00</b></span>
+          </div>
+          <button
+            class="game__x"
+            id="game-close"
+            type="button"
+            aria-label="退出游戏"
+          >
+            ✕
+          </button>
+        </header>
+        <div
+          class="game__grid"
+          id="game-grid"
+          role="grid"
+          aria-label="十二张牌"
+        ></div>
+        <p class="game__note" id="game-note" role="status"></p>
+        <footer class="game__foot">
+          <span class="game__hint">方向键选牌 · 回车翻开 · Esc 退出</span>
+          <button class="minibtn" id="game-restart" type="button">重开</button>
+          <button class="minibtn" id="game-exit" type="button">退出</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 合照预览：只有房间、角色与你勾选的字 -->
+    <section
+      class="photo"
+      id="photo"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="photo-title"
+      hidden
+    >
+      <div class="photo__card">
+        <header class="card__head">
+          <h2 id="photo-title">拍一张合照</h2>
+          <button
+            class="card__close"
+            id="photo-close"
+            type="button"
+            aria-label="关闭"
+          >
+            ✕
+          </button>
+        </header>
+        <div class="photo__stage" id="photo-stage"></div>
+        <div class="photo__opts">
+          <label class="chk"
+            ><input type="checkbox" id="photo-opt-name" checked /><span
+              >小屋名</span
+            ></label
+          >
+          <label class="chk"
+            ><input type="checkbox" id="photo-opt-date" checked /><span
+              >日期</span
+            ></label
+          >
+          <label class="chk"
+            ><input type="checkbox" id="photo-opt-act" checked /><span
+              >这次在做什么</span
+            ></label
+          >
+        </div>
+        <p class="dnote">
+          照片里只有这间屋子、它和你勾的字；聊天和小纸条不会进画面。
+        </p>
+        <p class="photo__err" id="photo-err" role="alert" hidden></p>
+        <footer class="photo__foot">
+          <button class="minibtn" id="photo-retry" type="button" hidden>
+            重试
+          </button>
+          <button class="cbtn cbtn--inline" id="photo-save" type="button">
+            保存 PNG
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 纪念卡详情：只在已解锁时打开 -->
+    <section
+      class="memview"
+      id="memview"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="memview-name"
+      hidden
+    >
+      <div class="memview__card">
+        <p class="memview__eyebrow">纪念</p>
+        <h2 id="memview-name"></h2>
+        <p class="memview__date" id="memview-date"></p>
+        <p class="memview__note" id="memview-note"></p>
+        <p class="memview__ev" id="memview-ev"></p>
+        <button class="minibtn" id="memview-close" type="button">好</button>
+      </div>
+    </section>
+
+    <!-- 内部调试：只有带 ?debug=1 打开时才出现，数据只在内存里演算，不写存档 -->
+    <button class="debugbtn" id="debug-open" type="button" hidden>
+      内部调试
+    </button>
+    <section class="debugpad" id="debug-pad" aria-label="内部调试" hidden>
+      <header class="debugpad__head">
+        <b>内部调试</b><span>只用假数据演算，不写存档</span>
+        <button type="button" id="debug-close" aria-label="关闭">✕</button>
+      </header>
+      <div class="debugpad__body" id="debug-body"></div>
+    </section>
+
+    <script src="scene.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

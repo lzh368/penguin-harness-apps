@@ -1,5 +1,5 @@
 {
- "hash": "098b4b43467f7be93dafd61a46d90fa9712a003f5711484f95d045da092882fe",
+ "hash": "7ccdb67c01600a8a36486c2e0ba96dfa4e56a346421a56d2ad95d85a249363d5",
  "ifaces": {
   "@penguinharness/piglet-stickers#PigletStickersPlugin": {
    "name": "PigletStickersPlugin",
@@ -26,7 +26,8 @@
       "shortDescription": "Arrange cute stickers into scenes.",
       "shortDescriptionZh": "摆贴纸、换场景、闯关卡的造景小游戏。",
       "category": "entertainment",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Add a new scene called Starry Terrace to Piggy Sticker World, drawn in the same style as the other scenes. Tell me when to open the tab.",

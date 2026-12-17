@@ -1,0 +1,44 @@
+{
+  "name": "penguin-hut-workbench",
+  "version": "1.0.1",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.1",
+    "appCenter": {
+      "show": true,
+      "title": "Penguin Hut · Virtual Pet",
+      "titleZh": "企鹅小屋 · 陪伴宠物",
+      "icon": "ui/icon.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "requires": {
+          "host": {
+            "iface": "@prismshadow/penguin-server#WorkbenchHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "penguin-hut.main",
+              "key": "main",
+              "title": "Penguin Hut · Virtual Pet",
+              "titleZh": "企鹅小屋 · 陪伴宠物",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

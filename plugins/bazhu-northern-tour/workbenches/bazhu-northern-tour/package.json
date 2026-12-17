@@ -1,0 +1,38 @@
+{
+  "name": "bazhu-northern-tour-workbench",
+  "version": "0.1.0-rc.4",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.3",
+    "appCenter": {
+      "show": true,
+      "title": "Northern Tour · Royal Ride",
+      "titleZh": "北巡 · 秦始皇骑北极熊",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "bazhu-northern-tour.animation",
+              "key": "animation",
+              "title": "Northern Tour · Royal Ride",
+              "titleZh": "北巡 · 秦始皇骑北极熊",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

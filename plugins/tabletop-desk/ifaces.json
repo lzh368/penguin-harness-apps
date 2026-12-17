@@ -1,5 +1,5 @@
 {
- "hash": "5f885b0b8591bccdb5049dcff7b00ff0d155338055e6db923c271f2a68c64bd7",
+ "hash": "4752f88e52ea1e04ee1e06d86b36542062a7282353cc27f6e518583cb1914ff8",
  "ifaces": {
   "@penguinharness/tabletop-desk#TabletopDeskPlugin": {
    "name": "TabletopDeskPlugin",
@@ -20,13 +20,14 @@
     "PluginLibraryModule.cards": [
      {
       "id": "tabletop-desk.card",
-      "title": "Tabletop Desk",
-      "titleZh": "跑团桌",
+      "title": "Tabletop Desk · RPG Tracker",
+      "titleZh": "跑团桌 · 掷骰与轮次",
       "descriptionZh": "记录队员、轮次、骰点与场景笔记。",
       "shortDescription": "Track the party, take turns, roll dice and keep scene notes.",
       "shortDescriptionZh": "记录队员、轮次、骰点与场景笔记。",
       "category": "entertainment",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Show me how to get started with Tabletop Desk in the App Center.",

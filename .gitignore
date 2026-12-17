@@ -9,3 +9,6 @@ plugins/harbor-pulse/game/dist/
 plugins/*/workbenches/*/desk-kit.ts
 plugins/*/workbenches/*/ui/desk-kit.js
 plugins/*/workbenches/*/ui/desk-kit.css
+
+# Design Style Library Skills encoded beside its workbench by build:desks.
+plugins/design-styles/workbenches/design-styles/styles/

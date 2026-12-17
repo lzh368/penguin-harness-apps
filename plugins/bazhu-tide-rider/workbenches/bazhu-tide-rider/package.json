@@ -1,0 +1,38 @@
+{
+  "name": "bazhu-tide-rider-workbench",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.2",
+    "appCenter": {
+      "show": true,
+      "title": "Tide Rider · 3D Pelican",
+      "titleZh": "逐潮 · 3D 鹈鹕动画",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "bazhu-tide-rider.animation",
+              "key": "animation",
+              "title": "Tide Rider · 3D Pelican",
+              "titleZh": "逐潮 · 3D 鹈鹕动画",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

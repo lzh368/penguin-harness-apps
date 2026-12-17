@@ -1,5 +1,5 @@
 {
- "hash": "9b5bba5dde098b4bf615e79ae59a53024146a1206250abfc16482e812c4bfe39",
+ "hash": "d6adcadfb21fad9d95e5c47461e1dd8599d44bb96427c3c7a6f607533e4bc357",
  "ifaces": {
   "@penguinharness/daily-draw#DailyDrawPlugin": {
    "name": "DailyDrawPlugin",
@@ -20,13 +20,14 @@
     "PluginLibraryModule.cards": [
      {
       "id": "daily-draw.card",
-      "title": "Daily Draw",
-      "titleZh": "每日一签",
+      "title": "Daily Draw · Journaling",
+      "titleZh": "每日一签 · 抽签写感想",
       "descriptionZh": "每天抽一支签，写一句感想，随时回看。",
       "shortDescription": "Draw a daily prompt and keep a short journal alongside past draws.",
       "shortDescriptionZh": "每天抽一支签，写一句感想，随时回看。",
       "category": "entertainment",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Show me how to get started with Daily Draw in the App Center.",

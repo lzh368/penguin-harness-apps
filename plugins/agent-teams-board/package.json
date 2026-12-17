@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/agent-teams-board",
-  "version": "0.2.4",
+  "version": "0.2.6",
   "description": "Run four parallel repository reviews and a dependency-gated summary in PenguinHarness, with live activity and a task dependency board.",
   "keywords": [
     "penguin-plugin",
@@ -28,6 +28,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "src",
     "workbenches",
     "ifaces.json",

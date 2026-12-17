@@ -11,18 +11,21 @@
       * {
         box-sizing: border-box;
       }
+      /* The page follows the app's theme through the workbench tokens (--wb-*), which the app sets when
+   it frames this page; the cartridges and the console keep their own colours. The fallbacks are the
+   paper look of the page opened on its own. */
       :root {
         font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-        color: #283537;
-        background: #e8e5d9;
+        color: var(--wb-fg, #283537);
+        background: var(--wb-canvas, #e8e5d9);
         font-size: 15px;
       }
       body {
         margin: 0;
-        background: repeating-linear-gradient(
-          0deg,
-          #efece1 0 3px,
-          #edeadd 3px 4px
+        color: var(--wb-fg, #283537);
+        background: var(
+          --wb-canvas,
+          repeating-linear-gradient(0deg, #efece1 0 3px, #edeadd 3px 4px)
         );
         min-height: 100svh;
       }
@@ -51,6 +54,16 @@
       header {
         margin-bottom: 18px;
       }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: clamp(8px, 1.4vw, 16px);
+      }
+      .logo {
+        flex: none;
+        width: clamp(30px, 4.6vw, 56px);
+        height: auto;
+      }
       .wordmark {
         font-size: clamp(24px, 4vw, 50px);
         letter-spacing: -0.08em;
@@ -78,6 +91,7 @@
         gap: 14px;
       }
       .cart {
+        color: #283537;
         background: #fcf9ef;
         border: 2px solid #404b48;
         box-shadow: 3px 4px #a0a499;
@@ -174,7 +188,8 @@
         min-width: 0;
         min-height: 0;
         border: 1px solid #536a6e;
-        background: #334c4c;
+        --face: #334c4c;
+        background: var(--face);
         color: #f1f1c9;
         border-radius: 3px;
         font:
@@ -187,15 +202,15 @@
         outline-offset: -2px;
       }
       .grid button[data-tone="bright"] {
-        background: #a5cf93;
+        --face: #a5cf93;
         color: #243832;
       }
       .grid button[data-tone="warm"] {
-        background: #f0b17a;
+        --face: #f0b17a;
         color: #402f2f;
       }
       .grid button[data-tone="red"] {
-        background: #c06a64;
+        --face: #c06a64;
         color: #fff;
       }
       .grid button[data-tone="dim"] {
@@ -231,14 +246,15 @@
       .menu,
       .key {
         font-weight: 700;
-        background: #f9dfa1;
+        --face: #f9dfa1;
+        background: var(--face);
         color: #283537;
         border: 1px solid #a58e62;
         border-radius: 6px;
         padding: 8px 14px;
       }
       .menu {
-        background: #fbf8eb;
+        --face: #fbf8eb;
         border-color: #8e9a8b;
       }
       .pad {
@@ -249,7 +265,7 @@
       }
       .key {
         color: #eff5d8;
-        background: #556464;
+        --face: #556464;
         border: 1px solid #8b9890;
         box-shadow: 0 2px #253436;
         min-height: 42px;
@@ -261,7 +277,7 @@
       }
       .key:active,
       .key.on {
-        background: #a8c790;
+        --face: #a8c790;
         color: #283537;
       }
       .hint {
@@ -269,10 +285,15 @@
           15px/1.4 system-ui,
           sans-serif;
         margin: 13px 0;
-        color: #3f514e;
+        color: var(--wb-muted, #3f514e);
       }
       .actions {
         gap: 8px;
+      }
+      /* The app's frame stylesheet fills every hovered button with its own hover colour; the cabinet's
+   buttons keep their faces, so their labels stay readable in either theme. */
+      :is(.primary, .menu, .key, .grid button):hover:not(:disabled) {
+        background: var(--face);
       }
       .live {
         min-height: 18px;
@@ -370,7 +391,10 @@
     <main>
       <header>
         <div>
-          <h1 id="title" class="wordmark">Pocket Arcade</h1>
+          <div class="brand">
+            <img class="logo" src="icon.svg" alt="" />
+            <h1 id="title" class="wordmark">Pocket Arcade</h1>
+          </div>
           <p class="hint" id="sub"></p>
         </div>
       </header>

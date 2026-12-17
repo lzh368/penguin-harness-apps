@@ -1,5 +1,5 @@
 {
- "hash": "f970e0cd603a2fd36f93feeb342d40622b3afbe45a9d1a692e7cd5a9cad4d0b9",
+ "hash": "d8ec7cd62e63a00437129eeb1525a24f43a3fbd6132b9052758398fd647f5c06",
  "ifaces": {
   "@penguinharness/kaoyan-flashcards#KaoyanFlashcardsPlugin": {
    "name": "KaoyanFlashcardsPlugin",
@@ -26,7 +26,8 @@
       "shortDescription": "Kaoyan question bank and spaced review.",
       "shortDescriptionZh": "考研题库、间隔复习与背诵资料。",
       "category": "utilities",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Add a Management deck to Kaoyan Flashcards: 20 single-choice questions on organisational behaviour, each with a one-sentence explanation. Tell me when to open the Kaoyan Flashcards tab.",

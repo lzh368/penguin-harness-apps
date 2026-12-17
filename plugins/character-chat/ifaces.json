@@ -1,5 +1,5 @@
 {
- "hash": "b33e0108a9aefa0366df773f33715dd6e6b2a779920f1ea48ae41c372f4bbe75",
+ "hash": "d21a61421d77202ef8d061ad7e857f1b40e663381794f9c6f63d37c010cae66b",
  "ifaces": {
   "@penguinharness/character-chat#CharacterChatPlugin": {
    "name": "CharacterChatPlugin",
@@ -26,7 +26,8 @@
       "shortDescription": "Chat with characters who have a face.",
       "shortDescriptionZh": "和有表情、有记忆的角色聊天。",
       "category": "entertainment",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Write a new character card for the Characters workbench: a retired lighthouse keeper who answers every question with a sea story. Tell me when to open the Characters tab.",

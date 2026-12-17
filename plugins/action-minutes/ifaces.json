@@ -1,5 +1,5 @@
 {
- "hash": "bfca5cc3e95f1f678f598b7b0e4f611609d756eef7685f5f565f16eb97a7ca1a",
+ "hash": "984722f1905c83744fa4b440a223baafd0d91d03ad8f76cd2a2141193ff01d70",
  "ifaces": {
   "@penguinharness/action-minutes#ActionMinutesPlugin": {
    "name": "ActionMinutesPlugin",
@@ -21,12 +21,13 @@
      {
       "id": "action-minutes.card",
       "title": "Action Minutes",
-      "titleZh": "会议行动簿",
+      "titleZh": "会议行动簿 · 纪要转待办",
       "descriptionZh": "整理会议决定，按负责人和截止日期跟进行动项。",
       "shortDescription": "Record decisions and follow up on action items by owner and due date.",
       "shortDescriptionZh": "整理会议决定，按负责人和截止日期跟进行动项。",
       "category": "utilities",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Show me how to get started with Action Minutes in the App Center.",

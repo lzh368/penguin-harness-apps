@@ -1,0 +1,41 @@
+{
+  "id": "e684b6d1a8bd365d",
+  "kind": "animations",
+  "kindLabelZh": "动画",
+  "title": "乘着海风 · 鹈鹕骑行",
+  "titleParts": [
+    "乘着海风",
+    "鹈鹕骑行"
+  ],
+  "model": "GPT-6.3 Astra",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Max",
+  "rounds": 1,
+  "totalTime": "4 分钟 39 秒",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-06T07:23:42.000Z",
+    "display": "2026-12-06 15:23:42 (UTC+8)"
+  },
+  "downloadFilename": "pelican.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "4 分钟 39 秒",
+      "prompt": "不使用任何 skills，创建一个HTML,内容是SVG绘制一个鹈鹕骑自行车的2D动画"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/animations/e684b6d1a8bd365d/details/",
+    "play": "https://play.gros-michel.com/animations/e684b6d1a8bd365d/play/",
+    "work": "https://play.gros-michel.com/animations/e684b6d1a8bd365d/",
+    "source": "https://play.gros-michel.com/animations/e684b6d1a8bd365d/source.bin",
+    "cover": "https://play.gros-michel.com/animations/e684b6d1a8bd365d/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 18923,
+    "sha256": "7764f308c0e07c4dba072d5dfafd8472558a352e8b948c5bd16d66614b3d898e"
+  },
+  "downloadedAt": "2026-12-10"
+}

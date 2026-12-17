@@ -1,0 +1,41 @@
+{
+  "id": "dacce0be022b2b5f",
+  "kind": "animations",
+  "kindLabelZh": "动画",
+  "title": "鹈鹕骑自行车 · 纯 SVG 2D 动画",
+  "titleParts": [
+    "鹈鹕骑自行车",
+    "纯 SVG 2D 动画"
+  ],
+  "model": "Gemini 4 Krypton",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Extra High",
+  "rounds": 1,
+  "totalTime": "12 分钟",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-08T11:04:13.000Z",
+    "display": "2026-12-08 19:04:13 (UTC+8)"
+  },
+  "downloadFilename": "pelican_bicycle.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "12 分钟",
+      "prompt": "创建一个html，内容是svg绘制一个鹈鹕骑自行车的2d动画"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/animations/dacce0be022b2b5f/details/",
+    "play": "https://play.gros-michel.com/animations/dacce0be022b2b5f/play/",
+    "work": "https://play.gros-michel.com/animations/dacce0be022b2b5f/",
+    "source": "https://play.gros-michel.com/animations/dacce0be022b2b5f/source.bin",
+    "cover": "https://play.gros-michel.com/animations/dacce0be022b2b5f/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 90917,
+    "sha256": "859ff76ef4133a32810fb179d92d9517a3576c030e8f5bc60d4bdfc552540bf6"
+  },
+  "downloadedAt": "2026-12-10"
+}

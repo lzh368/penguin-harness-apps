@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 150" preserveAspectRatio="none">
+  <defs>
+    <pattern id="metre" width="20" height="30" patternUnits="userSpaceOnUse">
+      <path d="M0 1H19M0 15H10" stroke="#183546" stroke-width="2" />
+      <path d="M0 2.5H19M0 16.5H10" stroke="#fffdf2" />
+    </pattern>
+  </defs>
+  <rect width="20" height="150" fill="url(#metre)" />
+</svg>

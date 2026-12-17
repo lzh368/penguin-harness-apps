@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/kaoyan-flashcards",
-  "version": "0.2.20",
+  "version": "0.2.22",
   "description": "Flashcards for China's postgraduate entrance exam: a question bank with spaced review, recitation notes, and import from PDF, Word or text.",
   "keywords": [
     "penguin-plugin",
@@ -22,6 +22,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "workbenches",
     "ifaces.json",
     "LICENSE",

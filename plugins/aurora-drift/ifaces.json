@@ -20,13 +20,14 @@
         "PluginLibraryModule.cards": [
           {
             "id": "aurora-drift.card",
-            "title": "Aurora Drift 3D",
-            "titleZh": "极光漂移 3D",
+            "title": "Aurora Drift · Kart Racing",
+            "titleZh": "极光漂移 · 3D 卡丁车竞速",
             "shortDescription": "Race four tracks in a 3D kart, charge nitro with a drift and use items to overtake your rivals.",
             "shortDescriptionZh": "驾驶卡丁车征战四条赛道，用漂移积攒氮气，配合小喷和道具超越对手。",
             "descriptionZh": "驾驶卡丁车征战四条赛道，用漂移积攒氮气，配合小喷和道具超越对手。",
             "category": "entertainment",
-            "icon": "icon.svg",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
             "preinstall": false
           }
         ],

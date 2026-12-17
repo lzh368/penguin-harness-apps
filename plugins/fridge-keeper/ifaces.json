@@ -1,5 +1,5 @@
 {
- "hash": "5030c24953bec4abcb75b73a6b175ac5df8a0941aeac1cefc9707d8ffc5183f7",
+ "hash": "c752d704dd83ddfa5e565e057ba2f1a77d0f5820bb30a84e82392bf1a99f609e",
  "ifaces": {
   "@penguinharness/fridge-keeper#FridgeKeeperPlugin": {
    "name": "FridgeKeeperPlugin",
@@ -26,7 +26,8 @@
       "shortDescription": "Track quantities, storage locations and best-before dates.",
       "shortDescriptionZh": "按存放位置、数量和保质期管理食材。",
       "category": "utilities",
-      "icon": "icon.svg",
+      "icon": "mark.svg",
+      "colorIcon": "color-icon.svg",
       "preinstall": false,
       "quickStart": {
        "prompt": "Show me how to get started with Fridge Keeper in the App Center.",

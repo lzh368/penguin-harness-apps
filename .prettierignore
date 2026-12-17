@@ -7,6 +7,11 @@ arcade/upstream/
 plugins/harbor-pulse/game/
 plugins/study-map/workbenches/study-map/ui/vendor/
 plugins/latex-desk/workbenches/paper/ui/vendor/
+plugins/penguin-classroom/workbenches/penguin-classroom/ui/vendor/
+
+# The 粑猪游戏厅 originals and their download records, kept byte for byte (bazhu/README.md)
+plugins/bazhu-*/workbenches/*/ui/original/
+plugins/bazhu-*/original/meta.json
 
 # Written by generators: arcade/build.mjs and the interface table generators
 plugins/*/ifaces.json

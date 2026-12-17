@@ -20,13 +20,14 @@
         "PluginLibraryModule.cards": [
           {
             "id": "study-map.card",
-            "title": "Study Map",
-            "titleZh": "学习框图",
+            "title": "Study Map · Code Reader",
+            "titleZh": "学习框图 · 读代码与文档",
             "descriptionZh": "用 Archify 生成代码架构图和文档章节树，点击节点核对原文，也可让 Agent 解释它们的联系。",
             "shortDescription": "Read source lines alongside an interactive Archify diagram.",
             "shortDescriptionZh": "沿 Archify 架构图和章节树核对源码与文档。",
             "category": "utilities",
-            "icon": "icon.svg",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
             "preinstall": false,
             "quickStart": {
               "prompt": "Help me identify an entry point in this project to explore with Study Map.",

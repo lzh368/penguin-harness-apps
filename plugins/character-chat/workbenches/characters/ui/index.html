@@ -10,9 +10,12 @@
     <link rel="stylesheet" href="/workbench-ui.css" />
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./app.js"></script>
+    <link rel="stylesheet" href="./novel.css" />
+    <link rel="stylesheet" href="./prologue.css" />
+    <link rel="stylesheet" href="./voice.css" />
   </head>
   <body>
-    <main id="app" class="cc">
+    <main id="app" class="cc" data-view="scene">
       <header class="cc-mast">
         <div class="cc-brand">
           <img src="./icon.svg" alt="" />
@@ -20,6 +23,7 @@
         </div>
         <div class="cc-tools">
           <button id="open-roster" class="cc-tool mobile-only" type="button"></button>
+          <button type="button" id="view" class="cc-tool" aria-controls="transcript"></button>
           <button id="open-settings" class="cc-tool" type="button"></button>
         </div>
       </header>
@@ -36,6 +40,18 @@
                 <p id="who-tagline"></p>
               </div>
               <button id="open-card" class="cc-tool" type="button"></button>
+              <button id="prologue" type="button" hidden>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M3 4h5q4 0 4 3 0-3 4-3h5v15h-5q-4 0-4 2 0-2-4-2H3ZM12 7v14" />
+                </svg>
+                <span></span>
+              </button>
             </div>
           </div>
           <div id="shelf" class="cc-shelf">
@@ -56,18 +72,26 @@
               </div>
             </div>
             <div class="cc-tools">
-              <button id="open-memory" type="button" class="cc-tool"></button
+              <button type="button" id="skip" class="cc-tool" data-copy="skip" hidden></button
+              ><button id="open-memory" type="button" class="cc-tool"></button
               ><button id="chapter" type="button" class="cc-icon"></button>
             </div>
+            <div id="voice-bar" hidden>
+              <button type="button" id="voice-auto" aria-pressed="false"></button>
+              <button type="button" id="voice-once"></button>
+              <button type="button" id="voice-stop" hidden></button>
+              <button type="button" id="voice-options" aria-haspopup="dialog"></button>
+            </div>
+            <span id="voice-state" class="cc-sr-only" role="status"></span>
           </header>
           <div id="transcript" class="cc-transcript" tabindex="0" aria-labelledby="chat-title">
             <div id="history"></div>
             <div id="live-turn" hidden></div>
             <p id="stage-note" class="cc-stage-note" role="status" hidden></p>
-            <div id="topics" class="cc-topics"></div>
           </div>
           <span id="announcement" class="cc-sr-only" role="status"></span>
           <footer class="cc-compose">
+            <div id="topics" class="cc-topics"></div>
             <div id="choices" class="cc-choices"></div>
             <form id="say" class="cc-say">
               <textarea id="say-text" rows="1" maxlength="4000"></textarea>
@@ -79,6 +103,90 @@
           </footer>
         </section>
       </div>
+      <dialog id="playhouse" aria-labelledby="story-title">
+        <div class="stage-set">
+          <div class="cc-scene" id="set" aria-hidden="true"></div>
+          <div id="actor" class="cc-portrait" aria-hidden="true"></div>
+          <header class="story-bar">
+            <div>
+              <small id="fiction"></small>
+              <h2 id="story-title"></h2>
+            </div>
+            <button type="button" id="review-story"></button>
+            <button type="button" id="leave-story"></button>
+          </header>
+          <section class="script">
+            <div class="postmark" aria-hidden="true">
+              <svg viewBox="0 0 92 72"><use id="keepsake" /></svg>
+              <span></span>
+            </div>
+            <div class="line-title">
+              <h3 id="speaker"></h3>
+              <span id="ending"></span><span id="folio"></span>
+            </div>
+            <p id="line" aria-hidden="true"></p>
+            <p id="reading" class="cc-sr-only" role="status"></p>
+            <div id="branches"></div>
+            <footer>
+              <button id="earlier" type="button"></button>
+              <button id="again" type="button"></button>
+              <button id="advance" type="button"></button>
+            </footer>
+          </section>
+        </div>
+        <dialog class="pages" id="journal" aria-labelledby="journal-title">
+          <header>
+            <h2 id="journal-title"></h2>
+            <button id="close-book" type="button"></button>
+          </header>
+          <ol id="past-lines"></ol>
+          <h3 id="collected"></h3>
+          <div id="endings"></div>
+        </dialog>
+        <dialog class="pages" id="invitation" aria-labelledby="invitation-title">
+          <header><h2 id="invitation-title"></h2></header>
+          <p id="handoff-note"></p>
+          <textarea
+            id="handoff-text"
+            rows="4"
+            maxlength="4000"
+            aria-labelledby="invitation-title"
+          ></textarea>
+          <footer>
+            <button id="back-story" type="button"></button
+            ><button id="to-chat" type="button"></button>
+          </footer>
+        </dialog>
+      </dialog>
+      <dialog class="cc-sheet" id="voice-panel" aria-labelledby="voice-title">
+        <header class="cc-sheet-head">
+          <h2 id="voice-title" data-copy="voiceTitle"></h2>
+          <button type="button" class="cc-icon" id="voice-close" autofocus></button>
+        </header>
+        <div class="cc-sheet-body">
+          <p id="voice-policy" class="cc-help" data-copy="voiceProjectPolicy"></p>
+          <label class="cc-field">
+            <span
+              ><span data-copy="voiceVolume"></span
+              ><output id="volume-value" for="voice-volume"></output
+            ></span>
+            <input type="range" id="voice-volume" min="0" max="100" step="5" value="90" />
+          </label>
+          <label class="cc-field">
+            <span
+              ><span data-copy="voiceRate"></span><output id="rate-value" for="voice-rate"></output
+            ></span>
+            <input type="range" id="voice-rate" min="70" max="140" step="5" value="100" />
+          </label>
+          <label class="voice-bell"
+            ><input type="checkbox" id="voice-bell" /><span data-copy="voiceBell"></span
+          ></label>
+          <div class="cc-actions">
+            <button id="voice-preview" type="button"></button>
+            <span id="voice-status" role="status"></span>
+          </div>
+        </div>
+      </dialog>
       <dialog class="cc-sheet" id="sheet" aria-labelledby="sheet-title">
         <header class="cc-sheet-head">
           <h2 id="sheet-title"></h2>

@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/english-workbench",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "description": "An English study workbench: read public-domain classics and pasted articles aloud word by word, keep a word and sentence library with spaced review, and practise speaking and exam tasks.",
   "keywords": [
     "penguin-plugin",
@@ -22,6 +22,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "workbenches",
     "ifaces.json",
     "LICENSE",

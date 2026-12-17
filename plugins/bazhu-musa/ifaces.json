@@ -1,0 +1,51 @@
+{
+  "hash": "308085e4b2aa2a78ef93d5ba35c7908b6434bc24745131b81210f499b26ecd97",
+  "ifaces": {
+    "@penguinharness/bazhu-musa#BazhuMusaPlugin": {
+      "name": "BazhuMusaPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "BazhuMusaPlugin": {
+      "name": "BazhuMusaPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "BazhuMusaPlugin": "@penguinharness/bazhu-musa#BazhuMusaPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "bazhu-musa.card",
+            "title": "Arc · Banana Epic Film",
+            "titleZh": "弧光 · 香蕉史诗短片",
+            "shortDescription": "A wordless short film seen by a banana, from the rainforest to tables around the world, with music and sound made in code. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+            "shortDescriptionZh": "以一根香蕉的视角，讲述香蕉从热带雨林走上全球餐桌的无对白短片，配乐由代码实时生成。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "descriptionZh": "以一根香蕉的视角，讲述香蕉从热带雨林走上全球餐桌的无对白短片，配乐由代码实时生成。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "bazhu-musa.workbench.bazhu-musa",
+            "name": "bazhu-musa",
+            "path": "workbenches/bazhu-musa"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "BazhuMusaPlugin"
+    ],
+    "replaces": []
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/piglet-stickers",
-  "version": "0.2.19",
+  "version": "0.2.21",
   "description": "A sticker-scene game starring an original emoji-style piglet: arrange 208 stickers on 13 scenes, clear 10 themed levels and keep the little worlds you make.",
   "keywords": [
     "penguin-plugin",
@@ -21,6 +21,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "workbenches",
     "ifaces.json",
     "LICENSE",

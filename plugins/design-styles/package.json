@@ -1,0 +1,39 @@
+{
+  "name": "@penguinharness/design-styles",
+  "version": "0.1.1",
+  "description": "Install ten UI design style Skills onto any Agent of the Project from one gallery: tokens, typography, components, a reference card and an offline example page per style.",
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "skills",
+    "design-system",
+    "ui-style"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Prism-Shadow",
+    "url": "https://github.com/Prism-Shadow"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/design-styles"
+  },
+  "scripts": {
+    "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
+  },
+  "devDependencies": {
+    "@prismshadow/penguin-core": "^0.2.20",
+    "typescript": "^5.6.0"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "src",
+    "workbenches",
+    "ifaces.json",
+    "LICENSE",
+    "README.md",
+    "README.zh.md"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "penguin-classroom-workbench",
+  "version": "0.1.0-rc.4",
+  "type": "module",
+  "penguin": {
+    "version": "2026.12.15.4",
+    "appCenter": {
+      "show": true,
+      "title": "Penguin Classroom",
+      "titleZh": "企鹅小课堂",
+      "icon": "ui/icon.svg",
+      "colorIcon": "ui/color-icon.svg"
+    },
+    "modules": [
+      {
+        "name": "Workbench",
+        "requires": {
+          "host": {
+            "iface": "@prismshadow/penguin-server#WorkbenchHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@prismshadow/penguin-server#WorkbenchMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "penguin-classroom.main",
+              "key": "main",
+              "title": "Penguin Classroom",
+              "titleZh": "企鹅小课堂",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
-import { replySpeech } from "./reply-speech.js";
+import { prologue } from "./prologue.js";
+import { voiceControls } from "./voice.js";
 import { draftOf, MOODS } from "./directives.js";
-import { illustratedPortrait } from "./illustrations.js";
+import { illustratedPortrait, pose } from "./illustrations.js";
 import { SCENES, phaseOf, scene } from "./scenes.js";
 import { STRINGS, deviceLanguage } from "./strings.js";
 
@@ -28,6 +29,8 @@ const ICONS = {
   send: "M12 19V6M6.500 11.500L12 6l5.500 5.500",
   pause: "M9 6v12m6-12v12",
   stop: "M7.500 7.500h9v9h-9z",
+  muted: "M4 10v4h3l4 3.5v-11L7 10zM16 10l4 4m-4 0 4-4",
+  replay: "M4 5v6h6M4 11a8 8 0 1 1 1 5",
   aloud:
     "M4.500 10v4h3l4 3.500v-11L7.500 10zM15 9.500a3.500 3.500 0 0 1 0 5M17.500 7a7 7 0 0 1 0 10",
   forget: "M5.500 7.500h13M10 7.500V5.500h4v2M7.500 7.500l.800 11h7.400l.800-11",
@@ -51,7 +54,7 @@ const NAP_AFTER_MS = 6 * 60 * 60 * 1000;
 
 let lang = deviceLanguage();
 let S = STRINGS[lang];
-const playback = replySpeech(() => S, icon);
+const playback = voiceControls(() => S, icon);
 let settings = { lang: null, userName: "" };
 let roster = [];
 let selection = 0;
@@ -104,7 +107,13 @@ function localNow() {
 const nameOf = (meta) => (lang === "zh" ? meta?.nameZh : meta?.name) || meta?.name || "";
 const taglineOf = (meta) => (lang === "zh" ? meta?.taglineZh : meta?.tagline) || "";
 function showPortrait(host, meta, mood, face = false) {
-  host.innerHTML = illustratedPortrait(meta.portrait ?? meta.id, mood, face);
+  const portrait = meta.portrait ?? meta.id;
+  if (face) host.innerHTML = illustratedPortrait(portrait, mood, true);
+  else {
+    const sprite = host.firstElementChild;
+    pose(host, portrait, mood);
+    if (host.firstElementChild === sprite) return;
+  }
   // The stage's name remains readable if an installation is missing its illustration.
   const sprite = host.querySelector("image");
   sprite.addEventListener("error", () => {
@@ -135,6 +144,7 @@ function copy() {
   for (const node of document.querySelectorAll("[data-copy]"))
     node.textContent = S[node.dataset.copy];
   document.title = S.brand;
+  $("view").textContent = $("app").dataset.view === "scene" ? S.history : S.stage;
   const label = (id, name, text, visible = false) => {
     const button = $(id);
     button.innerHTML = icon(name);
@@ -270,6 +280,7 @@ function renderHistory() {
     history.append(hello);
     if (!lines.length) typeHello(current.meta);
   }
+  let latest;
   for (const line of lines) {
     dateline(line.at);
     if (line.role === "note") {
@@ -284,9 +295,11 @@ function renderHistory() {
         const text = paragraphs.join("\n\n").trim();
         if (text) playback.mount(turn.querySelector(".cc-message"), JSON.stringify([current.id, line.at, line.text]), text);
       }
+      latest = turn;
       history.append(turn);
     }
   }
+  (latest ?? $("greeting")?.closest("article"))?.classList.add("current-line");
 }
 
 function buttonsFor(choices, glyph) {
@@ -303,6 +316,7 @@ function drawConversation() {
   renderHistory();
   const live = $("live-turn");
   live.hidden = !busy;
+  $("history").classList.toggle("waiting", busy);
   if (busy) {
     if (!live.firstChild) live.append(message("character", "", null, "thinking"));
     speech(live.querySelector(".cc-bubble"), draft?.text || S.thinking(nameOf(meta)));
@@ -317,8 +331,11 @@ function drawConversation() {
   topics.replaceChildren();
   if (prompts) topics.append(el("h3", { textContent: S.topics }), ...buttonsFor(prompts, "arrow"));
   $("choices").replaceChildren(...buttonsFor(busy ? [] : (current?.choices ?? []), "reply"));
-  if (followScroll)
-    $("transcript").scrollTop = current?.lines.length ? $("transcript").scrollHeight : 0;
+  if (followScroll) {
+    const log = $("transcript");
+    // The completed response opens on its first line in scene mode.
+    log.scrollTop = current?.lines.length && (busy || $("app").dataset.view === "log") ? log.scrollHeight : 0;
+  }
 }
 
 function syncSend() {
@@ -332,12 +349,32 @@ function syncSend() {
     : !current?.meta || !$("say-text").value.trim();
 }
 
+function drawChatTitle() {
+  const name = nameOf(current?.meta) || current?.id || "";
+  const latest = current?.lines.findLast((line) => line.role !== "note");
+  const userSpeaking = !busy && latest?.role === "user";
+  const speaker = userSpeaking ? settings.userName || S.you : name;
+  $("chat-title").textContent = $("app").dataset.view === "log" ? S.chatWith(name) : speaker;
+}
+
+const story = prologue({
+  playback,
+  pause() {
+    stopTyping();
+    playback.stop();
+  },
+  send(text) {
+    return say(text, { keepDraft: true });
+  },
+});
+
 function drawStage() {
   const meta = current?.meta;
   const name = nameOf(meta) || current?.id || "";
+  story.update(current?.starter && meta ? current.id : null, name, lang, busy);
   $("who-name").textContent = name;
   $("who-tagline").textContent = taglineOf(meta);
-  $("chat-title").textContent = S.chatWith(name);
+  drawChatTitle();
   const level = current?.bond.level ?? 1;
   const floor = LEVEL_FLOORS[level - 1];
   const next = LEVEL_FLOORS[level] ?? floor;
@@ -352,6 +389,9 @@ function drawStage() {
   );
 
   drawConversation();
+  const latest = current?.lines.findLast((line) => line.role !== "note");
+  const spoken = latest?.role === "character" ? latest.text : !latest && meta ? helloOf(meta) : "";
+  playback.scene(!meta ? null : busy ? "" : spoken.replace(/\*([^*\n]+)\*/g, "$1").trim());
   syncSend();
   $("open-memory").disabled = !current;
   $("open-card").disabled = !current;
@@ -373,17 +413,20 @@ function typeHello(meta) {
   typedFor = key;
   const greeting = $("greeting");
   greeting.replaceChildren();
+  $("skip").hidden = false;
+  const letters = Array.from(text);
   let shown = 0;
   talking(true);
   typeTimer = setInterval(() => {
-    shown = Math.min(text.length, shown + 2);
-    speech(greeting, text.slice(0, shown));
-    if (shown >= text.length) stopTyping();
+    shown = Math.min(letters.length, shown + 2);
+    speech(greeting, letters.slice(0, shown).join(""));
+    if (shown >= letters.length) stopTyping();
   }, 45);
 }
 
 function stopTyping() {
   if (typeTimer === null) return;
+  $("skip").hidden=true;
   clearInterval(typeTimer);
   typeTimer = null;
   talking(false);
@@ -680,7 +723,9 @@ async function refresh() {
   const data = await api(`/characters/${current.id}`);
   if (version !== selection) return;
   const wasRunning = busy;
+  const previous = current.lines.findLast((line) => line.role === "character");
   current = data;
+  if (wasRunning && !data.running && $("app").dataset.view === "scene") followScroll = true;
   failure = current.failure;
   busy = current.running;
   if (!busy) {
@@ -698,12 +743,16 @@ async function refresh() {
   drawRoster();
   drawScene();
   drawStage();
+  const reply = current.lines.findLast((line) => line.role !== "note");
+  if (wasRunning && !busy && !failure && reply?.role === "character"
+      && (reply.at !== previous?.at || reply.text !== previous?.text)) playback.next(true);
   if (sheet === "memory") drawSheet();
 }
 
 async function select(id, { keepSheet = false } = {}) {
   if (!id) return;
   playback.stop();
+  story.close();
   const version = ++selection;
   requestedId = id;
   if (current) unsent.set(current.id, $("say-text").value);
@@ -715,6 +764,7 @@ async function select(id, { keepSheet = false } = {}) {
   if (!keepSheet) closeSheet();
   current = data;
   $("announcement").textContent = "";
+  showView("scene");
   draft = null;
   awake = false;
   failure = data.failure;
@@ -726,6 +776,7 @@ async function select(id, { keepSheet = false } = {}) {
   delete $("portrait").dataset.id;
   drawStage();
   drawSheet();
+  if (!busy && !keepSheet && !current.lines.length) playback.next();
   if (busy) void follow(current.sessionId);
 }
 
@@ -794,8 +845,10 @@ async function say(text, { keepDraft = false } = {}) {
   const words = String(text ?? "").trim();
   if (!words || busy || !current?.meta || current.id !== requestedId) return;
   const version = selection;
+  showView("scene");
   followScroll = true;
   stopTyping();
+  playback.stop();
   awake = true;
   busy = true;
   failure = null;
@@ -853,6 +906,28 @@ const toggle = (name) => () => {
   sheet = name;
   drawSheet();
 };
+function showView(view) {
+  $("app").dataset.view = view;
+  drawChatTitle();
+  $("view").textContent = view === "scene" ? S.history : S.stage;
+  followScroll = true;
+  const log = $("transcript");
+  log.scrollTop = view === "scene" ? 0 : log.scrollHeight;
+}
+$("skip").onclick = () => {
+  stopTyping();
+  playback.stop();
+};
+$("transcript").addEventListener("click", (event) => {
+  if (event.target.closest("#greeting")) $("skip").click();
+});
+$("view").onclick = () => {
+  stopTyping();
+  showView($("app").dataset.view === "scene" ? "log" : "scene");
+};
+document.addEventListener("keydown", (e) => {
+  if(e.key === "Escape" && !$("voice-panel").open && !$("sheet").open && $("app").dataset.view === "log") showView("scene");
+});
 $("open-roster").onclick = toggle("roster");
 $("open-settings").onclick = toggle("settings");
 $("open-memory").onclick = toggle("memory");
@@ -880,6 +955,7 @@ $("chapter").onclick = async () => {
 };
 $("locale").onchange = async () => {
   stopTyping();
+  playback.stop();
   lang = $("locale").value;
   S = STRINGS[lang];
   settings = (await put("/settings", { lang })).settings;
@@ -891,11 +967,13 @@ $("locale").onchange = async () => {
 };
 $("user-name").onchange = async () => {
   settings = (await put("/settings", { userName: $("user-name").value })).settings;
+  historyLines = undefined;
+  drawStage();
 };
 window.addEventListener("pagehide", playback.stop);
 // A minimized workbench keeps its iframe alive while the host hides it.
 new IntersectionObserver(([entry]) => {
-  if (!entry.isIntersecting) playback.stop();
+  playback.setVisible(entry.isIntersecting);
 }).observe(document.documentElement);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { stopReader(); playback.stop(); }

@@ -1,0 +1,51 @@
+{
+  "hash": "f7a9a5972378d014066d360d3e749edfc0c475d4dfbd0113daa2b29064f2f2aa",
+  "ifaces": {
+    "@penguinharness/bazhu-tide-rider#BazhuTideRiderPlugin": {
+      "name": "BazhuTideRiderPlugin",
+      "methods": {},
+      "slots": {}
+    }
+  },
+  "types": {},
+  "modules": {
+    "BazhuTideRiderPlugin": {
+      "name": "BazhuTideRiderPlugin",
+      "kind": "component",
+      "requires": {},
+      "provides": {
+        "BazhuTideRiderPlugin": "@penguinharness/bazhu-tide-rider#BazhuTideRiderPlugin"
+      },
+      "contributes": {
+        "PluginLibraryModule.cards": [
+          {
+            "id": "bazhu-tide-rider.card",
+            "title": "Tide Rider · 3D Pelican",
+            "titleZh": "逐潮 · 3D 鹈鹕动画",
+            "shortDescription": "A white pelican pedals a vintage bicycle along the coast in 3D. Orbit the camera, change the speed and switch the light. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+            "shortDescriptionZh": "白鹈鹕骑着复古自行车沿海岸前行的 3D 场景，可环绕视角、调整车速、切换光照。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "descriptionZh": "白鹈鹕骑着复古自行车沿海岸前行的 3D 场景，可环绕视角、调整车速、切换光照。白龙娘发布于粑猪游戏厅，由 GPT-6.3 Astra 生成，离线运行。",
+            "category": "entertainment",
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg",
+            "preinstall": false
+          }
+        ],
+        "PluginLibraryModule.workbenches": [
+          {
+            "id": "bazhu-tide-rider.workbench.bazhu-tide-rider",
+            "name": "bazhu-tide-rider",
+            "path": "workbenches/bazhu-tide-rider"
+          }
+        ]
+      },
+      "children": []
+    }
+  },
+  "plugin": {
+    "modules": [
+      "BazhuTideRiderPlugin"
+    ],
+    "replaces": []
+  }
+}

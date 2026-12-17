@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/character-chat",
-  "version": "0.2.21",
+  "version": "0.3.0-rc.5",
   "description": "AI character chat: a stage where an original character with a face, moods, a scene and a memory book talks with you, a card editor for characters of your own, and a Skill that lets the Agent play a character in the ordinary chat.",
   "keywords": [
     "penguin-plugin",
@@ -22,6 +22,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "skills",
     "workbenches",
     "ifaces.json",

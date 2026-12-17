@@ -1,5 +1,5 @@
 {
- "hash": "9ce181784209aba9f1280750f075741c95930d8ca923b5a65c516d6c1e4236ba",
+ "hash": "041edeefc2d40e38f0cbadfb7b8dc56a37cc3a8f822b494c0eb52bc96ddb51bc",
  "ifaces": {
   "@penguinharness/use-firecrawl#UseFirecrawlPlugin": {
    "name": "UseFirecrawlPlugin",
@@ -22,6 +22,7 @@
       "id": "use-firecrawl.card",
       "title": "Firecrawl Search",
       "titleZh": "Firecrawl 搜索",
+      "descriptionZh": "用 Firecrawl API 搜索网络，把网页（包括公开 PDF）转成干净的 Markdown。API key 保存在保险库中。",
       "shortDescription": "Web search and page scraping via Firecrawl.",
       "shortDescriptionZh": "用 Firecrawl 做网络搜索与页面抓取。",
       "category": "office-productivity",

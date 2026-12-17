@@ -1,14 +1,15 @@
 {
   "name": "pelican-post-workbench",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "type": "module",
   "penguin": {
-    "version": "2026.11.19.2",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
-      "title": "Pelican Bike",
-      "titleZh": "鹈鹕骑行",
-      "icon": "ui/icon.svg"
+      "title": "Pelican Bike · 3D Cycling",
+      "titleZh": "鹈鹕骑行 · 3D 海岸单车",
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -21,8 +22,8 @@
             {
               "id": "pelican-post.game",
               "key": "game",
-              "title": "Pelican Bike",
-              "titleZh": "鹈鹕骑行",
+              "title": "Pelican Bike · 3D Cycling",
+              "titleZh": "鹈鹕骑行 · 3D 海岸单车",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

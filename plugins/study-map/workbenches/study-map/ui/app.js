@@ -53,7 +53,15 @@ function ui() {
     ["forget", "removeShort"],
   ])
     $(id).textContent = w[key];
+  $("intro-copy").textContent =
+    lang === "zh"
+      ? "用 Archify 绘制关系图，点击节点回到原文。"
+      : "Turn notes or code into an Archify diagram. Select a node to jump to the source.";
   $("material").placeholder = w.material;
+  $("drop-tip").textContent =
+    lang === "zh"
+      ? "拖入文本文件，或按 Ctrl / ⌘ + Enter 生成"
+      : "Drop text files or press Ctrl / ⌘ + Enter to create";
   $("dismiss").ariaLabel = w.close;
   $("mode").ariaLabel = w.show;
 }
@@ -82,7 +90,18 @@ function openStudy(id) {
 function startList() {
   const saved = savedStudies();
   $("examples").replaceChildren(
-    ...examples().map((e) => button(e.label, () => openStudy(e.id))),
+    ...examples().map((e, i) => {
+      const example = button("", () => openStudy(e.id));
+      example.setAttribute("aria-label", e.label);
+      const label = node("span", e.label);
+      const kind =
+        lang === "zh"
+          ? ["代码依赖图", "文档章节树"]
+          : ["Code dependencies", "Document outline"];
+      label.append(node("small", kind[i]));
+      example.append(label);
+      return example;
+    }),
   );
   $("saved-list").replaceChildren(
     ...saved.map((s) => button(s.title, () => openStudy(s.id))),
@@ -104,6 +123,7 @@ function home() {
   $("make").disabled = !$("material").value.trim();
   status("");
   startList();
+  preview();
 }
 function list() {
   const sel = $("library");
@@ -165,6 +185,16 @@ function show(s) {
     words: w,
     sourceUrl: (n) => sourceLink(s, n),
     selected: s.selection?.[mode],
+    layout: s.layout,
+    bookmarks: s.bookmarks?.[mode],
+    saveLayout: (layout) => {
+      s.layout = layout;
+      void keep(s);
+    },
+    saveBookmarks: (ids) => {
+      s.bookmarks = { ...s.bookmarks, [mode]: ids };
+      void keep(s);
+    },
     remember: (id) => {
       s.selection = { ...s.selection, [mode]: id };
       void keep(s);
@@ -379,6 +409,9 @@ async function poll(s, e) {
         throw Error("invalidMap");
       }
       s.ai = next;
+      // AI node IDs belong to one generated graph only.
+      if (s.bookmarks) delete s.bookmarks.ai;
+      if (s.selection) delete s.selection.ai;
       s.aiLang = job.lang;
       s.mode = "ai";
       delete s.job;
@@ -413,6 +446,8 @@ async function exportStudy() {
   const s = study,
     g = graph,
     selected = view.selected(),
+    layout = view.layout(),
+    bookmarks = view.bookmarks(),
     c = modal(w.export);
   c.append(
     node("p", w.exportInfo),
@@ -429,6 +464,8 @@ async function exportStudy() {
           const data = {
             study: { title: s.title, files: s.files },
             graph: g,
+            layout,
+            bookmarks,
             selected,
             lang,
             urls: Object.fromEntries(
@@ -474,6 +511,89 @@ async function exportStudy() {
     button(w.cancel, closeDialog),
   );
 }
+const repository = /^(?:https?:\/\/|(?:www\.)?github\.com\/)\S*$/i;
+let previewTimer;
+function preview() {
+  const zh = lang === "zh";
+  const area = $("material");
+  const raw = area.value,
+    text = raw.trim();
+  const tree = $("preview-tree");
+  tree.replaceChildren();
+  $("preview-heading").textContent = text
+    ? zh
+      ? "章节预览"
+      : "Outline preview"
+    : zh
+      ? "示例目录"
+      : "Example outline";
+  // Build from the same parser as the reader. A link is fetched only on submit.
+  if (repository.test(text)) {
+    tree.textContent = zh
+      ? "导入仓库后，这里会列出文件、函数和章节。"
+      : "Import this repository to browse its files, functions and sections.";
+    return;
+  }
+  let source;
+  try {
+    source = text ? pastedText(text, w.pasteName) : tidePool(lang);
+  } catch (err) {
+    tree.textContent = w[err.message] ?? w.failed;
+    return;
+  }
+  const graph = outline(source.files);
+  const depth = new Map([[graph.nodes[0].id, 0]]);
+  for (const edge of graph.edges)
+    depth.set(edge.to, (depth.get(edge.from) ?? 0) + 1);
+  const lines = source.files[0].text.split("\n");
+  let offset = raw.length - raw.trimStart().length;
+  const starts = lines.map((line) => {
+    const i = offset;
+    offset += line.length + 1;
+    return i;
+  });
+  for (const entry of graph.nodes) {
+    const row = button("", () => {
+      if (area.value !== raw) {
+        preview();
+        return;
+      }
+      if (!text) {
+        const sample = tidePool(lang);
+        const saved = studies.find((s) => s.id === sample.id) ?? sample;
+        show({
+          ...saved,
+          mode: "outline",
+          selection: { ...saved.selection, outline: entry.id },
+        });
+        $("library").focus({ preventScroll: true });
+        return;
+      }
+      const i = starts[entry.start - 1];
+      area.focus();
+      area.setSelectionRange(i, i + lines[entry.start - 1].length);
+    });
+    row.className = "draft-row";
+    row.title = entry.label;
+    row.setAttribute(
+      "aria-label",
+      (zh
+        ? text
+          ? "定位到"
+          : "预览示例"
+        : text
+          ? "Go to "
+          : "Preview example ") +
+        entry.label +
+        " · L" +
+        entry.start,
+    );
+    row.style.setProperty("--depth", Math.min(6, depth.get(entry.id) ?? 0));
+    row.dataset.kind = entry.kind;
+    row.append(node("span", entry.label), node("small", "L" + entry.start));
+    tree.append(row);
+  }
+}
 ui();
 home();
 $("home-button").onclick = () => {
@@ -481,8 +601,28 @@ $("home-button").onclick = () => {
   $("material").focus();
 };
 $("material").oninput = () => {
-  $("make").disabled = !$("material").value.trim();
+  const value = $("material").value;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(preview, 120);
+  $("make").disabled = !value.trim();
+  $("lines").textContent = value
+    ? value.split("\n").length + (lang === "zh" ? " 行" : " lines")
+    : "";
   status("");
+};
+const paper = document.querySelector(".paper-input");
+paper.ondragover = (event) => {
+  if (!event.dataTransfer.types.includes("Files")) return;
+  event.preventDefault();
+  paper.classList.add("receiving");
+};
+paper.ondragleave = () => paper.classList.remove("receiving");
+paper.ondrop = (event) => {
+  paper.classList.remove("receiving");
+  const files = Array.from(event.dataTransfer.files);
+  if (!files.length) return;
+  event.preventDefault();
+  void openImport(() => localFiles(files, false));
 };
 $("material").onkeydown = (event) => {
   if (
@@ -501,7 +641,7 @@ $("start-form").onsubmit = async (event) => {
   $("make").disabled = true;
   await openImport(
     () =>
-      /^(?:https?:\/\/|(?:www\.)?github\.com\/)\S*$/i.test(value)
+      repository.test(value)
         ? githubFiles(value)
         : pastedText(value, w.pasteName),
     (message) => {
@@ -553,7 +693,10 @@ try {
         ui();
         if (example !== -1) openStudy(examples()[example].id);
         else if (current) show(current);
-        else startList();
+        else {
+          startList();
+          preview();
+        }
       }
     }).observe(parent.document.documentElement, {
       attributes: true,

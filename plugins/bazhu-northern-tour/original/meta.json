@@ -1,0 +1,41 @@
+{
+  "id": "a02d541adc0853ba",
+  "kind": "animations",
+  "kindLabelZh": "动画",
+  "title": "北巡 · 秦始皇骑北极熊",
+  "titleParts": [
+    "北巡",
+    "秦始皇骑北极熊"
+  ],
+  "model": "GPT-6.3 Astra",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Max",
+  "rounds": 1,
+  "totalTime": "21 分钟 34 秒",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-06T07:23:42.000Z",
+    "display": "2026-12-06 15:23:42 (UTC+8)"
+  },
+  "downloadFilename": "北巡.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "21 分钟 34 秒",
+      "prompt": "画html，一个秦始皇骑北极熊的2d动画，画好看一些。不使用生图，只使用svg"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/animations/a02d541adc0853ba/details/",
+    "play": "https://play.gros-michel.com/animations/a02d541adc0853ba/play/",
+    "work": "https://play.gros-michel.com/animations/a02d541adc0853ba/",
+    "source": "https://play.gros-michel.com/animations/a02d541adc0853ba/source.bin",
+    "cover": "https://play.gros-michel.com/animations/a02d541adc0853ba/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 255994,
+    "sha256": "05cbbc4f26d3e29170aef253463bf879c19534c08ab2a79608b57e3716be3573"
+  },
+  "downloadedAt": "2026-12-10"
+}

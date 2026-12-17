@@ -1,0 +1,36 @@
+{
+  "name": "@penguinharness/bazhu-cloud-voyage",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "description": "Glide a small white dragon over a sunset sea of clouds, through rings and a thunderstorm, to fly beside a giant whale. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+  "license": "SEE LICENSE IN NOTICE.md",
+  "author": "Prism-Shadow",
+  "contributors": [
+    {
+      "name": "白龙娘",
+      "url": "https://play.gros-michel.com/games/6ef1354f18e7e0f0/details/"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/bazhu-cloud-voyage"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
+    "ifaces.json",
+    "workbenches",
+    "original",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "README.zh.md"
+  ],
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "game"
+  ]
+}

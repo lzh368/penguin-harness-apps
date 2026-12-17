@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "type": "module",
   "penguin": {
-    "version": "2026.11.17.1",
+    "version": "2026.12.15.2",
     "appCenter": {
       "show": true,
       "title": "Piggy Sticker World",
       "titleZh": "猪猪的摸鱼小世界",
-      "icon": "ui/icon.svg"
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {

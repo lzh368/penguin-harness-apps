@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/action-minutes",
-  "version": "0.2.19-rc.1",
+  "version": "0.2.19-rc.3",
   "description": "Record decisions and follow up on action items by owner and due date.",
   "license": "Apache-2.0",
   "author": {
@@ -14,6 +14,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "workbenches",
     "ifaces.json",
     "LICENSE",

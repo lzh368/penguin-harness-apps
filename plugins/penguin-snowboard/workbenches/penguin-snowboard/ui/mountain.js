@@ -1,4 +1,12 @@
-import { COURSE, LANDING_ZONES, snow } from "./ride.js";
+import {
+  crossing,
+  COURSE,
+  LANDING_ZONES,
+  snow,
+  incline,
+  KITE,
+  region,
+} from "./ride.js";
 
 const colors = {
   ink: "#142d43",
@@ -6,198 +14,243 @@ const colors = {
   red: "#ea533d",
   ice: "#b9e3e2",
 };
-const jitter = (i) => {
-  const n = Math.sin(i * 127.1 + 31.7) * 4314.23;
-  return n - Math.floor(n);
-};
+import { jitter, quiet, polygon, oval, landscape } from "./landscape.js";
+import { drawPickup } from "./pickups.js";
+import { drawRider } from "./rider.js";
 
-function polygon(ctx, color, points) {
-  ctx.beginPath();
-  ctx.moveTo(...points[0]);
-  for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-function oval(ctx, color, x, y, rx, ry, turn = 0) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-function ridge(ctx, w, h, travel, spacing, base, amp, face, shade, seed) {
-  const start = Math.floor(travel / spacing) - 1;
-  for (let i = start; i < start + w / spacing + 3; i++) {
-    const left = i * spacing - travel,
-      peak = left + spacing * (0.36 + 0.22 * jitter(i + seed));
-    const y = h * (base - amp * (0.45 + 0.55 * jitter(i - seed)));
-    const bottom = h * (base + 0.12);
-    polygon(ctx, face, [
-      [left - spacing * 0.26, bottom],
-      [peak, y],
-      [left + spacing * 1.36, bottom],
-    ]);
-    polygon(ctx, shade, [
-      [peak, y],
-      [peak + spacing * 0.1, y + (bottom - y) * 0.32],
-      [peak + spacing * 0.05, y + (bottom - y) * 0.36],
-      [left + spacing * 0.96, bottom],
-      [left + spacing * 1.36, bottom],
+function sparks(ctx, x, y, remaining) {
+  const f = 1 - remaining / 0.42;
+  ctx.save();
+  ctx.globalAlpha = 1 - f;
+  for (let k = 0; k < 12; k++) {
+    const angle = (Math.PI * 2 * k) / 12;
+    const radius = 26 + f * (58 + jitter(k) * 32);
+    const px = x + Math.cos(angle) * radius,
+      py = y + Math.sin(angle) * radius;
+    polygon(ctx, k % 2 ? "#f89a23" : "#fff5b6", [
+      [px, py - 7],
+      [px + 3, py],
+      [px, py + 7],
+      [px - 3, py],
     ]);
   }
-}
-
-function penguin(ctx, x, y, angle, size, ride) {
-  const crouch = Math.max(
-    ride.charge / 0.65,
-    Math.max(0, ride.edge) * 0.65,
-    ride.impact * 0.45,
-  );
-  const air = ride.mode === "air";
-  const flutter = Math.sin(ride.time * 16) * (ride.speed / 15);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  const k = size / 47;
-  ctx.scale(k, k);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  // Upturned board, binding and a pair of boots.
-  ctx.strokeStyle = colors.ink;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(-24, -3);
-  ctx.quadraticCurveTo(-22, 1, -13, 1);
-  ctx.lineTo(15, 1);
-  ctx.quadraticCurveTo(23, 1, 26, -5);
-  ctx.stroke();
-  ctx.strokeStyle = colors.red;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.translate(0, 3 * crouch);
-  const lean =
-    ride.mode === "tumble"
-      ? -0.65
-      : air
-        ? -0.16 + 0.12 * ride.edge
-        : 0.08 + 0.26 * ride.edge;
-  ctx.rotate(lean);
-  ctx.scale(1 + crouch * 0.08, 1 - crouch * 0.26);
-  oval(ctx, "#efab59", -5, -3, 6, 2.5);
-  oval(ctx, "#efab59", 7, -3, 5.6, 2.5);
-  oval(ctx, colors.ink, 0, -16, 12.5, 15.7, -0.13);
-  oval(ctx, colors.cream, 3.3, -15, 8.5, 12.1, -0.2);
-  oval(ctx, colors.ink, 2.5, -29.3, 11.1, 10.6);
-  oval(ctx, colors.cream, 7.7, -28, 5.4, 5.2);
-  polygon(ctx, "#eea54d", [
-    [12, -30],
-    [20, -27.6],
-    [12, -25.8],
-  ]);
-  // Polarized goggles and a bright lens keep the face readable at trail speed.
-  ctx.fillStyle = "#254c62";
-  ctx.fillRect(-7, -33, 14, 3);
-  oval(ctx, "#f5a94c", 9, -30.6, 7.6, 3.8, -0.1);
-  oval(ctx, "#174c66", 9, -30.6, 5.8, 2.6, -0.1);
-  oval(ctx, "#b6f7f4", 11.2, -31.6, 1.7, 0.65, -0.2);
-  // A long vermilion scarf and a matching ribbed watch cap stand out against the snow.
-  polygon(ctx, colors.red, [
-    [-7, -24],
-    [8, -23],
-    [10, -20],
-    [-6, -20],
-    [-14, -23],
-    [-25 - ride.speed * 0.22, -20 + flutter],
-    [-22, -25 + flutter],
-    [-11, -26],
-  ]);
-  oval(ctx, colors.red, 1.5, -36.3, 10.5, 6, -0.14);
-  ctx.strokeStyle = "#ff9b66";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-8.5, -34.5);
-  ctx.lineTo(11.5, -36.7);
-  ctx.stroke();
-  oval(ctx, "#ffbd8b", 0, -42.5, 3, 3);
-  oval(
-    ctx,
-    "#2c4a57",
-    -5.5,
-    -17.5,
-    4.1,
-    9.5,
-    air ? 1.23 - ride.edge * 0.25 : 0.44 + crouch * 0.25,
-  );
-  ctx.strokeStyle = "#648797";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(-5, -23);
-  ctx.quadraticCurveTo(-10, -18, -10, -13);
-  ctx.stroke();
   ctx.restore();
 }
-
-// A wind station, a ropeway and survey shelters give each run visible landmarks.
-function pisteLandmarks(ctx, w, h, distance) {
-  const span = Math.max(220, w * 0.52);
-  const travel = distance * 3.5;
-  for (
-    let i = Math.floor(travel / span) - 1;
-    i < Math.floor((travel + w) / span) + 2;
-    i++
-  ) {
-    const x = i * span - travel + span * 0.45,
-      y = h * (0.53 + 0.05 * jitter(i));
-    const size = Math.min(1.4, h / 390);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(size, size);
-    ctx.strokeStyle = "#527887";
-    ctx.lineWidth = 1.5;
-    if (i % 2 === 0) {
-      ctx.beginPath();
-      ctx.moveTo(-6, 20);
-      ctx.lineTo(0, -27);
-      ctx.lineTo(8, 20);
-      ctx.moveTo(-17, -25);
-      ctx.lineTo(16, -25);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo((-span / size) * 0.5, -29);
-      ctx.quadraticCurveTo(-11, -12, 0, -26);
-      ctx.quadraticCurveTo(73, -17, (span / size) * 0.5, -29);
-      ctx.stroke();
-      const tram = (-span * 0.17) / size;
-      ctx.fillStyle = "#466875";
-      ctx.fillRect(tram, -21, 1.5, 7);
-      ctx.fillRect(tram - 5, -15, 11, 7);
-      ctx.fillStyle = "#bedadd";
-      ctx.fillRect(tram - 3, -14, 6, 2.5);
-    } else {
-      ctx.fillStyle = "#70939a";
-      ctx.fillRect(-17, 0, 27, 12);
-      polygon(ctx, "#e4eee7", [
-        [-21, 1],
-        [-11, -8],
-        [8, -6],
-        [14, 1],
-      ]);
-      ctx.fillStyle = "#3c6675";
-      ctx.fillRect(-6, 5, 5, 7);
-      ctx.fillRect(4, 4, 3, 3);
-      ctx.beginPath();
-      ctx.moveTo(17, 12);
-      ctx.lineTo(17, -25);
-      ctx.stroke();
-      polygon(ctx, "#d78d63", [
-        [17, -23],
-        [30, -21],
-        [37, -18],
-        [28, -18],
-        [17, -20],
-      ]);
+function sail(ctx, anchor, y, size, r) {
+  ctx.save();
+  ctx.translate(anchor, y);
+  const k = size / 84;
+  ctx.scale(k, k);
+  const open = Math.min(1, r.kite / 0.18, (KITE - r.kite) / 0.2);
+  ctx.scale(open, open);
+  ctx.rotate(quiet ? 0 : Math.sin(r.time * 4) * 0.04);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#19354a";
+  ctx.beginPath();
+  ctx.moveTo(-9, r.mount ? -74 : -50);
+  ctx.lineTo(-67, -105);
+  ctx.moveTo(9, r.mount ? -74 : -50);
+  ctx.lineTo(63, -112);
+  ctx.moveTo(9, r.mount ? -74 : -50);
+  ctx.lineTo(2, -128);
+  ctx.stroke();
+  // A narrow segmented airfoil. Each cell flattens into the next at the leading edge.
+  const arc = (u) => -135 + u * u * 27 - 4 * u;
+  for (let n = 0; n < 8; n++) {
+    const a = (n - 4) / 4,
+      b = a + 0.25;
+    polygon(ctx, n % 2 ? "#ffbf56" : "#e74636", [
+      [a * 76, arc(a) - 24],
+      [b * 76, arc(b) - 24],
+      [b * 67, arc(b)],
+      [a * 67, arc(a)],
+    ]);
+    polygon(ctx, n % 2 ? "#ee8b3c" : "#a93129", [
+      [a * 67, arc(a) - 7],
+      [b * 67, arc(b) - 7],
+      [b * 67, arc(b)],
+      [a * 67, arc(a)],
+    ]);
+  }
+  ctx.restore();
+}
+function powder(ctx, w, h, anchor, r) {
+  const gap = r.front === null ? Infinity : r.x - r.front;
+  if (gap > 50 || r.caught) return;
+  const leading = anchor * (1 - Math.min(1, gap / 50)) * 0.93;
+  const t = quiet ? 0 : r.time;
+  ctx.save();
+  for (let layer = 0; layer < 2; layer++) {
+    ctx.fillStyle = layer ? "#f0f9fc" : "#a6cfdd";
+    ctx.beginPath();
+    const diameter = Math.min(106, h * 0.18);
+    for (let i = 0; i < 14; i++) {
+      const pct = i / 13;
+      const cy = h * (0.275 + 0.73 * pct);
+      const radius = diameter * (0.23 + jitter(i + 14) * 0.37);
+      const cx =
+        leading * (0.32 + 0.72 * Math.sin(pct * Math.PI)) -
+        layer * 14 +
+        Math.sin(7 * t + i) * 6 -
+        radius * 0.62;
+      ctx.moveTo(0, cy - radius);
+      ctx.lineTo(cx, cy - radius);
+      ctx.arc(cx, cy, radius, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(0, cy + radius);
     }
-    ctx.restore();
+    ctx.fill();
+  }
+  for (let i = 0; i < 38; i++) {
+    const life = (t * (0.65 + jitter(i + 55)) + jitter(i)) % 1;
+    const phase = jitter(i + 4);
+    const y = h * (0.32 + 0.52 * phase) - Math.sin(life * Math.PI) * 42;
+    const x =
+      leading * (0.32 + 0.67 * Math.sin(phase * Math.PI)) + life * 43 - 18;
+    const radius = 1 + (1 - life) * 6;
+    oval(ctx, i % 4 ? "#ffffffcc" : "#acf2ffab", x, y, radius, radius * 0.84);
+  }
+  ctx.restore();
+}
+// Keep the run readable while zooming out for speed. Only the camera is
+// smoothed, not the contact point, collision geometry, or simulation clock.
+const cameras = new WeakMap();
+function follow(r, w, h) {
+  // Leave over a second to read the next obstacle at top speed. Above the
+  // starting pace, each 10 m/s only widens the visible route by four metres.
+  const speed = Math.max(24, Math.min(46, r.viewSpeed));
+  const anchor = Math.max(60, w * (r.preview ? 0.3 : w < 520 ? 0.276 : 0.256));
+  const scale = Math.min(
+    35,
+    h * 0.056,
+    (w - anchor) / (39 + (speed - 24) * 0.42),
+  );
+  const floor = snow(r.x);
+  const rise = Math.max(0, floor - r.y);
+  const aspect = Math.min(48, h * 0.047);
+  const ahead = Math.min(30, speed * 0.71);
+  // Preview both the shoulder of the hill and the grade beyond it. A single
+  // look-ahead sample can jerk the horizon as it crosses a ridge.
+  const grade =
+    (snow(r.x + ahead * 0.48) * 0.44 +
+      snow(r.x + ahead) * 0.36 +
+      snow(r.x + ahead * 1.5) * 0.2 -
+      floor) *
+    Math.min(scale, h * 0.022);
+  const y = r.preview
+    ? h * 0.65
+    : h * 0.649 -
+      Math.min(h * 0.13, Math.max(-h * 0.037, grade * 0.71)) +
+      Math.min(h * 0.096, rise * aspect * 0.32);
+  let cam = cameras.get(r);
+  const dt = cam ? r.time - cam.time : 0;
+  if (
+    !cam ||
+    cam.w !== w ||
+    cam.h !== h ||
+    dt > 0.2 ||
+    dt < 0 ||
+    Math.abs(cam.x - r.x) > 9
+  ) {
+    cam = { y, scale, aspect, w, h };
+    cameras.set(r, cam);
+  } else {
+    const blend = 1 - Math.exp(-dt * 6.8);
+    cam.y += (y - cam.y) * blend;
+    cam.scale += (scale - cam.scale) * blend;
+    cam.aspect += (aspect - cam.aspect) * blend;
+  }
+  cam.time = r.time;
+  cam.x = r.x;
+  // On a narrow screen the horizon is compressed horizontally. Keep airborne
+  // height and target height in the same larger scale, so a jump stays visible.
+  return {
+    anchor,
+    scale: cam.scale,
+    aspect: cam.aspect,
+    floor,
+    horizon: cam.y,
+    rise,
+  };
+}
+
+function surface(ctx, zone, wx, wy, left, right, w, h, scale, vertical, pace) {
+  const edge = new Path2D();
+  const stride = Math.max(0.25, 5 / scale);
+  for (let x = left; x < right + stride; x += stride)
+    edge.lineTo(wx(x), wy(snow(x)));
+  const field = new Path2D(edge);
+  field.lineTo(w + 80, h + 2);
+  field.lineTo(-80, h + 2);
+  const body = ctx.createLinearGradient(0, h * 0.5, 0, h);
+  body.addColorStop(0, ["#b1d8e6", "#89d8e0", "#819ec8", "#e2b5b0"][zone]);
+  body.addColorStop(1, ["#577fab", "#4284a3", "#354a84", "#845d85"][zone]);
+  ctx.fillStyle = body;
+  ctx.fill(field);
+  ctx.save();
+  ctx.clip(field);
+  // Broken planes of ice and smooth white ridges move at the terrain's speed.
+  for (let i = Math.floor(left / 5) - 1; i <= right / 5; i++) {
+    const x = i * 5,
+      px = wx(x),
+      py = wy(snow(x));
+    const dx = scale * (4 + 2 * jitter(i + 9));
+    const dy = h * (0.13 + 0.24 * jitter(i + 55));
+    polygon(ctx, i % 2 ? "#ffffff27" : "#19436c0e", [
+      [px, py + 9],
+      [px + dx, py + 34],
+      [px + dx * 0.16, py + dy * 0.5],
+      [px + dx * 0.62, py + dy * 0.69],
+      [px - dx * 0.5, py + dy],
+    ]);
+  }
+  for (let i = Math.floor(left / 2.5); i <= right / 2.5; i++) {
+    const x = i * 2.5 + 2 * jitter(i + 18),
+      px = wx(x),
+      py = wy(snow(x));
+    const drop = h * (0.08 + 0.11 * jitter(i + 17));
+    const length = scale * (0.25 + 0.3 * jitter(i + 49));
+    polygon(ctx, "#eeffff6a", [
+      [px - length, py + 10],
+      [px + length, py + 14],
+      [px + length * 0.1, py + drop],
+    ]);
+    polygon(ctx, "#629acc52", [
+      [px, py + 12],
+      [px + length, py + 14],
+      [px + length * 0.1, py + drop],
+    ]);
+    oval(ctx, "#f2ffff87", px + 8, py + drop + 9, 1.8, 2.7);
+  }
+  ctx.lineCap = "round";
+  for (const [depth, color] of [
+    [h * 0.077, "#ffffff49"],
+    [h * 0.053, "#eaf7fd"],
+    [h * 0.029, "#fffef5"],
+  ]) {
+    ctx.lineWidth = Math.max(24, depth * 2);
+    ctx.strokeStyle = color;
+    ctx.stroke(edge);
+  }
+  ctx.restore();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = "#fffff8";
+  ctx.stroke(edge);
+  for (let i = Math.floor(left / 1.65); i <= right / 1.65; i++) {
+    const x = i * 1.65 + jitter(i + 8) * 1.3;
+    const y = wy(snow(x));
+    const d = 10 + jitter(i + 26) * Math.min(113, h * 0.16);
+    const len = Math.max(7, scale * (0.26 + jitter(i) * (0.74 + pace * 0.7)));
+    const slope = (incline(x) * vertical) / scale;
+    ctx.beginPath();
+    ctx.moveTo(wx(x), y + d);
+    ctx.lineTo(wx(x) + len, y + d + slope * len);
+    if (i % 3 === 0) {
+      ctx.moveTo(wx(x) - 4, y + d + 5);
+      ctx.lineTo(wx(x) + len * 0.6 - 4, y + d + 5 + slope * len * 0.6);
+    }
+    ctx.strokeStyle = i % 4 === 0 ? "#f8ffffc0" : "#2b71933d";
+    ctx.lineWidth = i % 3 === 0 ? 2.8 : 1.5;
+    ctx.stroke();
   }
 }
 
@@ -205,7 +258,11 @@ export function drawMountain(canvas, ride) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   if (!w || !h) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const ratio = Math.min(
+    window.devicePixelRatio || 1,
+    2,
+    Math.sqrt(2000000 / (w * h)),
+  );
   if (
     canvas.width !== Math.round(w * ratio) ||
     canvas.height !== Math.round(h * ratio)
@@ -215,56 +272,39 @@ export function drawMountain(canvas, ride) {
   }
   const ctx = canvas.getContext("2d");
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.8);
-  sky.addColorStop(0, "#82bbc6");
-  sky.addColorStop(0.62, "#f9dcbd");
-  sky.addColorStop(1, "#ffecd0");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-  const sx = w * 0.71,
-    sy = h * 0.235;
-  oval(ctx, "#ff9e68", sx, sy, Math.min(w, h) * 0.095, Math.min(w, h) * 0.095);
-  ridge(ctx, w, h, ride.x * 0.65, w * 0.5, 0.48, 0.23, "#b3c5c4", "#809fa9", 8);
-  ridge(ctx, w, h, ride.x * 1.4, w * 0.38, 0.6, 0.26, "#d1e3df", "#7399a9", 42);
-  ridge(ctx, w, h, ride.x * 2.5, w * 0.31, 0.7, 0.19, "#7ea6b0", "#527e90", 13);
-  pisteLandmarks(ctx, w, h, ride.x);
-  const pace = Math.max(0, (ride.speed - 13) / 20);
-  const scale =
-      Math.min(w < 550 ? 12 : 19, Math.max(7, h * 0.042)) * (1 - 0.14 * pace),
-    anchor = w * (w < 550 ? 0.27 : 0.29);
-  const camera =
-    snow(ride.x + 6 + 4 * pace) -
-    Math.min(4, Math.max(0, snow(ride.x) - ride.y) * 0.38);
-  const wy = (y) => h * 0.72 + (y - camera) * scale;
+  landscape(ctx, w, h, ride);
+  const { anchor, scale, aspect, floor, horizon, rise } = follow(ride, w, h);
+  const size = Math.max(
+    40,
+    Math.min(
+      ride.preview ? 188 : 135,
+      h * (ride.preview ? 0.262 : 0.17),
+      w * 0.24,
+    ),
+  );
+  const ceiling = Math.min(h * 0.228, w <= 780 ? 145 : 108);
+  const sailSize = Math.min(size, anchor * 0.98, h * 0.159);
+  const clearance =
+    ceiling +
+    Math.max(size * (ride.mount ? 1.33 : 1.1), ride.kite ? sailSize * 1.97 : 0);
+  // Move the ground down at the apex instead of shrinking the rider or clipping
+  // the canopy. Cap camera travel above the lower control strip on short screens.
+  const contact = ride.preview
+    ? horizon
+    : Math.min(h * 0.782, Math.max(horizon, clearance + rise * aspect));
+  const y = contact - Math.min(Math.max(0, contact - clearance), rise * aspect);
+  const vertical = Math.min(scale, h * 0.022);
+  const gradient = (x) => Math.atan((incline(x) * vertical) / scale);
+  const pace =
+    quiet || ride.preview
+      ? 0
+      : Math.max(0, Math.min(1, (ride.speed - 16) / 30));
   const wx = (x) => anchor + (x - ride.x) * scale;
+  const wy = (y) => contact + (y - floor) * vertical;
   const left = ride.x - anchor / scale - 1,
     right = left + w / scale + 2;
-  const ground = [];
-  for (let x = left; x < right + 1; x += 0.38)
-    ground.push([wx(x), wy(snow(x))]);
-  const gradient = ctx.createLinearGradient(0, h * 0.57, 0, h);
-  gradient.addColorStop(0, "#fffbed");
-  gradient.addColorStop(0.53, "#e0f0e9");
-  gradient.addColorStop(1, "#b7d8df");
-  polygon(ctx, gradient, [...ground, [w + 28, h + 1], [-25, h + 1]]);
-  ctx.strokeStyle = "#fdfbef";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ground.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.stroke();
-  // Small snow cuts run parallel to the local surface, below the board's contact line.
-  for (let i = Math.floor(left / 3); i <= right / 3; i++) {
-    const x = i * 3 + jitter(i) * 2,
-      depth = 0.7 + jitter(i + 31) * 6;
-    const xx = wx(x),
-      yy = wy(snow(x) + depth);
-    ctx.strokeStyle = "rgba(69,125,148,.33)";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(xx, yy);
-    ctx.lineTo(xx + 5 + jitter(i + 12) * 9, yy + 1);
-    ctx.stroke();
-  }
+  const zone = ride.endless ? region(ride) : 0;
+  surface(ctx, zone, wx, wy, left, right, w, h, scale, vertical, pace);
   // Follow the edges carved on the snow. A gap remains where the board was airborne.
   ctx.beginPath();
   for (const mark of ride.tracks) {
@@ -274,107 +314,193 @@ export function drawMountain(canvas, ride) {
   ctx.strokeStyle = "rgba(50,104,131,.52)";
   ctx.lineWidth = 2.7;
   ctx.stroke();
-  for (const [i, zone] of LANDING_ZONES.entries()) {
-    if (zone.end < left || zone.start > right) continue;
-    const claimed = ride.stamps.includes(i);
-    for (let marker = zone.start + 4; marker < zone.end; marker += 9) {
-      if (marker < left || marker > right) continue;
-      const px = wx(marker),
-        py = wy(snow(marker));
-      polygon(ctx, claimed ? "#389378" : "#f4a95e", [
-        [px - 12, py + 5],
-        [px - 5, py + 5],
-        [px + 2, py + 9],
-        [px - 5, py + 9],
-      ]);
-    }
-    ctx.strokeStyle = claimed ? "#227454" : "#e65436";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    for (
-      let x = Math.max(zone.start, left);
-      x <= Math.min(zone.end, right);
-      x += 0.35
-    ) {
-      ctx.lineTo(wx(x), wy(snow(x)) + 2);
-    }
-    ctx.stroke();
-  }
-  for (const x of [
-    0,
-    ...LANDING_ZONES.flatMap(({ start, end }) => [start, end]),
-    COURSE,
-  ]) {
-    if (x < left - 2 || x > right) continue;
-    const px = wx(x),
-      py = wy(snow(x));
-    ctx.strokeStyle = colors.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    const finish = x === COURSE;
-    const tall = finish ? 62 : 49;
-    ctx.moveTo(px, py);
-    ctx.lineTo(px, py - tall);
-    ctx.stroke();
-    const flutter = Math.sin(ride.time * 4 + x) * 2.5;
-    const index = LANDING_ZONES.findIndex(
-      (zone) => zone.start === x || zone.end === x,
-    );
-    polygon(
-      ctx,
-      finish
-        ? colors.ink
-        : ride.stamps.includes(index)
-          ? "#227454"
-          : colors.red,
-      [
-        [px, py - tall],
-        [px + 33, py - tall + flutter],
-        [px + 24, py - tall + 10 + flutter],
-        [px + 33, py - tall + 20 + flutter],
-        [px, py - tall + 19],
-      ],
-    );
-    ctx.fillStyle = colors.cream;
-    ctx.font = "800 12px system-ui";
-    ctx.fillText(
-      finish ? "◆" : index >= 0 ? String(index + 1) : "▶",
-      px + 5,
-      py - tall + 14,
-    );
-  }
-  const contact = wy(snow(ride.x)),
-    py = wy(ride.y);
-  oval(
-    ctx,
-    "rgba(34,73,90,.17)",
-    anchor,
-    contact + 2,
-    Math.max(4, 13 - (contact - py) * 0.08),
-    2.5,
-  );
-  const spray =
-    ride.mode === "tumble"
-      ? 1
-      : ride.mode === "riding"
-        ? 0.2 + 0.7 * Math.max(0, -ride.edge) + 0.65 * ride.impact
-        : 0;
-  if (spray) {
-    for (let i = 0; i < 19; i++) {
-      const t = (ride.time * (1.35 + jitter(i)) + jitter(i + 14)) % 1;
-      const xx = anchor - 8 - t * (22 + 43 * spray + ride.speed * 0.65);
-      const yy =
-        contact + 2 - Math.sin(t * Math.PI) * (7 + 20 * spray) * jitter(i + 3);
-      oval(
+  if (ride.endless) {
+    for (let i = Math.max(0, ride.index - 2); ; i++) {
+      const target = crossing(i);
+      const { x } = target;
+      if (x > right + 6) break;
+      if (x < left - 6 || (!target.rock && i < ride.index)) continue;
+      // Pull a nearby pickup to the board during the last fraction of a
+      // jump. Keep the fox on the snow until the rider actually collects it.
+      const approach = 1 - (x - ride.x) / (ride.speed * 0.32);
+      const attract =
+        !target.rock && rise > 0.95 && approach > 0
+          ? approach ** 2 * (3 - 2 * approach)
+          : 0;
+      const lift = attract * (y - size * 0.28 - wy(snow(x)) + 4.3 * aspect);
+      drawPickup(
         ctx,
-        "rgba(247,254,255," + (1 - t) * 0.84 + ")",
-        xx,
-        yy,
-        2.4 * (1 - t) + 0.4,
-        1.6 * (1 - t) + 0.4,
+        { ...target, slope: gradient(x), lift },
+        wx(x),
+        wy(snow(x)),
+        aspect,
+        ride,
+        quiet,
+      );
+    }
+    if (pace > 0) {
+      for (let i = 0; i < (ride.boost ? 15 : 8); i++) {
+        const px =
+            w *
+            (1 - ((jitter(i) + ride.x * (0.026 + 0.01 * jitter(i + 7))) % 1)),
+          py = h * (0.16 + 0.64 * jitter(i + 24));
+        ctx.fillStyle = ride.boost ? "#ffffffad" : "#ffffff5c";
+        ctx.fillRect(px, py, pace * (16 + 62 * jitter(i)), 1 + pace * 0.8);
+      }
+    }
+  } else {
+    for (const [i, zone] of LANDING_ZONES.entries()) {
+      if (zone.end < left || zone.start > right) continue;
+      const claimed = ride.stamps.includes(i);
+      for (let marker = zone.start + 4; marker < zone.end; marker += 9) {
+        if (marker < left || marker > right) continue;
+        const px = wx(marker),
+          py = wy(snow(marker));
+        polygon(ctx, claimed ? "#389378" : "#f4a95e", [
+          [px - 12, py + 5],
+          [px - 5, py + 5],
+          [px + 2, py + 9],
+          [px - 5, py + 9],
+        ]);
+      }
+      ctx.strokeStyle = claimed ? "#227454" : "#e65436";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (
+        let x = Math.max(zone.start, left);
+        x <= Math.min(zone.end, right);
+        x += 0.35
+      ) {
+        ctx.lineTo(wx(x), wy(snow(x)) + 2);
+      }
+      ctx.stroke();
+    }
+    for (const x of [
+      0,
+      ...LANDING_ZONES.flatMap(({ start, end }) => [start, end]),
+      COURSE,
+    ]) {
+      if (x < left - 2 || x > right) continue;
+      const px = wx(x),
+        py = wy(snow(x));
+      ctx.strokeStyle = colors.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const finish = x === COURSE;
+      const tall = finish ? 62 : 49;
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, py - tall);
+      ctx.stroke();
+      const flutter = quiet ? 0 : Math.sin(ride.time * 4 + x) * 2.5;
+      const index = LANDING_ZONES.findIndex(
+        (zone) => zone.start === x || zone.end === x,
+      );
+      polygon(
+        ctx,
+        finish
+          ? colors.ink
+          : ride.stamps.includes(index)
+            ? "#227454"
+            : colors.red,
+        [
+          [px, py - tall],
+          [px + 33, py - tall + flutter],
+          [px + 24, py - tall + 10 + flutter],
+          [px + 33, py - tall + 20 + flutter],
+          [px, py - tall + 19],
+        ],
+      );
+      ctx.fillStyle = colors.cream;
+      ctx.font = "800 12px system-ui";
+      ctx.fillText(
+        finish ? "◆" : index >= 0 ? String(index + 1) : "▶",
+        px + 5,
+        py - tall + 14,
       );
     }
   }
-  const riderSize = Math.max(51, Math.min(w < 500 ? 77 : 114, h * 0.19));
-  penguin(ctx, anchor, py - 1, ride.angle, riderSize, ride);
+  const shadow = Math.max(0.24, 1 - rise * 0.16);
+  oval(
+    ctx,
+    "#29536c44",
+    anchor,
+    contact + 2,
+    size * 0.45 * shadow,
+    3.4,
+    gradient(ride.x),
+  );
+  if (!quiet) {
+    if (ride.mode === "riding" || ride.mode === "tumble") {
+      const amount =
+        ride.mode === "tumble"
+          ? 1
+          : 0.19 +
+            pace * 0.41 +
+            0.42 * Math.max(0, -ride.edge) +
+            0.68 * ride.impact;
+      const tail = ride.x - (size * 0.33) / scale;
+      // A short powder rooster tail follows the board, curling with the grade.
+      if (pace > 0) {
+        const tx = wx(tail),
+          ty = wy(snow(tail));
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(gradient(tail));
+        ctx.lineCap = "round";
+        for (let j = 0; j < 5; j++) {
+          const reach = size * (0.43 + pace * 0.68) * (0.63 + 0.46 * jitter(j));
+          const height =
+            size *
+            amount *
+            (0.18 + 0.47 * jitter(j + 7) + 0.07 * Math.sin(ride.time * 14 + j));
+          ctx.beginPath();
+          ctx.moveTo(4, 0);
+          ctx.quadraticCurveTo(-reach * 0.31, -height * 0.84, -reach, -height);
+          ctx.strokeStyle = j % 2 ? "#efffffad" : "#b9edf5a2";
+          ctx.lineWidth = 1 + j * 0.57;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      for (let i = 0; i < 22; i++) {
+        const t = (ride.time * (1.35 + jitter(i)) + jitter(i + 14)) % 1;
+        const x = tail - t * (0.8 + 2.8 * amount + ride.speed * 0.06);
+        const y =
+          wy(snow(x)) -
+          Math.sin(t * Math.PI) * (9 + 33 * amount) * jitter(i + 3);
+        const radius = size * 0.045 * (1 - t) + 0.35;
+        oval(
+          ctx,
+          i % 4 ? "#ffffffc9" : "#a2cce0bf",
+          wx(x),
+          y,
+          radius,
+          radius * 0.7,
+        );
+      }
+    } else if (ride.mode === "air" && ride.jumped && ride.airborne < 0.35) {
+      const t = ride.airborne / 0.35;
+      const x = ride.x - ride.speed * ride.airborne;
+      ctx.globalAlpha = 1 - t;
+      for (let i = 0; i < 15; i++) {
+        oval(
+          ctx,
+          "#faffff",
+          wx(x) - t * (jitter(i) * 51 - 9),
+          wy(snow(x)) - jitter(i + 16) * t * 37,
+          3,
+          2,
+        );
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (ride.front !== null) powder(ctx, w, h, anchor, ride);
+  if (ride.kite) sail(ctx, anchor, y, sailSize, ride);
+  const angle =
+    ride.angle +
+    (gradient(ride.x) - Math.atan(incline(ride.x))) *
+      Math.max(0, 1 - rise * 0.6);
+  drawRider(ctx, anchor, y - 1, angle, size, ride, quiet);
+  if (ride.burst && !quiet) sparks(ctx, anchor, y - size * 0.52, ride.burst);
 }

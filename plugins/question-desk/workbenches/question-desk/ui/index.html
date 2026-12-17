@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Q&amp;A Desk</title>
+    <link rel="stylesheet" href="/workbench-ui.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+    <link rel="stylesheet" href="./handbook.css" />
+  </head>
+  <body>
+    <main class="page">
+      <aside>
+        <header class="page-header">
+          <h1 data-copy="name"></h1>
+          <div>
+            <select id="locale" aria-label="Language">
+              <option value="en">English</option>
+              <option value="zh">中文</option>
+            </select>
+          </div>
+        </header>
+        <div class="intro">
+          <img
+            class="concierge"
+            src="./concierge.svg"
+            width="308"
+            height="176"
+            alt=""
+          />
+          <p data-copy="guide"></p>
+          <button id="new" class="wb-primary" data-copy="newTicket"></button>
+        </div>
+        <div id="quick">
+          <h2 data-copy="common"></h2>
+          <div id="examples"></div>
+        </div>
+        <button id="resume" hidden type="button">
+          <strong data-copy="resume"></strong><span></span>
+        </button>
+      </aside>
+      <section class="inbox">
+        <nav class="switcher">
+          <button type="button" id="history" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4H3zM8 9h8m-8 4h5"
+              /></svg
+            ><span data-copy="questions"></span
+            ><span id="count" role="status"></span>
+          </button>
+          <button type="button" id="manual" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 6Q8 2 2 4v15q6-2 10 2 4-4 10-2V4q-6-2-10 2v15"
+              /></svg
+            ><span data-copy="manual"></span><span id="manual-total"></span>
+          </button>
+        </nav>
+        <div id="threads">
+          <div class="results">
+            <button type="button" id="clear" data-copy="clear" hidden></button>
+          </div>
+          <div class="filters">
+            <div class="search-box">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <input id="search" type="search" aria-label="Search questions" />
+            </div>
+            <select id="filter" aria-label="Status">
+              <option value="all" data-copy="all"></option>
+              <option value="open" data-copy="open"></option>
+              <option value="running" data-copy="running"></option>
+              <option value="answered" data-copy="answered"></option>
+              <option value="resolved" data-copy="resolved"></option>
+              <option value="failed" data-copy="failed"></option>
+            </select>
+          </div>
+          <p id="page-error" role="alert" hidden></p>
+          <ul id="list" aria-label="Questions"></ul>
+        </div>
+        <section id="reader" hidden>
+          <p data-copy="manualAbout"></p>
+          <div class="filters">
+            <input id="lookup" type="search" /><select id="shelf"></select>
+          </div>
+          <div id="matches">
+            <small id="article-count" role="status"></small
+            ><button
+              type="button"
+              id="reset-lookup"
+              data-copy="clear"
+              hidden
+            ></button>
+          </div>
+          <div id="entries"></div>
+          <button
+            id="retry-docs"
+            type="button"
+            data-copy="retryDocs"
+            hidden
+          ></button>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <header class="dialog-header">
+        <h2 id="dialog-title" tabindex="-1"></h2>
+        <button id="close" type="button" aria-label="Close">×</button>
+      </header>
+      <div class="dialog-body">
+        <p id="dialog-error" role="alert" hidden></p>
+        <form id="create" hidden>
+          <label>
+            <span data-copy="question"></span>
+            <textarea
+              name="text"
+              maxlength="20000"
+              rows="5"
+              required
+            ></textarea>
+          </label>
+          <div id="suggestions"></div>
+          <div id="quick-answer" hidden></div>
+          <div class="actions">
+            <button type="button" id="cancel" data-copy="cancel"></button>
+            <button
+              id="submit"
+              type="submit"
+              class="wb-primary"
+              data-copy="submit"
+            ></button>
+          </div>
+        </form>
+        <section id="ticket" hidden>
+          <div class="ticket-state">
+            <span id="status" class="wb-badge" role="status"></span>
+            <span id="waiting" class="wb-muted" hidden></span>
+            <button id="stop" type="button" data-copy="stop" hidden></button>
+          </div>
+          <div
+            id="stop-confirm"
+            class="stop-confirm"
+            role="group"
+            aria-labelledby="stop-ask"
+            hidden
+          >
+            <span id="stop-ask"></span>
+            <div class="actions">
+              <button id="stop-no" type="button" data-copy="stopNo"></button>
+              <button
+                id="stop-yes"
+                type="button"
+                class="danger"
+                data-copy="stopYes"
+              ></button>
+            </div>
+          </div>
+          <div id="messages"></div>
+          <article id="live" class="answer" hidden>
+            <h3 id="live-heading"></h3>
+            <p id="activity" class="wb-muted" role="status"></p>
+            <div id="draft"></div>
+          </article>
+          <div class="actions">
+            <button type="button" id="pin"></button>
+            <button id="download" type="button" data-copy="download"></button>
+            <button id="resolve" type="button"></button>
+            <button id="retry" type="button" data-copy="retry" hidden></button>
+          </div>
+          <form id="followup">
+            <label>
+              <span data-copy="followup"></span>
+              <textarea
+                name="text"
+                maxlength="20000"
+                rows="3"
+                required
+              ></textarea>
+            </label>
+            <div class="actions">
+              <button class="wb-primary" data-copy="send"></button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </dialog>
+  </body>
+</html>

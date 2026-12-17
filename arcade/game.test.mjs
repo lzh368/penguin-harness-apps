@@ -21,7 +21,11 @@ describe("the original games in the App Center", () => {
         ]);
         expect(
           JSON.parse(read(path.join(wb, "package.json"))).penguin.appCenter,
-        ).toMatchObject({ show: true, title: game.name, titleZh: game.zh });
+        ).toMatchObject({
+          show: true,
+          title: game.title ?? game.name,
+          titleZh: game.titleZh ?? game.zh,
+        });
         for (const [file, credit] of [
           ["README.md", "Original idea by riba2534"],
           ["README.zh.md", "创意来自 riba2534"],

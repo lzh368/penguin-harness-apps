@@ -1,0 +1,36 @@
+{
+  "name": "@penguinharness/bazhu-dryfall",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "description": "A first-person shooter at a canyon dam: upload three pieces of intel and get out within five minutes. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+  "license": "SEE LICENSE IN NOTICE.md",
+  "author": "Prism-Shadow",
+  "contributors": [
+    {
+      "name": "白龙娘",
+      "url": "https://play.gros-michel.com/games/e6521666e79dde71/details/"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/bazhu-dryfall"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
+    "ifaces.json",
+    "workbenches",
+    "original",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "README.zh.md"
+  ],
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "game"
+  ]
+}

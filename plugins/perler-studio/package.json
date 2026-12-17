@@ -1,6 +1,6 @@
 {
   "name": "@penguinharness/perler-studio",
-  "version": "0.2.20",
+  "version": "0.2.22",
   "description": "Turns a picture into a perler-bead pattern with a bead grid, a colour legend, per-colour bead counts, the number of boards and the finished size.",
   "keywords": [
     "penguin-plugin",
@@ -22,6 +22,8 @@
   },
   "files": [
     "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
     "workbenches",
     "ifaces.json",
     "LICENSE",

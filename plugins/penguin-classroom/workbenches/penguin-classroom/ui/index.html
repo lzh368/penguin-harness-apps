@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1,viewport-fit=cover"
+    />
+    <title>Penguin Classroom</title>
+    <link rel="icon" href="./art/tutor.svg" />
+    <link rel="stylesheet" href="/workbench-ui.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="toolbar">
+        <button id="home">
+          <img
+            src="./art/tutor.svg"
+            alt=""
+            width="40"
+            height="40"
+          /><span></span>
+        </button>
+        <button id="exit" hidden></button>
+        <strong class="xp"
+          ><svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            fill="#ffca4c"
+            stroke="#ab6103"
+            stroke-linejoin="round"
+            stroke-width="1.6"
+            viewBox="0 0 24 24"
+          >
+            <path
+              d="m12 2 3 6.4 7 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-1Z"
+            /></svg
+          ><span id="xp"></span
+        ></strong>
+      </div>
+    </header>
+    <main>
+      <p id="storage-note" role="alert" hidden></p>
+      <section id="lobby">
+        <div class="board welcome">
+          <div class="caption">
+            <h1 tabindex="-1" id="welcome"></h1>
+            <p id="invitation"></p>
+            <button id="sample">
+              <span></span
+              ><svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 10h14m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+          <div class="chalk" aria-hidden="true">
+            <img src="./art/tutor.svg" alt="" />
+          </div>
+        </div>
+        <form id="composer">
+          <h2 id="create"></h2>
+          <fieldset>
+            <div class="switcher" role="group" aria-labelledby="create">
+              <button type="button" data-kind="file"></button>
+              <button type="button" data-kind="url"></button>
+              <button type="button" data-kind="topic"></button>
+            </div>
+            <div id="inputs">
+              <div id="drop">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="32"
+                  height="32"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path d="M5 3h9l5 5v13H5zM14 3v6h5M12 18v-6m-3 3 3-3 3 3" />
+                </svg>
+                <div>
+                  <strong id="file-label"></strong
+                  ><small id="file-types"></small>
+                </div>
+                <button id="browse" type="button"></button>
+                <input
+                  type="file"
+                  id="file"
+                  accept=".pdf,.txt,.md,.markdown"
+                  hidden
+                />
+              </div>
+              <input
+                type="url"
+                name="url"
+                id="url"
+                inputmode="url"
+                autocomplete="off"
+                hidden
+              />
+              <textarea
+                name="topic"
+                id="topic"
+                rows="2"
+                maxlength="800"
+                hidden
+              ></textarea>
+            </div>
+            <label id="local-option"
+              ><input type="checkbox" id="local" /><span></span
+            ></label>
+          </fieldset>
+          <div class="form-bottom">
+            <small id="privacy"></small
+            ><button class="primary" id="start" disabled></button>
+          </div>
+          <p id="status" role="status"></p>
+          <p id="error" role="alert" hidden></p>
+        </form>
+        <section id="saved" hidden>
+          <h2 id="library-title"></h2>
+          <ul id="library"></ul>
+        </section>
+      </section>
+      <section id="room" hidden>
+        <aside>
+          <h2 id="title"></h2>
+          <p id="source"></p>
+          <div id="trail">
+            <strong id="milestones"></strong>
+            <nav id="path"></nav>
+          </div>
+        </aside>
+        <section id="stage"></section>
+      </section>
+    </main>
+    <dialog aria-labelledby="confirm">
+      <form method="dialog">
+        <h2 id="confirm"></h2>
+        <p id="deleting"></p>
+        <div class="actions">
+          <button id="cancel" value="cancel" autofocus></button
+          ><button id="remove" value="delete"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

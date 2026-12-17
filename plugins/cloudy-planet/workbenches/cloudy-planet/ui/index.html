@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>云上星球 - 心情栖息地</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <!-- Global Toast -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- Main App Container -->
+    <div class="app-container">
+      <!-- Header with responsive layouts -->
+      <header class="app-header">
+        <div class="header-content">
+          <div class="brand">
+            <div class="brand-logo">☁️</div>
+            <div>
+              <h1 class="brand-title">云上星球</h1>
+              <p class="brand-subtitle">心情栖息地</p>
+            </div>
+          </div>
+
+          <!-- Desktop Navigation (Visible on widescreen > 900px) -->
+          <nav class="desktop-nav">
+            <button
+              class="desktop-nav-btn active"
+              data-tab="record"
+              type="button"
+            >
+              ✍️ 记一笔
+            </button>
+            <button class="desktop-nav-btn" data-tab="history" type="button">
+              🪐 我的星球
+            </button>
+            <button class="desktop-nav-btn" data-tab="companion" type="button">
+              ✨ 静一静
+            </button>
+          </nav>
+
+          <!-- Header utility actions -->
+          <div class="header-actions">
+            <!-- Dropdown menu button for secondary operations -->
+            <div class="menu-dropdown">
+              <button id="btn-menu-trigger" class="btn-text" type="button">
+                ⚙️ 管理
+              </button>
+              <div id="dropdown-content" class="dropdown-content hidden">
+                <button
+                  id="btn-api-settings"
+                  class="dropdown-item"
+                  type="button"
+                >
+                  🤖 AI 大模型设置
+                </button>
+                <button id="btn-demo" class="dropdown-item" type="button">
+                  ✨ 导入演示数据
+                </button>
+                <button
+                  id="btn-clear"
+                  class="dropdown-item danger"
+                  type="button"
+                >
+                  🗑️ 清空所有记录
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main class="app-content">
+        <!-- VIEW 1: RECORD MOOD (记一笔) -->
+        <section id="view-record" class="tab-view">
+          <div class="view-split-layout record-layout">
+            <!-- Column Left (Mascot & Mood Selector + Form + Recent 7 Days Clouds) -->
+            <div class="layout-column col-left">
+              <div class="cloud-avatar-container compact">
+                <div id="cloud-mascot" class="cloud-mascot">
+                  <!-- Mascot SVG generated dynamically via JS based on mood -->
+                </div>
+                <div id="mood-prompt" class="mood-prompt">
+                  你现在感觉怎么样？
+                </div>
+              </div>
+
+              <!-- Custom Mood Grid (6 custom cute cloud buttons) -->
+              <div class="mood-grid" id="homepage-mood-grid">
+                <!-- Dynamically populated cute cloud buttons with SVG -->
+              </div>
+
+              <!-- Form reveals once mood selected -->
+              <div id="mood-details-form" class="details-card hidden">
+                <!-- Sub-moods / Fine-grained Feelings ("更贴近一点") -->
+                <div class="form-group" id="submood-container" hidden>
+                  <label>更贴近一点（选填）</label>
+                  <div id="submood-selector" class="submood-grid">
+                    <!-- Dynamically filled with fine-grained feeling tags -->
+                  </div>
+                </div>
+
+                <!-- Remarks Comments -->
+                <div class="form-group">
+                  <label for="input-remarks">想多说两句吗？（选填）</label>
+                  <textarea
+                    id="input-remarks"
+                    rows="2"
+                    maxlength="200"
+                    placeholder="记下此刻的心情细节..."
+                  ></textarea>
+                </div>
+
+                <!-- Context Tags -->
+                <div class="form-group">
+                  <label>情境标签（选填）</label>
+                  <div class="tags-selector">
+                    <button type="button" class="tag-btn" data-tag="工作">
+                      💻 工作
+                    </button>
+                    <button type="button" class="tag-btn" data-tag="生活">
+                      生活
+                    </button>
+                    <button type="button" class="tag-btn" data-tag="学习">
+                      📖 学习
+                    </button>
+                    <button type="button" class="tag-btn" data-tag="关系">
+                      👥 关系
+                    </button>
+                    <button type="button" class="tag-btn" data-tag="休息">
+                      🛌 休息
+                    </button>
+                  </div>
+                </div>
+
+                <button id="btn-save-mood" class="btn-primary" type="button">
+                  保存这朵云
+                </button>
+              </div>
+
+              <!-- Card: 最近七天的云 (移至左栏下方, 紧凑日期带) -->
+              <div class="sidebar-card recent-7days-card compact-7days-card">
+                <div class="sidebar-card-header">
+                  <h3>☁️ 最近七天的云</h3>
+                  <span class="sidebar-sub-hint">点击可定位至对应日期</span>
+                </div>
+                <div id="homepage-7days-grid" class="homepage-7days-grid">
+                  <!-- Dynamically filled with last 7 days date cells -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Column Right (Today's Records -> Quick Activities -> Desk Pet) -->
+            <div class="layout-column col-right record-sidebar">
+              <!-- Card 1: 今天的记录 -->
+              <div class="sidebar-card today-records-card">
+                <div class="sidebar-card-header">
+                  <h3>✨ 今天的记录</h3>
+                  <div class="sidebar-header-right">
+                    <button
+                      type="button"
+                      class="btn-link-all"
+                      id="btn-goto-today-history"
+                    >
+                      查看今天 ➔
+                    </button>
+                    <span class="badge-neutral" id="today-record-count-badge"
+                      >0 条</span
+                    >
+                  </div>
+                </div>
+                <div id="desktop-today-timeline" class="desktop-today-timeline">
+                  <!-- Dynamically filled with today's records (max 2) or light prompt -->
+                </div>
+              </div>
+
+              <!-- Card 2: 此刻想做点什么？ -->
+              <div class="sidebar-card quick-activities-card">
+                <div class="sidebar-card-header">
+                  <h3>🧘 此刻想做点什么？</h3>
+                  <button
+                    type="button"
+                    class="btn-link-all"
+                    id="btn-goto-all-activities"
+                  >
+                    全部活动 ➔
+                  </button>
+                </div>
+
+                <div class="quick-activities-list compact">
+                  <!-- Quick Activity 1: 跟着云呼吸 -->
+                  <div class="quick-act-item" data-act-type="breathe">
+                    <div class="quick-act-icon">
+                      <svg viewBox="0 0 50 35" width="26" height="18">
+                        <path
+                          d="M 10 25 A 7 7 0 0 1 10 12 A 9 9 0 0 1 25 7 A 10 10 0 0 1 42 13 A 7 7 0 0 1 39 25 Z"
+                          fill="#ECE8F7"
+                          stroke="#8A76C4"
+                          stroke-width="1.5"
+                        />
+                      </svg>
+                    </div>
+                    <div class="quick-act-info">
+                      <div class="quick-act-title-row">
+                        <span class="quick-act-title">跟着云呼吸</span>
+                        <span class="quick-act-tag">1 分钟</span>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-act-start">开始 ➔</button>
+                  </div>
+
+                  <!-- Quick Activity 2: 听一会儿雨 -->
+                  <div class="quick-act-item" data-act-type="rain">
+                    <div class="quick-act-icon">
+                      <svg viewBox="0 0 50 35" width="26" height="18">
+                        <path
+                          d="M 8 20 A 7 7 0 0 1 8 10 A 9 9 0 0 1 24 5 A 10 10 0 0 1 41 10 A 7 7 0 0 1 38 20 Z"
+                          fill="#D3E2F4"
+                          stroke="#4B779A"
+                          stroke-width="1.5"
+                        />
+                        <line
+                          x1="18"
+                          y1="23"
+                          x2="15"
+                          y2="29"
+                          stroke="#4B779A"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                        />
+                        <line
+                          x1="28"
+                          y1="23"
+                          x2="25"
+                          y2="29"
+                          stroke="#4B779A"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                    </div>
+                    <div class="quick-act-info">
+                      <div class="quick-act-title-row">
+                        <span class="quick-act-title">听一会儿雨</span>
+                        <span class="quick-act-tag">3 分钟</span>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-act-start">开始 ➔</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 3: 独立桌宠区域 (奶白博美) -->
+              <div class="desktop-pet-card" id="desktop-pet-card">
+                <div
+                  class="pomeranian-pet-container"
+                  id="pomeranian-pet-trigger"
+                  tabindex="0"
+                  role="button"
+                  aria-label="抚摸奶白博美桌宠"
+                  title="点一点奶白博美"
+                >
+                  <!-- Speech Bubble Overlay (上方偏左) -->
+                  <div
+                    class="pomeranian-speech-bubble hidden"
+                    id="pomeranian-speech-bubble"
+                    aria-live="polite"
+                  >
+                    <span id="pomeranian-bubble-text"
+                      >你来啦，我给你留了个位置。</span
+                    >
+                  </div>
+
+                  <!-- Soft Ground Shadow -->
+                  <div class="pomeranian-ground-shadow"></div>
+
+                  <!-- Pet Character Stack -->
+                  <div
+                    class="pomeranian-pet-wrapper"
+                    id="pomeranian-pet-wrapper"
+                  >
+                    <img
+                      src="pomeranian_tail.png"
+                      alt=""
+                      class="pomeranian-tail-layer"
+                      id="pomeranian-tail-img"
+                    />
+                    <img
+                      src="pomeranian_body.png"
+                      alt="奶白博美"
+                      class="pomeranian-body-layer"
+                      id="pomeranian-body-img"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: HISTORY (我的星球) -->
+        <section id="view-history" class="tab-view hidden">
+          <!-- Calendar Navigation Toolbar (Permanent across all 4 views) -->
+          <div class="calendar-toolbar" id="planet-calendar-toolbar">
+            <div class="toolbar-nav">
+              <button
+                id="btn-cal-prev"
+                class="btn-icon"
+                type="button"
+                title="上一周期"
+              >
+                ◀
+              </button>
+              <span id="calendar-title-label" class="calendar-month"
+                >2026年12月</span
+              >
+              <button
+                id="btn-cal-next"
+                class="btn-icon"
+                type="button"
+                title="下一周期"
+              >
+                ▶
+              </button>
+              <button id="btn-cal-today" class="btn-today-badge" type="button">
+                今天
+              </button>
+            </div>
+            <!-- Segmented Control Switcher -->
+            <div class="segmented-control">
+              <button class="segment-btn" data-view-type="year" type="button">
+                年
+              </button>
+              <button
+                class="segment-btn active"
+                data-view-type="month"
+                type="button"
+              >
+                月
+              </button>
+              <button class="segment-btn" data-view-type="week" type="button">
+                周
+              </button>
+              <button class="segment-btn" data-view-type="day" type="button">
+                日
+              </button>
+            </div>
+          </div>
+
+          <div class="view-split-layout history-layout">
+            <!-- Column Left (Calendar Navigation and Grids) -->
+            <div class="layout-column col-left">
+              <div class="planet-calendar-card">
+                <!-- Main Calendar Grid Body (Swaps views dynamically) -->
+                <div
+                  id="calendar-view-container"
+                  class="calendar-view-container"
+                >
+                  <!-- Dynamically populated year, month, or week grid -->
+                </div>
+              </div>
+
+              <!-- Empty State placeholder for new users -->
+              <div id="history-empty-state" class="history-empty-state hidden">
+                <div class="empty-state-cloud">☁️</div>
+                <h3>空空的心情星球</h3>
+                <p>
+                  这里还没有飘浮的心情云团。来记下第一朵云，开始建造您的星球吧！
+                </p>
+                <button
+                  id="btn-empty-record"
+                  class="btn-primary-small"
+                  type="button"
+                >
+                  ✍️ 记下第一朵心情云
+                </button>
+              </div>
+            </div>
+
+            <!-- Column Right (Timeline details of selected day) -->
+            <div class="layout-column col-right" id="history-details-column">
+              <div class="day-timeline-panel">
+                <div class="panel-header">
+                  <h3 id="history-selected-date-title">12月14日 星期一</h3>
+                  <span class="badge-neutral">当天时间线</span>
+                </div>
+                <!-- Compact Week Strip for Day View -->
+                <div
+                  id="day-view-week-strip"
+                  class="day-week-strip hidden"
+                ></div>
+                <div id="history-day-timeline-list" class="timeline-list">
+                  <!-- Dynamically filled with timeline items of selected day -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: COMPANION DIRECT LOBBY (静一静) -->
+        <section id="view-companion" class="tab-view hidden">
+          <div class="companion-lobby-container">
+            <!-- Top Compact Scene Header Card -->
+            <div class="companion-header-card">
+              <div class="companion-header-content">
+                <div class="header-mascot">
+                  <svg viewBox="0 0 100 70" width="60" height="42">
+                    <path
+                      d="M 15 50 A 16 16 0 0 1 15 22 A 20 20 0 0 1 48 12 A 22 22 0 0 1 82 25 A 16 16 0 0 1 78 50 Z"
+                      fill="#FFFFFF"
+                      stroke="rgba(60, 77, 107, 0.15)"
+                      stroke-width="2"
+                    />
+                    <path
+                      d="M 32 38 Q 38 43 44 38"
+                      stroke="#3A4D62"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M 56 38 Q 62 43 68 38"
+                      stroke="#3A4D62"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      fill="none"
+                    />
+                    <ellipse
+                      cx="24"
+                      cy="42"
+                      rx="5"
+                      ry="2.5"
+                      fill="#FFAEC9"
+                      opacity="0.8"
+                    />
+                    <ellipse
+                      cx="76"
+                      cy="42"
+                      rx="5"
+                      ry="2.5"
+                      fill="#FFAEC9"
+                      opacity="0.8"
+                    />
+                  </svg>
+                </div>
+                <div class="header-text-group">
+                  <h2>现在想做点什么？</h2>
+                  <p>挑选一个适合此刻的小解压活动，顺着自己的节奏放松。</p>
+                </div>
+              </div>
+              <button
+                id="btn-quick-companion"
+                class="btn-primary-small quick-btn"
+                type="button"
+              >
+                ✨ 开始一分钟陪伴
+              </button>
+            </div>
+
+            <!-- 6 Activity Cards Grid -->
+            <div class="companion-grid">
+              <!-- Activity 1: 看云待一会儿 -->
+              <div class="activity-card card-stay" data-activity="stay">
+                <div class="card-header">
+                  <div class="card-illustration icon-stay">
+                    <svg viewBox="0 0 80 50" width="50" height="32">
+                      <path
+                        d="M 10 38 A 12 12 0 0 1 10 18 A 16 16 0 0 1 38 10 A 18 18 0 0 1 68 20 A 12 12 0 0 1 64 38 Z"
+                        fill="#E8EEF8"
+                        stroke="#6C82A6"
+                        stroke-width="1.8"
+                      />
+                      <circle cx="28" cy="26" r="2" fill="#3A4D62" />
+                      <circle cx="48" cy="26" r="2" fill="#3A4D62" />
+                      <path
+                        d="M 34 32 Q 38 35 42 32"
+                        stroke="#3A4D62"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        fill="none"
+                      />
+                    </svg>
+                  </div>
+                  <span class="activity-tag">1 分钟</span>
+                </div>
+                <h3 class="activity-title">看云待一会儿</h3>
+                <p class="activity-desc">
+                  云层缓慢漂移，放下杂念，随心放空一分钟。
+                </p>
+                <button type="button" class="btn-card-action">
+                  进入陪伴 ➔
+                </button>
+              </div>
+
+              <!-- Activity 2: 跟着云呼吸 -->
+              <div class="activity-card card-breathe" data-activity="breathe">
+                <div class="card-header">
+                  <div class="card-illustration icon-breathe">
+                    <svg viewBox="0 0 80 50" width="50" height="32">
+                      <circle
+                        cx="40"
+                        cy="25"
+                        r="20"
+                        fill="none"
+                        stroke="#A391D8"
+                        stroke-width="1.5"
+                        stroke-dasharray="3 3"
+                      />
+                      <path
+                        d="M 16 35 A 10 10 0 0 1 16 18 A 13 13 0 0 1 38 11 A 14 14 0 0 1 62 19 A 10 10 0 0 1 58 35 Z"
+                        fill="#ECE8F7"
+                        stroke="#8A76C4"
+                        stroke-width="1.8"
+                      />
+                      <path
+                        d="M 30 26 Q 34 22 38 26"
+                        stroke="#483D62"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        fill="none"
+                      />
+                      <path
+                        d="M 46 26 Q 50 22 54 26"
+                        stroke="#483D62"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        fill="none"
+                      />
+                    </svg>
+                  </div>
+                  <span class="activity-tag">1 分钟</span>
+                </div>
+                <h3 class="activity-title">跟着云呼吸</h3>
+                <p class="activity-desc">
+                  跟着云团伸缩与吸呼提示，找回平稳舒适的呼吸节奏。
+                </p>
+                <button type="button" class="btn-card-action">
+                  开始呼吸 ➔
+                </button>
+              </div>
+
+              <!-- Activity 3: 听一会儿雨 -->
+              <div class="activity-card card-rain" data-activity="rain">
+                <div class="card-header">
+                  <div class="card-illustration icon-rain">
+                    <svg viewBox="0 0 80 50" width="50" height="32">
+                      <path
+                        d="M 12 28 A 10 10 0 0 1 12 14 A 14 14 0 0 1 36 8 A 15 15 0 0 1 62 15 A 10 10 0 0 1 58 28 Z"
+                        fill="#D3E2F4"
+                        stroke="#4B779A"
+                        stroke-width="1.8"
+                      />
+                      <line
+                        x1="24"
+                        y1="33"
+                        x2="20"
+                        y2="42"
+                        stroke="#4B779A"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      />
+                      <line
+                        x1="38"
+                        y1="33"
+                        x2="34"
+                        y2="42"
+                        stroke="#4B779A"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      />
+                      <line
+                        x1="52"
+                        y1="33"
+                        x2="48"
+                        y2="42"
+                        stroke="#4B779A"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </div>
+                  <span class="activity-tag">3 分钟</span>
+                </div>
+                <h3 class="activity-title">听一会儿雨</h3>
+                <p class="activity-desc">
+                  听听雨窗外的声响，自由调节音量，安抚紧绷神经。
+                </p>
+                <button type="button" class="btn-card-action">
+                  雨窗听雨 ➔
+                </button>
+              </div>
+
+              <!-- Activity 4: 看看身边 -->
+              <div
+                class="activity-card card-grounding"
+                data-activity="grounding"
+              >
+                <div class="card-header">
+                  <div class="card-illustration icon-grounding">
+                    <svg viewBox="0 0 80 50" width="50" height="32">
+                      <circle
+                        cx="40"
+                        cy="22"
+                        r="14"
+                        fill="#E2F2E9"
+                        stroke="#3D8260"
+                        stroke-width="1.8"
+                      />
+                      <circle cx="40" cy="22" r="6" fill="#3D8260" />
+                      <path
+                        d="M 18 22 C 26 12, 54 12, 62 22"
+                        stroke="#3D8260"
+                        stroke-width="1.8"
+                        fill="none"
+                      />
+                    </svg>
+                  </div>
+                  <span class="activity-tag">约 1 分钟</span>
+                </div>
+                <h3 class="activity-title">看看身边</h3>
+                <p class="activity-desc">
+                  跟随轻柔提示，看看身边的物品与声音，重回此时此刻。
+                </p>
+                <button type="button" class="btn-card-action">
+                  开始观察 ➔
+                </button>
+              </div>
+
+              <!-- Activity 5: 把烦恼放一放 -->
+              <div class="activity-card card-unload" data-activity="unload">
+                <div class="card-header">
+                  <div class="card-illustration icon-unload">
+                    <svg viewBox="0 0 80 50" width="50" height="32">
+                      <rect
+                        x="20"
+                        y="8"
+                        width="40"
+                        height="34"
+                        rx="4"
+                        fill="#FCEBD2"
+                        stroke="#A87A38"
+                        stroke-width="1.8"
+                      />
+                      <line
+                        x1="28"
+                        y1="18"
+                        x2="52"
+                        y2="18"
+                        stroke="#A87A38"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                      />
+                      <line
+                        x1="28"
+                        y1="25"
+                        x2="46"
+                        y2="25"
+                        stroke="#A87A38"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                      />
+                      <line
+                        x1="28"
+                        y1="32"
+                        x2="38"
+                        y2="32"
+                        stroke="#A87A38"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </div>
+                  <span class="activity-tag">随时结束</span>
+                </div>
+                <h3 class="activity-title">把烦恼放一放</h3>
+                <p class="activity-desc">
+                  展开便笺写下心事，草稿不存不发 AI，写完可随时收起。
+                </p>
+                <button type="button" class="btn-card-action">
+                  展开便笺 ➔
+                </button>
+              </div>
+
+              <!-- Activity 6: 收下一件小事 -->
+              <div class="activity-card card-moment" data-activity="moment">
+                <div class="card-header">
+                  <div class="card-illustration icon-moment">
+                    <svg viewBox="0 0 80 50" width="50" height="32">
+                      <path
+                        d="M 40 10 L 44 20 L 55 21 L 47 29 L 49 40 L 40 34 L 31 40 L 33 29 L 25 21 L 36 20 Z"
+                        fill="#FDE4E6"
+                        stroke="#B85268"
+                        stroke-width="1.8"
+                      />
+                    </svg>
+                  </div>
+                  <span class="activity-tag">约 1 分钟</span>
+                </div>
+                <h3 class="activity-title">收下一件小事</h3>
+                <p class="activity-desc">
+                  想起今天一个普通的温暖片段，点亮生活里的微光。
+                </p>
+                <button type="button" class="btn-card-action">
+                  捕捉美好 ➔
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Navigation Bar (Visible on mobile/tablet, hidden on desktop) -->
+      <nav class="app-nav">
+        <button class="nav-item active" data-tab="record">
+          <span class="nav-icon">✍️</span>
+          <span class="nav-label">记一笔</span>
+        </button>
+        <button class="nav-item" data-tab="history">
+          <span class="nav-icon">🪐</span>
+          <span class="nav-label">我的星球</span>
+        </button>
+        <button class="nav-item" data-tab="companion">
+          <span class="nav-icon">✨</span>
+          <span class="nav-label">静一静</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Overlay: Save Confirmation Sheet -->
+    <div id="save-overlay" class="overlay hidden">
+      <div class="overlay-backdrop"></div>
+      <div class="bottom-sheet">
+        <div class="sheet-indicator"></div>
+        <div class="sheet-body">
+          <div class="saved-animation-container">
+            <div class="floating-cloud-anim">☁️</div>
+          </div>
+          <h3 class="sheet-title">今天的小云，收好了。</h3>
+          <p class="sheet-desc">
+            这朵云已被存放在您的心情星球上。接下来，您想...
+          </p>
+          <div class="sheet-actions">
+            <button id="btn-sheet-quiet" class="btn-primary" type="button">
+              🧘 陪我静一会儿
+            </button>
+            <button id="btn-sheet-ai" class="btn-secondary" type="button">
+              🧠 帮我理一理
+            </button>
+            <button id="btn-sheet-close" class="btn-outline" type="button">
+              回到首页
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Quiet Accompaniment Page (Full Screen overlay) -->
+    <div id="quiet-overlay" class="overlay full-screen hidden">
+      <div class="quiet-space-bg">
+        <div class="stars-layer"></div>
+        <div class="quiet-content">
+          <!-- Circular Breathing Progress Indicator around the central cloud -->
+          <div class="quiet-cloud-outer">
+            <div
+              class="breathing-circle-container"
+              id="breathing-circle-container"
+            >
+              <svg
+                class="breathing-circle-svg"
+                viewBox="0 0 100 100"
+                width="240"
+                height="240"
+              >
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.08)"
+                  stroke-width="4"
+                />
+                <circle
+                  id="breathing-progress-bar"
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="url(#circle-grad)"
+                  stroke-width="4"
+                  stroke-dasharray="283"
+                  stroke-dashoffset="283"
+                  stroke-linecap="round"
+                />
+                <defs>
+                  <linearGradient
+                    id="circle-grad"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stop-color="#ECE8F7" />
+                    <stop offset="100%" stop-color="#D3E2F4" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+
+            <div class="quiet-cloud-container">
+              <div id="quiet-cloud-element" class="quiet-cloud">
+                <!-- Dynamically rendered large cloud based on mood -->
+              </div>
+            </div>
+          </div>
+
+          <div id="quiet-guide-text" class="quiet-guide">
+            吸气... 呼气... 听风的呢喃
+          </div>
+
+          <!-- Gentle Timer -->
+          <div id="quiet-timer" class="quiet-timer">01:00</div>
+
+          <!-- Controls -->
+          <div class="quiet-controls">
+            <button id="btn-quiet-pause" class="btn-icon-label" type="button">
+              <span class="icon">⏸️</span>
+              <span class="label">暂停</span>
+            </button>
+            <button id="btn-quiet-sound" class="btn-icon-label" type="button">
+              <span class="icon">🔇</span>
+              <span class="label">环境声</span>
+            </button>
+            <button
+              id="btn-quiet-exit"
+              class="btn-icon-label exit"
+              type="button"
+            >
+              <span class="icon">🚪</span>
+              <span class="label">退出</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay 3: Rain Window Page (听一会儿雨) -->
+    <div id="rain-overlay" class="overlay full-screen hidden">
+      <div class="quiet-space-bg rain-bg">
+        <div class="rain-glass-layer">
+          <div class="raindrops-container"></div>
+        </div>
+        <div class="quiet-content">
+          <div class="activity-header-badge">🌧️ 听一会儿雨</div>
+
+          <div class="rain-window-card">
+            <div class="rain-cloud-mascot">
+              <svg viewBox="0 0 100 70" width="120" height="84">
+                <path
+                  d="M 20 52 A 18 18 0 0 1 18 24 A 22 22 0 0 1 50 14 A 24 24 0 0 1 84 28 A 18 18 0 0 1 80 52 Z"
+                  fill="#D3E2F4"
+                  stroke="rgba(255, 255, 255, 0.4)"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M 32 44 Q 38 40 44 44 M 56 44 Q 62 40 68 44"
+                  stroke="#2D3B4E"
+                  stroke-width="3.5"
+                  stroke-linecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M 44 54 Q 50 58 56 54"
+                  stroke="#2D3B4E"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  fill="none"
+                />
+              </svg>
+            </div>
+            <p class="rain-guide-note">闭上眼睛，听雨水顺着玻璃滑落的声音</p>
+          </div>
+
+          <!-- Gentle Timer -->
+          <div id="rain-timer" class="quiet-timer">03:00</div>
+
+          <!-- Controls -->
+          <div class="rain-controls-panel">
+            <button
+              id="btn-rain-play"
+              class="btn-primary-small rain-play-btn"
+              type="button"
+            >
+              ▶️ 开始听雨
+            </button>
+
+            <div class="volume-slider-group">
+              <span class="vol-icon">🔊</span>
+              <input
+                type="range"
+                id="rain-volume"
+                min="0"
+                max="100"
+                value="50"
+                class="volume-range"
+              />
+              <button
+                id="btn-rain-mute"
+                class="btn-icon-small"
+                type="button"
+                title="静音"
+              >
+                🔇
+              </button>
+            </div>
+
+            <button
+              id="btn-rain-exit"
+              class="btn-outline-small exit-btn"
+              type="button"
+            >
+              🚪 退出活动
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay 4: Grounding Step-by-Step Page (看看身边) -->
+    <div id="grounding-overlay" class="overlay full-screen hidden">
+      <div class="quiet-space-bg grounding-bg">
+        <div class="quiet-content center-content">
+          <div class="activity-header-badge">🌿 看看身边</div>
+
+          <div class="grounding-card">
+            <div class="grounding-step-badge" id="grounding-step-num">
+              步骤 1 / 3
+            </div>
+            <div class="grounding-icon" id="grounding-step-icon">👀</div>
+            <p class="grounding-prompt-text" id="grounding-step-text">
+              看看身边 3 样东西，观察它们的颜色或形状。
+            </p>
+          </div>
+
+          <div class="grounding-actions">
+            <button
+              id="btn-grounding-skip"
+              class="btn-outline-small"
+              type="button"
+            >
+              跳过
+            </button>
+            <button id="btn-grounding-next" class="btn-primary" type="button">
+              下一步 ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay 5: Unload Trouble Note Page (把烦恼放一放) -->
+    <div id="unload-overlay" class="overlay full-screen hidden">
+      <div class="quiet-space-bg unload-bg">
+        <div class="quiet-content center-content">
+          <div class="activity-header-badge">📝 把烦恼放一放</div>
+
+          <div class="notepad-card">
+            <h3 class="notepad-title">此刻有什么想先放一下？</h3>
+            <p class="notepad-subtitle">
+              在此处写下一句或多句心事。草稿不存不发 AI，写完随手收起。
+            </p>
+            <textarea
+              id="unload-input"
+              class="notepad-textarea"
+              rows="4"
+              placeholder="在这里写下那些扰乱思绪的想法..."
+            ></textarea>
+
+            <div class="notepad-actions">
+              <button id="btn-unload-fold" class="btn-primary" type="button">
+                把便笺收起 (放下了)
+              </button>
+              <button id="btn-unload-save" class="btn-secondary" type="button">
+                存进心情记录
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="btn-unload-exit"
+            class="btn-outline-small exit-btn mt-12"
+            type="button"
+          >
+            🚪 退出
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay 6: Small Moment Page (收下一件小事) -->
+    <div id="moment-overlay" class="overlay full-screen hidden">
+      <div class="quiet-space-bg moment-bg">
+        <div class="quiet-content center-content">
+          <div class="activity-header-badge">✨ 收下一件小事</div>
+
+          <div class="moment-card">
+            <h3 class="moment-title">收下今天一个普通的小片段</h3>
+            <p class="moment-subtitle">
+              比如「回家路上的风挺舒服」，或者「喝到一杯温度刚刚好的水」。
+            </p>
+            <textarea
+              id="moment-input"
+              class="notepad-textarea"
+              rows="3"
+              placeholder="记下这个简单又温柔的小片段..."
+            ></textarea>
+
+            <div class="moment-actions">
+              <button id="btn-moment-think" class="btn-primary" type="button">
+                只想一想，收好了
+              </button>
+              <button id="btn-moment-save" class="btn-secondary" type="button">
+                放入心情记录
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="btn-moment-exit"
+            class="btn-outline-small exit-btn mt-12"
+            type="button"
+          >
+            🚪 退出
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay/Dialog: Activity Completion Choices Sheet -->
+    <dialog id="activity-completion-dialog" class="custom-dialog">
+      <div class="dialog-header">
+        <h3>🌟 活动圆满结束</h3>
+        <button
+          type="button"
+          class="btn-close"
+          data-close="activity-completion-dialog"
+        >
+          ×
+        </button>
+      </div>
+      <div class="dialog-body text-center">
+        <p
+          style="
+            font-size: 14px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            color: var(--color-navy);
+          "
+        >
+          感谢这段安静的停留。接下来您想...
+        </p>
+        <div class="sheet-actions">
+          <button id="btn-comp-back-quiet" class="btn-primary" type="button">
+            🧘 回到静一静
+          </button>
+          <button id="btn-comp-record-mood" class="btn-secondary" type="button">
+            ✍️ 记下现在的心情
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Overlay/Dialog: Edit Record (Popup form) -->
+    <dialog id="edit-record-dialog" class="custom-dialog">
+      <div class="dialog-header">
+        <h3>修改我的云</h3>
+        <button type="button" class="btn-close" data-close="edit-record-dialog">
+          ×
+        </button>
+      </div>
+      <form id="edit-record-form" class="dialog-form">
+        <input type="hidden" id="edit-id" />
+
+        <div class="form-group">
+          <label>选择心情</label>
+          <div class="edit-mood-selector" id="edit-mood-selector-container">
+            <!-- Dynamically populated compact button options -->
+          </div>
+        </div>
+
+        <div class="form-group" id="edit-submood-container" hidden>
+          <label>细分感觉</label>
+          <div id="edit-submood-selector" class="submood-grid">
+            <!-- Dynamically filled with fine-grained feelings -->
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-remarks">备注内容</label>
+          <textarea id="edit-remarks" rows="3" maxlength="200"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>情境标签</label>
+          <div class="edit-tags-selector">
+            <button type="button" class="tag-btn" data-tag="工作">
+              💻 工作
+            </button>
+            <button type="button" class="tag-btn" data-tag="生活">生活</button>
+            <button type="button" class="tag-btn" data-tag="学习">
+              📖 学习
+            </button>
+            <button type="button" class="tag-btn" data-tag="关系">
+              👥 关系
+            </button>
+            <button type="button" class="tag-btn" data-tag="休息">
+              🛌 休息
+            </button>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="btn-outline danger"
+            id="btn-delete-record"
+          >
+            ⚠️ 删除这朵云
+          </button>
+          <button type="submit" class="btn-primary">保存修改</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Overlay/Dialog: AI Tidy up (帮我理一理) -->
+    <dialog id="ai-tidy-dialog" class="custom-dialog">
+      <div class="dialog-header">
+        <div class="brand-logo-small">🧠</div>
+        <div>
+          <h3>小云 AI 帮我理一理</h3>
+          <p class="dialog-subtitle">温和地整理这部分思绪</p>
+        </div>
+        <button type="button" class="btn-close" data-close="ai-tidy-dialog">
+          ×
+        </button>
+      </div>
+      <div class="dialog-body">
+        <!-- Step 1: Preview & Send -->
+        <div id="ai-step-preview">
+          <div class="ai-preview-card">
+            <div class="ai-preview-mood" id="ai-preview-mood-cloud">
+              <!-- Dynamically populated cloud SVG -->
+            </div>
+            <p id="ai-preview-remarks" class="ai-preview-remarks">（无备注）</p>
+            <div id="ai-preview-tags" class="ai-preview-tags"></div>
+          </div>
+
+          <div
+            id="ai-include-remarks-container"
+            class="form-group checkbox-group"
+            hidden
+          >
+            <label class="checkbox-label">
+              <input type="checkbox" id="checkbox-include-remarks" checked />
+              包含备注信息发送给 AI
+            </label>
+          </div>
+
+          <p class="ai-privacy-note">
+            🔒 发送后，模型会用温柔克制的语气梳理您的状态，绝不做诊断。
+          </p>
+
+          <button id="btn-ai-send" class="btn-primary" type="button">
+            ✨ 开始梳理
+          </button>
+        </div>
+
+        <!-- Step 2: Loading State -->
+        <div id="ai-step-loading" class="ai-loading-container hidden">
+          <div class="thinking-cloud">☁️</div>
+          <p>小云正在轻拍思绪，请稍等...</p>
+        </div>
+
+        <!-- Step 3: Interactive Multi-Turn AI Chat -->
+        <div id="ai-step-response" class="ai-response-container hidden">
+          <!-- Scrollable Message Stream -->
+          <div id="ai-chat-history" class="ai-chat-history">
+            <!-- Messages populated dynamically -->
+          </div>
+
+          <!-- Follow-up Chat Input -->
+          <div class="ai-chat-input-row">
+            <input
+              type="text"
+              id="ai-chat-input"
+              class="ai-chat-input"
+              placeholder="对小云继续说说..."
+              maxlength="200"
+            />
+            <button
+              id="btn-ai-chat-send"
+              class="btn-primary btn-send-chat"
+              type="button"
+            >
+              发送
+            </button>
+          </div>
+
+          <div class="dialog-actions pt-2">
+            <button id="btn-ai-done" class="btn-secondary" type="button">
+              完成梳理
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Dialog: AI Model Custom API Settings -->
+    <dialog id="api-settings-dialog" class="custom-dialog">
+      <div class="dialog-header">
+        <div class="brand-logo-small">🤖</div>
+        <div>
+          <h3>小云 AI 大模型设置</h3>
+          <p class="dialog-subtitle">
+            直接填写 API Key，实时体验深度情绪分析与对话
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          data-close="api-settings-dialog"
+        >
+          ×
+        </button>
+      </div>
+      <div class="dialog-body">
+        <!-- Quick Provider Presets -->
+        <div class="preset-buttons-row">
+          <span class="preset-label">快捷预设：</span>
+          <button type="button" class="btn-preset" data-provider="deepseek">
+            DeepSeek
+          </button>
+          <button type="button" class="btn-preset" data-provider="siliconflow">
+            硅基流动
+          </button>
+          <button type="button" class="btn-preset" data-provider="openrouter">
+            OpenRouter
+          </button>
+          <button type="button" class="btn-preset" data-provider="openai">
+            OpenAI
+          </button>
+        </div>
+
+        <form id="api-settings-form" style="margin-top: 14px">
+          <div class="form-group">
+            <label for="setting-api-key">API Key (密钥)</label>
+            <input
+              type="password"
+              id="setting-api-key"
+              placeholder="如 sk-xxxxxxxx..."
+              autocomplete="off"
+            />
+            <span class="form-hint"
+              >支持 DeepSeek, 硅基流动, OpenRouter, Qwen, OpenAI 等接口</span
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="setting-base-url">API Base URL (接口地址)</label>
+            <input
+              type="text"
+              id="setting-base-url"
+              placeholder="默认 https://api.deepseek.com/v1"
+              value="https://api.deepseek.com/v1"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="setting-model-name">模型名称 (Model Name)</label>
+            <input
+              type="text"
+              id="setting-model-name"
+              placeholder="默认 deepseek-chat"
+              value="deepseek-chat"
+            />
+          </div>
+
+          <div id="setting-status-badge" class="setting-status-badge hidden">
+            <!-- Live status info -->
+          </div>
+
+          <div class="dialog-actions pt-2">
+            <button
+              type="button"
+              class="btn-outline danger"
+              id="btn-clear-api-settings"
+            >
+              清空配置
+            </button>
+            <button
+              type="submit"
+              class="btn-primary"
+              id="btn-save-api-settings"
+            >
+              保存配置
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

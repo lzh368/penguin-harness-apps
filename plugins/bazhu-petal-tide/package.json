@@ -1,0 +1,36 @@
+{
+  "name": "@penguinharness/bazhu-petal-tide",
+  "version": "0.1.0-rc.3",
+  "type": "module",
+  "description": "A voxel pagoda garden with cherry blossoms in 3D. Drag to orbit and scroll to zoom. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+  "license": "SEE LICENSE IN NOTICE.md",
+  "author": "Prism-Shadow",
+  "contributors": [
+    {
+      "name": "白龙娘",
+      "url": "https://play.gros-michel.com/animations/fdd5de2cfcca7abc/details/"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/bazhu-petal-tide"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
+    "ifaces.json",
+    "workbenches",
+    "original",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "README.zh.md"
+  ],
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "animation"
+  ]
+}

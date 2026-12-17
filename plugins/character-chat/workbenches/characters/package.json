@@ -1,14 +1,15 @@
 {
   "name": "character-chat-workbench",
-  "version": "1.1.0",
+  "version": "1.2.0-rc.3",
   "type": "module",
   "penguin": {
-    "version": "2026.11.23.1",
+    "version": "2026.12.15.5",
     "appCenter": {
       "show": true,
       "title": "AI Character Chat",
       "titleZh": "AI 角色对话",
-      "icon": "ui/icon.svg"
+      "icon": "ui/mark.svg",
+      "colorIcon": "ui/color-icon.svg"
     },
     "modules": [
       {
@@ -27,8 +28,8 @@
             {
               "id": "characters.main",
               "key": "main",
-              "title": "Characters",
-              "titleZh": "角色",
+              "title": "AI Character Chat",
+              "titleZh": "AI 角色对话",
               "renderer": {
                 "iframe": {
                   "src": "ui/index.html"

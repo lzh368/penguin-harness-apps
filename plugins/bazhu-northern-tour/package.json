@@ -1,0 +1,36 @@
+{
+  "name": "@penguinharness/bazhu-northern-tour",
+  "version": "0.1.0-rc.4",
+  "type": "module",
+  "description": "A 2D SVG animation of Qin Shi Huang riding a polar bear across the snow. By 白龙娘 on 粑猪游戏厅, made with GPT-6.3 Astra. Runs offline.",
+  "license": "SEE LICENSE IN NOTICE.md",
+  "author": "Prism-Shadow",
+  "contributors": [
+    {
+      "name": "白龙娘",
+      "url": "https://play.gros-michel.com/animations/a02d541adc0853ba/details/"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prism-Shadow/penguin-harness-apps.git",
+    "directory": "plugins/bazhu-northern-tour"
+  },
+  "files": [
+    "icon.svg",
+    "color-icon.svg",
+    "mark.svg",
+    "ifaces.json",
+    "workbenches",
+    "original",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "README.zh.md"
+  ],
+  "keywords": [
+    "penguin-plugin",
+    "workbench",
+    "animation"
+  ]
+}

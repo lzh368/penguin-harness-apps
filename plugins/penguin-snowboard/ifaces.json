@@ -20,13 +20,14 @@
         "PluginLibraryModule.cards": [
           {
             "id": "penguin-snowboard.card",
-            "title": "Frostline",
-            "titleZh": "雪线滑手",
+            "title": "Frostline · Snowboarding",
+            "titleZh": "雪线滑手 · 企鹅单板滑雪",
             "shortDescription": "Jump the snow ridges, turn a backflip and match the slope to land.",
             "shortDescriptionZh": "沿雪脊踩板滑行，腾空翻转，对准坡面落地。",
             "descriptionZh": "企鹅单板滑雪。跳过雪脊，腾空做出翻转，顺着坡面着陆得分，摔倒后可以爬起继续。",
             "category": "entertainment",
-            "icon": "icon.svg"
+            "icon": "mark.svg",
+            "colorIcon": "color-icon.svg"
           }
         ],
         "PluginLibraryModule.workbenches": [

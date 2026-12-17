@@ -1,0 +1,41 @@
+{
+  "id": "70a9fd33779b38da",
+  "kind": "animations",
+  "kindLabelZh": "动画",
+  "title": "弧光 · MUSA",
+  "titleParts": [
+    "弧光",
+    "MUSA"
+  ],
+  "model": "GPT-6.3 Astra",
+  "modelBetaLabel": "灰测",
+  "reasoningEffort": "Max",
+  "rounds": 1,
+  "totalTime": "32 分钟 56 秒",
+  "firstIngest": {
+    "datetimeUTC": "2026-12-06T14:28:26.000Z",
+    "display": "2026-12-06 22:28:26 (UTC+8)"
+  },
+  "downloadFilename": "弧光.html",
+  "prompts": [
+    {
+      "round": 1,
+      "heading": "第 1 轮 · 初始提示词",
+      "duration": "32 分钟 56 秒",
+      "prompt": "以一根香蕉的视角，把香蕉从热带雨林走上全球餐桌的历史拍成一部有电影感的史诗短片。分镜自由发挥，无旁白、无对白。画面、配乐和环境音全用代码实时生成，禁用生图、生视频和现成素材。交付可离线播放的单文件 HTML，20 MB 以内。"
+    }
+  ],
+  "urls": {
+    "details": "https://play.gros-michel.com/animations/70a9fd33779b38da/details/",
+    "play": "https://play.gros-michel.com/animations/70a9fd33779b38da/play/",
+    "work": "https://play.gros-michel.com/animations/70a9fd33779b38da/",
+    "source": "https://play.gros-michel.com/animations/70a9fd33779b38da/source.bin",
+    "cover": "https://play.gros-michel.com/animations/70a9fd33779b38da/cover.webp"
+  },
+  "siteCredit": "白龙娘 × ChatGPT (index footer, https://play.gros-michel.com/)",
+  "source": {
+    "bytes": 93128,
+    "sha256": "41c728807a74e5584c44b642eef0b936a544b4fae5b1d390b83f4a27c92f21e7"
+  },
+  "downloadedAt": "2026-12-10"
+}
